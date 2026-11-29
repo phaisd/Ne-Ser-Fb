@@ -122,11 +122,25 @@ export const VipassanaSeatMapModal: React.FC<VipassanaSeatMapModalProps> = ({
     onClose,
   });
 
+  const [isFullScreen, setIsFullScreen] = React.useState<boolean>(true);
+
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-0 sm:p-4 bg-slate-900/80 backdrop-blur-xs overflow-hidden sm:overflow-y-auto no-print print:hidden">
-      <div className="relative w-full max-w-7xl h-full sm:h-auto sm:max-h-[96vh] flex flex-col bg-white rounded-none sm:rounded-2xl shadow-2xl border-0 sm:border border-slate-200 overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+    <div
+      className={
+        isFullScreen
+          ? 'fixed inset-0 z-50 flex flex-col bg-white overflow-hidden no-print print:hidden animate-in fade-in duration-150'
+          : 'fixed inset-0 z-50 flex items-center justify-center p-0 sm:p-4 bg-slate-900/80 backdrop-blur-xs overflow-hidden sm:overflow-y-auto no-print print:hidden animate-in fade-in duration-150'
+      }
+    >
+      <div
+        className={
+          isFullScreen
+            ? 'relative w-full h-full flex flex-col bg-white overflow-hidden'
+            : 'relative w-full max-w-7xl h-full sm:h-auto sm:max-h-[96vh] flex flex-col bg-white rounded-none sm:rounded-2xl shadow-2xl border-0 sm:border border-slate-200 overflow-hidden animate-in zoom-in-95 duration-150'
+        }
+      >
         {/* Header Bar & 2-Row Toolbars */}
         <SeatMapHeaderToolbar
           event={event}
@@ -136,6 +150,8 @@ export const VipassanaSeatMapModal: React.FC<VipassanaSeatMapModalProps> = ({
           onOpenMobileQr={() => setIsMobileQrOpen(true)}
           isConfigDrawerOpen={isConfigDrawerOpen}
           setIsConfigDrawerOpen={setIsConfigDrawerOpen}
+          isFullScreen={isFullScreen}
+          onToggleFullScreen={() => setIsFullScreen((prev) => !prev)}
           message={message}
           setMessage={setMessage}
           activeZoneId={activeZoneId}

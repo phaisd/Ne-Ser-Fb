@@ -19,6 +19,9 @@ import {
   Trash2,
   ChevronDown,
   ChevronUp,
+  ArrowLeft,
+  Maximize2,
+  Minimize2,
 } from 'lucide-react';
 import type { StudentEvent, EventSeatingConfig } from '@/types/event';
 import { ZONE_COLORS } from './types';
@@ -52,6 +55,8 @@ export interface SeatMapHeaderToolbarProps {
   isDeduplicating: boolean;
   onClearAllSeats: () => void;
   assignedCount: number;
+  isFullScreen?: boolean;
+  onToggleFullScreen?: () => void;
 }
 
 export const SeatMapHeaderToolbar: React.FC<SeatMapHeaderToolbarProps> = ({
@@ -83,6 +88,8 @@ export const SeatMapHeaderToolbar: React.FC<SeatMapHeaderToolbarProps> = ({
   isDeduplicating,
   onClearAllSeats,
   assignedCount,
+  isFullScreen = true,
+  onToggleFullScreen,
 }) => {
   // Action tools collapse/expand state (default to false on mobile, true on desktop)
   const [isToolsExpanded, setIsToolsExpanded] = React.useState<boolean>(() => {
@@ -97,6 +104,16 @@ export const SeatMapHeaderToolbar: React.FC<SeatMapHeaderToolbarProps> = ({
       {/* Header Bar */}
       <div className="flex items-center justify-between px-3 sm:px-4 py-2 sm:py-3 bg-gradient-to-r from-amber-700 via-amber-800 to-slate-900 text-white shrink-0 gap-2">
         <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex items-center gap-1.5 px-2.5 py-1.5 bg-white/10 hover:bg-white/20 active:scale-95 text-amber-100 hover:text-white rounded-xl text-xs font-bold transition cursor-pointer shrink-0 border border-white/10"
+            title="กลับสู่หน้าหลัก Admin"
+          >
+            <ArrowLeft className="w-4 h-4 text-amber-300" />
+            <span className="hidden sm:inline">กลับสู่หน้า Admin</span>
+          </button>
+
           <div className="p-1.5 sm:p-2 bg-white/10 rounded-xl backdrop-blur-xs shrink-0">
             <Users className="w-4 h-4 sm:w-5 sm:h-5 text-amber-300" />
           </div>
@@ -156,10 +173,22 @@ export const SeatMapHeaderToolbar: React.FC<SeatMapHeaderToolbarProps> = ({
             <span className="hidden sm:inline">ตั้งค่าโซน/ผัง</span>
           </button>
 
+          {onToggleFullScreen && (
+            <button
+              type="button"
+              onClick={onToggleFullScreen}
+              className="hidden sm:flex p-1.5 text-slate-300 hover:text-white hover:bg-white/10 rounded-lg transition cursor-pointer"
+              title={isFullScreen ? 'ย่อมุมมองเป็นการ์ด (Windowed Card)' : 'ขยายเต็มหน้าจอ (Full Page Workspace)'}
+            >
+              {isFullScreen ? <Minimize2 className="w-5 h-5 text-amber-300" /> : <Maximize2 className="w-5 h-5" />}
+            </button>
+          )}
+
           <button
             type="button"
             onClick={onClose}
             className="p-1.5 text-slate-300 hover:text-white hover:bg-white/10 rounded-lg transition cursor-pointer"
+            title="ปิดผังที่นั่ง"
           >
             <X className="w-5 h-5" />
           </button>
