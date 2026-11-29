@@ -119,9 +119,11 @@ describe('Vipassana Badges Formatting Helpers', () => {
       expect(formatBadgeFooterLocation('Main Meditation Hall', true)).toBe('Main Meditation Hall');
     });
 
-    it('preserves Thai text for Thai badges', () => {
+    it('preserves Thai text for Thai badges and supports newline characters', () => {
       expect(formatBadgeFooterLocation('สถานที่ปฏิบัติ', false)).toBe('สถานที่ปฏิบัติ');
       expect(formatBadgeFooterLocation('ศาลา 1', false)).toBe('ศาลา 1');
+      expect(formatBadgeFooterLocation('สถานที่ปฏิบัติ\\nอาคารวิปัสสนาธุระ', false)).toBe('สถานที่ปฏิบัติ\nอาคารวิปัสสนาธุระ');
+      expect(formatBadgeFooterLocation('สถานที่ปฏิบัติ|อาคารวิปัสสนาธุระ', false)).toBe('สถานที่ปฏิบัติ\nอาคารวิปัสสนาธุระ');
     });
   });
 

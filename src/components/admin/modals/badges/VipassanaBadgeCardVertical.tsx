@@ -249,12 +249,15 @@ export const VipassanaBadgeCardVertical: React.FC<VipassanaBadgeCardVerticalProp
         </div>
       )}
 
-      {/* 5. Bottom: Footer with Practice Location & Light-Gray Watermark Serial # */}
-      <div className={`border-t ${themeConfig.footerBorder} pt-0.5 text-[8px] sm:text-[8.5px] flex items-center justify-between gap-1.5 shrink-0 relative z-10`}>
-        <span className={`font-bold ${themeConfig.footerLabel} truncate flex-1`} title={formatBadgeFooterLocation(footerLocationText, isEnglish)}>
+      {/* 5. Bottom: Footer with Practice Location (Supports 1-2 lines) & Light-Gray Watermark Serial # */}
+      <div className={`border-t ${themeConfig.footerBorder} pt-0.5 text-[7.5px] sm:text-[8px] flex items-end justify-between gap-1 shrink-0 relative z-10 min-h-[16px]`}>
+        <div
+          className={`font-bold ${themeConfig.footerLabel} flex-1 min-w-0 line-clamp-2 break-words leading-[1.15] whitespace-pre-line text-left`}
+          title={formatBadgeFooterLocation(footerLocationText, isEnglish)}
+        >
           {formatBadgeFooterLocation(footerLocationText, isEnglish)}
-        </span>
-        <span className="font-mono font-normal text-slate-300/75 select-none shrink-0">
+        </div>
+        <span className="font-mono font-normal text-slate-300/75 select-none shrink-0 self-end text-[7px] sm:text-[7.5px] pb-0.5">
           #{String(overallIdx + 1).padStart(3, '0')}
         </span>
       </div>

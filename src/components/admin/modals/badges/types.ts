@@ -134,9 +134,10 @@ export function formatBadgeDegree(degree: string | undefined, isEnglish: boolean
 
 /**
  * Format footer location text (e.g. Meditation Venue vs สถานที่ปฏิบัติ)
+ * Supports explicit line breaks using \n, literal \n, or |
  */
 export function formatBadgeFooterLocation(locationText: string | undefined, isEnglish: boolean): string {
-  const text = (locationText || '').trim();
+  const text = (locationText || '').replace(/\\n|\|/g, '\n').trim();
   if (!isEnglish) {
     return text || 'สถานที่ปฏิบัติ';
   }
@@ -147,6 +148,9 @@ export function formatBadgeFooterLocation(locationText: string | undefined, isEn
   if (text.includes('หอประชุม')) return 'Main Assembly Hall';
   if (text.includes('ห้อง 1') || text.includes('ห้อง1')) return 'Meditation Hall 1';
   if (text.includes('ห้อง 2') || text.includes('ห้อง2')) return 'Meditation Hall 2';
+  if (text.startsWith('สถานที่ปฏิบัติ')) {
+    return text.replace(/^สถานที่ปฏิบัติ\s*:?\s*/, 'Meditation Venue:\n');
+  }
   return text;
 }
 
