@@ -429,6 +429,12 @@ export function AdminSidebar({
             <LogOut className="w-3.5 h-3.5" />
           </button>
         </div>
+
+        <div className="pt-2 text-center">
+          <span className="inline-block text-[10px] text-purple-300/80 bg-purple-950/40 px-2 py-0.5 rounded border border-purple-800/40">
+            Dev. By สำนักงานคณบดีคณะพุทธศาสตร์ พ.ศ. 2569
+          </span>
+        </div>
       </div>
     </aside>
   </>

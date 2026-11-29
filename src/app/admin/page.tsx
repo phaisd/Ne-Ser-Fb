@@ -983,6 +983,20 @@ export default function AdminConsolePage() {
             />
           )}
         </main>
+
+        {/* Admin Footer */}
+        <footer className="bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 px-3 sm:px-6 py-2.5 shrink-0 flex flex-col sm:flex-row items-center justify-between gap-1.5 sm:gap-2 text-[11px] text-slate-500 dark:text-slate-400 print:hidden z-10 transition-colors">
+          <div className="flex items-center gap-1.5 text-center sm:text-left">
+            <span>
+              © พ.ศ. 2569 {adminSettings.settings?.facultyNameTh || 'คณะพุทธศาสตร์'} {adminSettings.settings?.universityNameTh || 'มหาวิทยาลัยมหาจุฬาลงกรณราชวิทยาลัย'}
+            </span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <span className="font-semibold text-purple-700 dark:text-purple-300 bg-purple-50 dark:bg-purple-950/60 px-2 py-0.5 rounded-md border border-purple-200 dark:border-purple-800/60 shadow-2xs">
+              Dev. By สำนักงานคณบดีคณะพุทธศาสตร์ พ.ศ. 2569
+            </span>
+          </div>
+        </footer>
       </div>
 
       {/* MODALS */}
