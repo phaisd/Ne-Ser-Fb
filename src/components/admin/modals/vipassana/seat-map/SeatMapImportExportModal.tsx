@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   FileSpreadsheet,
   FileText,
@@ -7,6 +7,8 @@ import {
   RotateCcw,
   Check,
   X,
+  AlertCircle,
+  AlertTriangle,
 } from 'lucide-react';
 
 export interface SeatingImportPreviewRow {
@@ -61,6 +63,26 @@ export const SeatMapImportExportModal: React.FC<SeatMapImportExportModalProps> =
   isImporting,
   onApplyImport,
 }) => {
+  const [filterStatus, setFilterStatus] = useState<'ALL' | 'VALID' | 'NOT_FOUND' | 'DUPLICATE_SEAT'>('ALL');
+
+  const validCount = useMemo(
+    () => importPreviewRows.filter((r) => r.status === 'VALID').length,
+    [importPreviewRows]
+  );
+  const duplicateCount = useMemo(
+    () => importPreviewRows.filter((r) => r.status === 'DUPLICATE_SEAT').length,
+    [importPreviewRows]
+  );
+  const notFoundRows = useMemo(
+    () => importPreviewRows.filter((r) => r.status === 'NOT_FOUND'),
+    [importPreviewRows]
+  );
+
+  const displayedRows = useMemo(() => {
+    if (filterStatus === 'ALL') return importPreviewRows;
+    return importPreviewRows.filter((r) => r.status === filterStatus);
+  }, [importPreviewRows, filterStatus]);
+
   if (!isOpen) return null;
 
   return (
@@ -238,29 +260,153 @@ export const SeatMapImportExportModal: React.FC<SeatMapImportExportModalProps> =
                 </label>
               </div>
 
-              {/* Preview Table */}
+              {/* Preview Table & Unmatched Summary */}
               {importPreviewRows.length > 0 && (
-                <div className="space-y-2 pt-2 border-t border-slate-200">
-                  <div className="flex items-center justify-between text-xs">
+                <div className="space-y-3 pt-2 border-t border-slate-200">
+                  {/* Summary Bar with Filter Buttons */}
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
                     <span className="font-extrabold text-slate-800 flex items-center gap-1.5">
                       <span>ตัวอย่างข้อมูลที่ตรวจพบ ({importPreviewRows.length} รายการ)</span>
                     </span>
-                    <div className="flex items-center gap-2 text-[11px]">
-                      <span className="text-emerald-700 font-bold">
-                        ✓ ถูกต้อง: {importPreviewRows.filter((r) => r.status === 'VALID').length}
-                      </span>
-                      {importPreviewRows.some((r) => r.status === 'DUPLICATE_SEAT') && (
-                        <span className="text-amber-700 font-bold">
-                          ⚠️ ที่นั่งซ้ำ: {importPreviewRows.filter((r) => r.status === 'DUPLICATE_SEAT').length}
-                        </span>
+                    <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                      <button
+                        type="button"
+                        onClick={() => setFilterStatus('ALL')}
+                        className={`px-2 py-0.5 rounded-md font-bold transition cursor-pointer ${
+                          filterStatus === 'ALL'
+                            ? 'bg-slate-800 text-white shadow-2xs'
+                            : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                        }`}
+                        title="แสดงรายการทั้งหมด"
+                      >
+                        ทั้งหมด: {importPreviewRows.length}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setFilterStatus(filterStatus === 'VALID' ? 'ALL' : 'VALID')}
+                        className={`px-2 py-0.5 rounded-md font-bold transition cursor-pointer ${
+                          filterStatus === 'VALID'
+                            ? 'bg-emerald-600 text-white shadow-2xs'
+                            : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200/80'
+                        }`}
+                        title="คลิกเพื่อกรองเฉพาะรายการที่ถูกต้อง"
+                      >
+                        ✓ ถูกต้อง: {validCount}
+                      </button>
+
+                      {duplicateCount > 0 && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setFilterStatus(filterStatus === 'DUPLICATE_SEAT' ? 'ALL' : 'DUPLICATE_SEAT')
+                          }
+                          className={`px-2 py-0.5 rounded-md font-bold transition cursor-pointer ${
+                            filterStatus === 'DUPLICATE_SEAT'
+                              ? 'bg-amber-600 text-white shadow-2xs'
+                              : 'bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-200/80'
+                          }`}
+                          title="คลิกเพื่อกรองดูรายการที่ที่นั่งซ้ำ"
+                        >
+                          ⚠️ ที่นั่งซ้ำ: {duplicateCount}
+                        </button>
                       )}
-                      {importPreviewRows.some((r) => r.status === 'NOT_FOUND') && (
-                        <span className="text-rose-700 font-bold">
-                          ❌ ไม่พบรหัส: {importPreviewRows.filter((r) => r.status === 'NOT_FOUND').length}
-                        </span>
+
+                      {notFoundRows.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setFilterStatus(filterStatus === 'NOT_FOUND' ? 'ALL' : 'NOT_FOUND')
+                          }
+                          className={`px-2 py-0.5 rounded-md font-bold transition cursor-pointer ${
+                            filterStatus === 'NOT_FOUND'
+                              ? 'bg-rose-600 text-white shadow-2xs ring-2 ring-rose-300'
+                              : 'bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-300 animate-pulse'
+                          }`}
+                          title="คลิกเพื่อกรองดูเฉพาะรายการที่ไม่พบรหัส"
+                        >
+                          ❌ ไม่พบรหัส: {notFoundRows.length} (คลิกดู)
+                        </button>
                       )}
                     </div>
                   </div>
+
+                  {/* Dedicated Unmatched Box: แสดง รหัส - ชื่อ ที่ไม่พบรหัสอย่างชัดเจน */}
+                  {notFoundRows.length > 0 && (
+                    <div className="p-3 bg-rose-50/90 border border-rose-200 rounded-xl space-y-2 animate-in fade-in">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-1.5 font-bold text-rose-900 text-xs">
+                          <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+                          <span>รายชื่อที่ไม่พบรหัสในโครงการ ({notFoundRows.length} รายการ):</span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setFilterStatus(filterStatus === 'NOT_FOUND' ? 'ALL' : 'NOT_FOUND')
+                          }
+                          className="text-[11px] font-bold text-rose-700 hover:text-rose-900 underline cursor-pointer"
+                        >
+                          {filterStatus === 'NOT_FOUND' ? 'แสดงข้อมูลทั้งหมด' : 'กรองตารางด้านล่าง'}
+                        </button>
+                      </div>
+
+                      <div className="max-h-32 overflow-y-auto divide-y divide-rose-100 bg-white rounded-lg border border-rose-200 shadow-2xs">
+                        {notFoundRows.map((row, idx) => (
+                          <div
+                            key={idx}
+                            className="p-2 flex items-center justify-between text-xs hover:bg-rose-50/40 transition"
+                          >
+                            <div className="flex items-center gap-2 min-w-0">
+                              <span className="font-mono font-bold text-rose-800 bg-rose-100 px-1.5 py-0.5 rounded text-[11px] shrink-0">
+                                {row.studentCode || 'ไม่มีรหัส'}
+                              </span>
+                              <span className="font-semibold text-slate-800 truncate">
+                                {row.studentName && row.studentName !== '-'
+                                  ? row.studentName
+                                  : '(ไม่ระบุชื่อในไฟล์)'}
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-2.5 shrink-0 text-[11px]">
+                              {row.seatNumber && (
+                                <span className="text-slate-600 font-mono text-[10.5px]">
+                                  ที่นั่ง: <strong className="text-rose-700 font-bold">{row.seatNumber}</strong>
+                                </span>
+                              )}
+                              <span className="text-[10px] text-rose-600 font-medium bg-rose-50 px-1.5 py-0.5 rounded border border-rose-200">
+                                {row.statusNote || 'ไม่พบในทะเบียน'}
+                              </span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+
+                      <p className="text-[10.5px] text-rose-700 leading-tight">
+                        💡 รายการเหล่านี้จะไม่ถูกนำเข้าผังที่นั่ง ท่านสามารถนำรหัสและชื่อด้านบนไปตรวจสอบในไฟล์ Excel ว่าพิมพ์รหัสผิดหรือพิมพ์ตกหล่นหรือไม่
+                      </p>
+                    </div>
+                  )}
+
+                  {/* Filter Indicator */}
+                  {filterStatus !== 'ALL' && (
+                    <div className="flex items-center justify-between px-2 py-1 bg-slate-100 rounded-lg text-[11px] text-slate-700">
+                      <span>
+                        กำลังกรองแสดงสถานะ:{' '}
+                        <strong>
+                          {filterStatus === 'VALID' && '✓ ถูกต้อง'}
+                          {filterStatus === 'NOT_FOUND' && '❌ ไม่พบรหัส'}
+                          {filterStatus === 'DUPLICATE_SEAT' && '⚠️ ที่นั่งซ้ำ'}
+                        </strong>{' '}
+                        ({displayedRows.length} รายการ)
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setFilterStatus('ALL')}
+                        className="text-indigo-600 hover:text-indigo-800 font-bold cursor-pointer underline text-[10.5px]"
+                      >
+                        ล้างตัวกรอง (แสดงทั้งหมด)
+                      </button>
+                    </div>
+                  )}
 
                   <div className="max-h-56 overflow-y-auto border border-slate-200 rounded-xl">
                     <table className="w-full text-left text-xs">
@@ -276,50 +422,72 @@ export const SeatMapImportExportModal: React.FC<SeatMapImportExportModalProps> =
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
-                        {importPreviewRows.slice(0, 100).map((row, idx) => (
-                          <tr key={idx} className="hover:bg-slate-50">
-                            <td className="p-2 font-mono font-bold text-slate-800">{row.studentCode}</td>
-                            <td className="p-2 text-slate-700 truncate max-w-[140px]">{row.studentName}</td>
-                            <td className="p-2 text-center font-mono text-amber-700 font-bold">
-                              {row.vasa ? row.vasa : <span className="text-slate-300">-</span>}
-                            </td>
-                            <td className="p-2 font-mono font-extrabold text-indigo-700">
-                              {row.seatNumber || '-'}
-                            </td>
-                            <td className="p-2 text-slate-500">{row.seatZone || '-'}</td>
-                            <td className="p-2 text-center">
-                              {row.seatCheckedIn === true ? (
-                                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
-                                  ✓ เช็คอินแล้ว
-                                </span>
-                              ) : row.seatCheckedIn === false ? (
-                                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600">
-                                  ยังไม่เข้าที่นั่ง
-                                </span>
-                              ) : (
-                                <span className="text-[10px] text-slate-400">-</span>
-                              )}
-                            </td>
-                            <td className="p-2 text-center">
-                              {row.status === 'VALID' ? (
-                                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
-                                  ✓ พร้อมบันทึก
-                                </span>
-                              ) : row.status === 'DUPLICATE_SEAT' ? (
-                                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800" title={row.statusNote}>
-                                  ⚠️ ที่นั่งซ้ำ
-                                </span>
-                              ) : (
-                                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800" title={row.statusNote}>
-                                  ❌ ไม่พบรหัส
-                                </span>
-                              )}
+                        {displayedRows.length === 0 ? (
+                          <tr>
+                            <td colSpan={7} className="p-6 text-center text-slate-400">
+                              ไม่พบข้อมูลตามตัวกรองที่เลือก
                             </td>
                           </tr>
-                        ))}
+                        ) : (
+                          (filterStatus === 'NOT_FOUND' ? displayedRows : displayedRows.slice(0, 100)).map(
+                            (row, idx) => (
+                              <tr key={idx} className={`hover:bg-slate-50 ${row.status === 'NOT_FOUND' ? 'bg-rose-50/30' : ''}`}>
+                                <td className="p-2 font-mono font-bold text-slate-800">{row.studentCode}</td>
+                                <td className="p-2 text-slate-700 truncate max-w-[140px]">{row.studentName}</td>
+                                <td className="p-2 text-center font-mono text-amber-700 font-bold">
+                                  {row.vasa ? row.vasa : <span className="text-slate-300">-</span>}
+                                </td>
+                                <td className="p-2 font-mono font-extrabold text-indigo-700">
+                                  {row.seatNumber || '-'}
+                                </td>
+                                <td className="p-2 text-slate-500">{row.seatZone || '-'}</td>
+                                <td className="p-2 text-center">
+                                  {row.seatCheckedIn === true ? (
+                                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
+                                      ✓ เช็คอินแล้ว
+                                    </span>
+                                  ) : row.seatCheckedIn === false ? (
+                                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600">
+                                      ยังไม่เข้าที่นั่ง
+                                    </span>
+                                  ) : (
+                                    <span className="text-[10px] text-slate-400">-</span>
+                                  )}
+                                </td>
+                                <td className="p-2 text-center">
+                                  {row.status === 'VALID' ? (
+                                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
+                                      ✓ พร้อมบันทึก
+                                    </span>
+                                  ) : row.status === 'DUPLICATE_SEAT' ? (
+                                    <span
+                                      className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800"
+                                      title={row.statusNote}
+                                    >
+                                      ⚠️ ที่นั่งซ้ำ
+                                    </span>
+                                  ) : (
+                                    <span
+                                      className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800"
+                                      title={row.statusNote}
+                                    >
+                                      ❌ ไม่พบรหัส
+                                    </span>
+                                  )}
+                                </td>
+                              </tr>
+                            )
+                          )
+                        )}
                       </tbody>
                     </table>
                   </div>
+
+                  {displayedRows.length > 100 && filterStatus !== 'NOT_FOUND' && (
+                    <div className="text-[10.5px] text-slate-500 text-center">
+                      แสดง 100 รายการแรกจากทั้งหมด {displayedRows.length} รายการ (คลิกปุ่มกรองด้านบนเพื่อดูรายการเฉพาะสถานะได้)
+                    </div>
+                  )}
                 </div>
               )}
             </div>
