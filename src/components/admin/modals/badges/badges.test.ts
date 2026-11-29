@@ -53,12 +53,26 @@ describe('Vipassana Badges Formatting Helpers', () => {
       ).toBe(false);
     });
 
-    it('returns false for Group 12 exemption by default', () => {
+    it('detects Group 12 English program properly when specified as English', () => {
       expect(
         isPractitionerEnglish({
           groupNumber: 12,
           groupName: 'กลุ่ม 12',
-          studentName: 'พระอาจารย์',
+          programType: 'ENGLISH',
+          groupSpecificCode: 'B12E01',
+          studentName: 'Khanon Barua Purna',
+        })
+      ).toBe(true);
+    });
+
+    it('returns false for Group 13 Thai program', () => {
+      expect(
+        isPractitionerEnglish({
+          groupNumber: 13,
+          groupName: 'กลุ่ม 13',
+          programType: 'THAI',
+          studentName: 'แม่ชีสุวีรา',
+          major: 'วิปัสสนาภาวนา',
         })
       ).toBe(false);
     });

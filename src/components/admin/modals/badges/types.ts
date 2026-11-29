@@ -70,11 +70,15 @@ export function isPractitionerEnglish(reg: {
   major?: string;
   studentName?: string;
 }): boolean {
-  const gNum = reg.groupNumber || (reg.groupName ? parseInt(reg.groupName.replace(/\D/g, ''), 10) : undefined);
-  if (gNum === 12) return false;
-
   const pt = String(reg.programType || '').toUpperCase();
   if (pt === 'ENGLISH' || pt === 'INTER' || pt.includes('ENG') || pt.includes('INTER')) return true;
+  if (pt === 'THAI' || pt === 'ไทย') {
+    const gName = String(reg.groupName || '').toLowerCase();
+    if (gName.includes('english') || gName.includes('inter') || gName.includes('อังกฤษ')) {
+      return true;
+    }
+    return false;
+  }
 
   if (reg.groupSpecificCode && (/^[A-Z]?\d*E/i.test(reg.groupSpecificCode) || /^I/i.test(reg.groupSpecificCode))) {
     return true;
@@ -90,9 +94,14 @@ export function isPractitionerEnglish(reg: {
     return true;
   }
 
+  const gNum = reg.groupNumber || (reg.groupName ? parseInt(reg.groupName.replace(/\D/g, ''), 10) : undefined);
+  if (gNum && gNum >= 4 && gNum <= 12) {
+    return true;
+  }
+
   const name = String(reg.studentName || '').trim();
   if (name && !/[\u0E00-\u0E7F]/.test(name) && /[a-zA-Z]/.test(name)) {
-    if (gNum && gNum >= 4 && gNum <= 11) return true;
+    return true;
   }
 
   return false;
