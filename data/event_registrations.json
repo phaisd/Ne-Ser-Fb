@@ -19,10 +19,11 @@
     "remarks": "[สแกนซ้ำ: day_1/p1 รวม 3 ครั้ง (ล่าสุด 04:25:30 น.)] [ไม่ตั้งใจปฏิบัติ: สแกนซ้ำเกิน 3 ครั้ง (10 ครั้ง ในรอบ p1)]",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 41,
     "vipassanaInterviews": {},
     "seatNumber": "A-01",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396713-1-944",
@@ -44,10 +45,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 15,
     "vipassanaInterviews": {},
     "seatNumber": "B-01",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396713-2-593",
@@ -60,19 +62,20 @@
     "major": "วิปัสสนาภาวนา",
     "yearLevel": 3,
     "department": "ภาควิชาพระพุทธศาสนา",
-    "groupName": "กลุ่มที่ 1",
+    "groupName": "กลุ่มที่ 2",
     "createdAt": "2026-11-29T06:06:36.713Z",
-    "groupNumber": 1,
-    "groupSpecificCode": "B01T03",
+    "groupNumber": 2,
+    "groupSpecificCode": "B02T03",
     "degreeLevel": "ปริญญาตรี",
     "programType": "THAI",
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 12,
     "vipassanaInterviews": {},
     "seatNumber": "C-02",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396713-3-818",
@@ -85,19 +88,20 @@
     "major": "พระพุทธศาสนา",
     "yearLevel": 2,
     "department": "ภาควิชาพระพุทธศาสนา",
-    "groupName": "กลุ่มที่ 1",
+    "groupName": "กลุ่มที่ 3",
     "createdAt": "2026-11-29T06:06:36.713Z",
-    "groupNumber": 1,
-    "groupSpecificCode": "B01T04",
+    "groupNumber": 3,
+    "groupSpecificCode": "B03T04",
     "degreeLevel": "ปริญญาตรี",
     "programType": "THAI",
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 11,
     "vipassanaInterviews": {},
     "seatNumber": "D-03",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396713-4-491",
@@ -119,10 +123,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 10,
     "vipassanaInterviews": {},
     "seatNumber": "E-01",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396713-5-86",
@@ -144,10 +149,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 8,
     "vipassanaInterviews": {},
     "seatNumber": "E-03",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396713-6-97",
@@ -160,19 +166,20 @@
     "major": "พระพุทธศาสนา",
     "yearLevel": 4,
     "department": "ภาควิชาพระพุทธศาสนา",
-    "groupName": "กลุ่มที่ 1",
+    "groupName": "กลุ่มที่ 2",
     "createdAt": "2026-11-29T06:06:36.713Z",
-    "groupNumber": 1,
-    "groupSpecificCode": "B01T07",
+    "groupNumber": 2,
+    "groupSpecificCode": "B02T07",
     "degreeLevel": "ปริญญาตรี",
     "programType": "THAI",
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 6,
     "vipassanaInterviews": {},
     "seatNumber": "G-01",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396713-7-483",
@@ -185,19 +192,20 @@
     "major": "ศาสนาและปรัชญา",
     "yearLevel": 4,
     "department": "ภาควิชาศาสนาและปรัชญา",
-    "groupName": "กลุ่มที่ 1",
+    "groupName": "กลุ่มที่ 2",
     "createdAt": "2026-11-29T06:06:36.713Z",
-    "groupNumber": 1,
-    "groupSpecificCode": "B01T08",
+    "groupNumber": 2,
+    "groupSpecificCode": "B02T08",
     "degreeLevel": "ปริญญาตรี",
     "programType": "THAI",
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 4,
     "vipassanaInterviews": {},
     "seatNumber": "H-02",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396713-8-470",
@@ -210,19 +218,20 @@
     "major": "ศาสนาและปรัชญา",
     "yearLevel": 2,
     "department": "ภาควิชาศาสนาและปรัชญา",
-    "groupName": "กลุ่มที่ 1",
+    "groupName": "กลุ่มที่ 3",
     "createdAt": "2026-11-29T06:06:36.713Z",
-    "groupNumber": 1,
-    "groupSpecificCode": "B01T09",
+    "groupNumber": 3,
+    "groupSpecificCode": "B03T09",
     "degreeLevel": "ปริญญาตรี",
     "programType": "THAI",
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 3,
     "vipassanaInterviews": {},
     "seatNumber": "I-03",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396713-9-602",
@@ -235,19 +244,20 @@
     "major": "บาลีสันสกฤต",
     "yearLevel": 2,
     "department": "ภาควิชาพระพุทธศาสนา",
-    "groupName": "กลุ่มที่ 1",
+    "groupName": "กลุ่มที่ 2",
     "createdAt": "2026-11-29T06:06:36.713Z",
-    "groupNumber": 1,
-    "groupSpecificCode": "B01T10",
+    "groupNumber": 2,
+    "groupSpecificCode": "B02T10",
     "degreeLevel": "ปริญญาตรี",
     "programType": "THAI",
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 2,
     "vipassanaInterviews": {},
     "seatNumber": "J-02",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396713-10-226",
@@ -260,19 +270,20 @@
     "major": "พระพุทธศาสนา",
     "yearLevel": 1,
     "department": "ภาควิชาพระพุทธศาสนา",
-    "groupName": "กลุ่มที่ 1",
+    "groupName": "กลุ่มที่ 2",
     "createdAt": "2026-11-29T06:06:36.713Z",
-    "groupNumber": 1,
-    "groupSpecificCode": "B01T11",
+    "groupNumber": 2,
+    "groupSpecificCode": "B02T11",
     "degreeLevel": "ปริญญาตรี",
     "programType": "THAI",
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 1,
     "vipassanaInterviews": {},
     "seatNumber": "K-03",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396713-11-520",
@@ -285,19 +296,20 @@
     "major": "พระพุทธศาสนา",
     "yearLevel": 1,
     "department": "ภาควิชาพระพุทธศาสนา",
-    "groupName": "กลุ่มที่ 1",
+    "groupName": "กลุ่มที่ 2",
     "createdAt": "2026-11-29T06:06:36.713Z",
-    "groupNumber": 1,
-    "groupSpecificCode": "B01T12",
+    "groupNumber": 2,
+    "groupSpecificCode": "B02T12",
     "degreeLevel": "ปริญญาตรี",
     "programType": "THAI",
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 1,
     "vipassanaInterviews": {},
     "seatNumber": "L-01",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396713-12-678",
@@ -310,19 +322,20 @@
     "major": "วิปัสสนาภาวนา",
     "yearLevel": 1,
     "department": "ภาควิชาพระพุทธศาสนา",
-    "groupName": "กลุ่มที่ 1",
+    "groupName": "กลุ่มที่ 2",
     "createdAt": "2026-11-29T06:06:36.713Z",
-    "groupNumber": 1,
-    "groupSpecificCode": "B01T13",
+    "groupNumber": 2,
+    "groupSpecificCode": "B02T13",
     "degreeLevel": "ปริญญาตรี",
     "programType": "THAI",
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 1,
     "vipassanaInterviews": {},
     "seatNumber": "L-02",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396713-13-544",
@@ -331,23 +344,24 @@
     "name": "พระนวพล ชยโสภโณ",
     "studentName": "พระนวพล ชยโสภโณ",
     "status": "REGISTERED",
-    "role": "สามเณร",
+    "role": "พระภิกษุ",
     "major": "บาลีสันสกฤต",
     "yearLevel": 3,
     "department": "ภาควิชาพระพุทธศาสนา",
-    "groupName": "กลุ่มที่ 1",
+    "groupName": "กลุ่มที่ 3",
     "createdAt": "2026-11-29T06:06:36.713Z",
-    "groupNumber": 1,
-    "groupSpecificCode": "B01T14",
+    "groupNumber": 3,
+    "groupSpecificCode": "B03T10",
     "degreeLevel": "ปริญญาตรี",
     "programType": "THAI",
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 1,
     "vipassanaInterviews": {},
     "seatNumber": "L-03",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-14-138",
@@ -360,10 +374,10 @@
     "major": "พระพุทธศาสนา",
     "yearLevel": 3,
     "department": "ภาควิชาพระพุทธศาสนา",
-    "groupName": "กลุ่มที่ 1",
+    "groupName": "กลุ่มที่ 3",
     "createdAt": "2026-11-29T06:06:36.713Z",
-    "groupNumber": 1,
-    "groupSpecificCode": "B01T15",
+    "groupNumber": 3,
+    "groupSpecificCode": "B03T14",
     "degreeLevel": "ปริญญาตรี",
     "programType": "THAI",
     "remarks": "",
@@ -372,7 +386,8 @@
     "vasa": "",
     "vipassanaInterviews": {},
     "seatNumber": "P-04",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-15-867",
@@ -397,7 +412,8 @@
     "vasa": "",
     "vipassanaInterviews": {},
     "seatNumber": "O-03",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-16-373",
@@ -410,10 +426,10 @@
     "major": "ศาสนาและปรัชญา",
     "yearLevel": 2,
     "department": "ภาควิชาศาสนาและปรัชญา",
-    "groupName": "กลุ่มที่ 1",
+    "groupName": "กลุ่มที่ 2",
     "createdAt": "2026-11-29T06:06:36.713Z",
-    "groupNumber": 1,
-    "groupSpecificCode": "B01T17",
+    "groupNumber": 2,
+    "groupSpecificCode": "B02T16",
     "degreeLevel": "ปริญญาตรี",
     "programType": "THAI",
     "remarks": "",
@@ -422,7 +438,8 @@
     "vasa": "",
     "vipassanaInterviews": {},
     "seatNumber": "P-02",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-17-91",
@@ -447,7 +464,8 @@
     "vasa": "",
     "vipassanaInterviews": {},
     "seatNumber": "O-05",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-18-186",
@@ -469,10 +487,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 30,
     "vipassanaInterviews": {},
     "seatNumber": "A-02",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-19-414",
@@ -494,10 +513,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 14,
     "vipassanaInterviews": {},
     "seatNumber": "B-02",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-20-699",
@@ -510,19 +530,20 @@
     "major": "วิปัสสนาภาวนา",
     "yearLevel": 4,
     "department": "ภาควิชาพระพุทธศาสนา",
-    "groupName": "กลุ่มที่ 2",
+    "groupName": "กลุ่มที่ 1",
     "createdAt": "2026-11-29T06:06:36.713Z",
-    "groupNumber": 2,
-    "groupSpecificCode": "B02T03",
+    "groupNumber": 1,
+    "groupSpecificCode": "B01T03",
     "degreeLevel": "ปริญญาตรี",
     "programType": "THAI",
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 12,
     "vipassanaInterviews": {},
     "seatNumber": "C-01",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-21-662",
@@ -535,19 +556,20 @@
     "major": "พระพุทธศาสนา",
     "yearLevel": 3,
     "department": "ภาควิชาพระพุทธศาสนา",
-    "groupName": "กลุ่มที่ 2",
+    "groupName": "กลุ่มที่ 1",
     "createdAt": "2026-11-29T06:06:36.713Z",
-    "groupNumber": 2,
-    "groupSpecificCode": "B02T04",
+    "groupNumber": 1,
+    "groupSpecificCode": "B01T04",
     "degreeLevel": "ปริญญาตรี",
     "programType": "THAI",
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 11,
     "vipassanaInterviews": {},
     "seatNumber": "C-03",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-22-933",
@@ -569,10 +591,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 9,
     "vipassanaInterviews": {},
     "seatNumber": "E-02",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-23-623",
@@ -594,10 +617,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 7,
     "vipassanaInterviews": {},
     "seatNumber": "F-02",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-24-885",
@@ -610,19 +634,20 @@
     "major": "พระพุทธศาสนา",
     "yearLevel": 4,
     "department": "ภาควิชาพระพุทธศาสนา",
-    "groupName": "กลุ่มที่ 2",
+    "groupName": "กลุ่มที่ 1",
     "createdAt": "2026-11-29T06:06:36.713Z",
-    "groupNumber": 2,
-    "groupSpecificCode": "B02T07",
+    "groupNumber": 1,
+    "groupSpecificCode": "B01T07",
     "degreeLevel": "ปริญญาตรี",
     "programType": "THAI",
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 6,
     "vipassanaInterviews": {},
     "seatNumber": "F-03",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-25-301",
@@ -635,19 +660,20 @@
     "major": "ศาสนาและปรัชญา",
     "yearLevel": 4,
     "department": "ภาควิชาศาสนาและปรัชญา",
-    "groupName": "กลุ่มที่ 2",
+    "groupName": "กลุ่มที่ 1",
     "createdAt": "2026-11-29T06:06:36.713Z",
-    "groupNumber": 2,
-    "groupSpecificCode": "B02T08",
+    "groupNumber": 1,
+    "groupSpecificCode": "B01T08",
     "degreeLevel": "ปริญญาตรี",
     "programType": "THAI",
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 4,
     "vipassanaInterviews": {},
     "seatNumber": "H-01",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-26-269",
@@ -656,23 +682,24 @@
     "name": "พระมหามนตรี สุตมนตโร",
     "studentName": "พระมหามนตรี สุตมนตโร",
     "status": "REGISTERED",
-    "role": "สามเณร",
+    "role": "พระภิกษุ",
     "major": "ศาสนาและปรัชญา",
     "yearLevel": 4,
     "department": "ภาควิชาศาสนาและปรัชญา",
-    "groupName": "กลุ่มที่ 2",
+    "groupName": "กลุ่มที่ 3",
     "createdAt": "2026-11-29T06:06:36.713Z",
-    "groupNumber": 2,
-    "groupSpecificCode": "B02T09",
+    "groupNumber": 3,
+    "groupSpecificCode": "B03T08",
     "degreeLevel": "ปริญญาตรี",
     "programType": "THAI",
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 3,
     "vipassanaInterviews": {},
     "seatNumber": "I-02",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-27-170",
@@ -685,19 +712,20 @@
     "major": "พระพุทธศาสนา",
     "yearLevel": 2,
     "department": "ภาควิชาพระพุทธศาสนา",
-    "groupName": "กลุ่มที่ 2",
+    "groupName": "กลุ่มที่ 1",
     "createdAt": "2026-11-29T06:06:36.713Z",
-    "groupNumber": 2,
-    "groupSpecificCode": "B02T10",
+    "groupNumber": 1,
+    "groupSpecificCode": "B01T10",
     "degreeLevel": "ปริญญาตรี",
     "programType": "THAI",
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 2,
     "vipassanaInterviews": {},
     "seatNumber": "J-01",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-28-850",
@@ -710,19 +738,20 @@
     "major": "ศาสนาและปรัชญา",
     "yearLevel": 1,
     "department": "ภาควิชาศาสนาและปรัชญา",
-    "groupName": "กลุ่มที่ 2",
+    "groupName": "กลุ่มที่ 3",
     "createdAt": "2026-11-29T06:06:36.713Z",
-    "groupNumber": 2,
-    "groupSpecificCode": "B02T11",
+    "groupNumber": 3,
+    "groupSpecificCode": "B03T11",
     "degreeLevel": "ปริญญาตรี",
     "programType": "THAI",
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 1,
     "vipassanaInterviews": {},
     "seatNumber": "M-01",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-29-507",
@@ -735,19 +764,20 @@
     "major": "ศาสนาและปรัชญา",
     "yearLevel": 1,
     "department": "ภาควิชาศาสนาและปรัชญา",
-    "groupName": "กลุ่มที่ 2",
+    "groupName": "กลุ่มที่ 3",
     "createdAt": "2026-11-29T06:06:36.713Z",
-    "groupNumber": 2,
-    "groupSpecificCode": "B02T12",
+    "groupNumber": 3,
+    "groupSpecificCode": "B03T12",
     "degreeLevel": "ปริญญาตรี",
     "programType": "THAI",
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 1,
     "vipassanaInterviews": {},
     "seatNumber": "M-02",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-30-537",
@@ -756,23 +786,24 @@
     "name": "พระธนพล กตสาโร",
     "studentName": "พระธนพล กตสาโร",
     "status": "REGISTERED",
-    "role": "สามเณร",
+    "role": "พระภิกษุ",
     "major": "วิปัสสนาภาวนา",
     "yearLevel": 1,
     "department": "ภาควิชาพระพุทธศาสนา",
-    "groupName": "กลุ่มที่ 2",
+    "groupName": "กลุ่มที่ 3",
     "createdAt": "2026-11-29T06:06:36.713Z",
-    "groupNumber": 2,
-    "groupSpecificCode": "B02T13",
+    "groupNumber": 3,
+    "groupSpecificCode": "B03T13",
     "degreeLevel": "ปริญญาตรี",
     "programType": "THAI",
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 1,
     "vipassanaInterviews": {},
     "seatNumber": "M-03",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-31-718",
@@ -780,81 +811,6 @@
     "studentCode": "6801501134",
     "name": "สามเณรยมมะลา อ่อนอินทร์",
     "studentName": "สามเณรยมมะลา อ่อนอินทร์",
-    "status": "REGISTERED",
-    "role": "สามเณร",
-    "major": "ศาสนาและปรัชญา",
-    "yearLevel": 2,
-    "department": "ภาควิชาศาสนาและปรัชญา",
-    "groupName": "กลุ่มที่ 2",
-    "createdAt": "2026-11-29T06:06:36.713Z",
-    "groupNumber": 2,
-    "groupSpecificCode": "B02T14",
-    "degreeLevel": "ปริญญาตรี",
-    "programType": "THAI",
-    "remarks": "",
-    "attendedAt": "",
-    "dailyAttendance": {},
-    "vasa": "",
-    "vipassanaInterviews": {},
-    "seatNumber": "P-03",
-    "seatZone": "โซน 1"
-  },
-  {
-    "id": "reg-1795932396714-32-30",
-    "eventId": "evt-1795168621983",
-    "studentCode": "6701501050",
-    "name": "สามเณรพัชรพล เจริญเกียรติ",
-    "studentName": "สามเณรพัชรพล เจริญเกียรติ",
-    "status": "REGISTERED",
-    "role": "สามเณร",
-    "major": "บาลีสันสกฤต",
-    "yearLevel": 3,
-    "department": "ภาควิชาพระพุทธศาสนา",
-    "groupName": "กลุ่มที่ 2",
-    "createdAt": "2026-11-29T06:06:36.713Z",
-    "groupNumber": 2,
-    "groupSpecificCode": "B02T15",
-    "degreeLevel": "ปริญญาตรี",
-    "programType": "THAI",
-    "remarks": "",
-    "attendedAt": "",
-    "dailyAttendance": {},
-    "vasa": "",
-    "vipassanaInterviews": {},
-    "seatNumber": "O-02",
-    "seatZone": "โซน 1"
-  },
-  {
-    "id": "reg-1795932396714-33-87",
-    "eventId": "evt-1795168621983",
-    "studentCode": "6801501080",
-    "name": "สามเณรภูบดินทร กาวิจา",
-    "studentName": "สามเณรภูบดินทร กาวิจา",
-    "status": "REGISTERED",
-    "role": "สามเณร",
-    "major": "ศาสนาและปรัชญา",
-    "yearLevel": 2,
-    "department": "ภาควิชาศาสนาและปรัชญา",
-    "groupName": "กลุ่มที่ 2",
-    "createdAt": "2026-11-29T06:06:36.713Z",
-    "groupNumber": 2,
-    "groupSpecificCode": "B02T16",
-    "degreeLevel": "ปริญญาตรี",
-    "programType": "THAI",
-    "remarks": "",
-    "attendedAt": "",
-    "dailyAttendance": {},
-    "vasa": "",
-    "vipassanaInterviews": {},
-    "seatNumber": "O-04",
-    "seatZone": "โซน 1"
-  },
-  {
-    "id": "reg-1795932396714-34-308",
-    "eventId": "evt-1795168621983",
-    "studentCode": "6801501079",
-    "name": "สามเณรพชร พรมมี",
-    "studentName": "สามเณรพชร พรมมี",
     "status": "REGISTERED",
     "role": "สามเณร",
     "major": "ศาสนาและปรัชญา",
@@ -871,8 +827,87 @@
     "dailyAttendance": {},
     "vasa": "",
     "vipassanaInterviews": {},
+    "seatNumber": "P-03",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
+  },
+  {
+    "id": "reg-1795932396714-32-30",
+    "eventId": "evt-1795168621983",
+    "studentCode": "6701501050",
+    "name": "สามเณรพัชรพล เจริญเกียรติ",
+    "studentName": "สามเณรพัชรพล เจริญเกียรติ",
+    "status": "REGISTERED",
+    "role": "สามเณร",
+    "major": "บาลีสันสกฤต",
+    "yearLevel": 3,
+    "department": "ภาควิชาพระพุทธศาสนา",
+    "groupName": "กลุ่มที่ 1",
+    "createdAt": "2026-11-29T06:06:36.713Z",
+    "groupNumber": 1,
+    "groupSpecificCode": "B01T15",
+    "degreeLevel": "ปริญญาตรี",
+    "programType": "THAI",
+    "remarks": "",
+    "attendedAt": "",
+    "dailyAttendance": {},
+    "vasa": "",
+    "vipassanaInterviews": {},
+    "seatNumber": "O-02",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
+  },
+  {
+    "id": "reg-1795932396714-33-87",
+    "eventId": "evt-1795168621983",
+    "studentCode": "6801501080",
+    "name": "สามเณรภูบดินทร กาวิจา",
+    "studentName": "สามเณรภูบดินทร กาวิจา",
+    "status": "REGISTERED",
+    "role": "สามเณร",
+    "major": "ศาสนาและปรัชญา",
+    "yearLevel": 2,
+    "department": "ภาควิชาศาสนาและปรัชญา",
+    "groupName": "กลุ่มที่ 1",
+    "createdAt": "2026-11-29T06:06:36.713Z",
+    "groupNumber": 1,
+    "groupSpecificCode": "B01T17",
+    "degreeLevel": "ปริญญาตรี",
+    "programType": "THAI",
+    "remarks": "",
+    "attendedAt": "",
+    "dailyAttendance": {},
+    "vasa": "",
+    "vipassanaInterviews": {},
+    "seatNumber": "O-04",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
+  },
+  {
+    "id": "reg-1795932396714-34-308",
+    "eventId": "evt-1795168621983",
+    "studentCode": "6801501079",
+    "name": "สามเณรพชร พรมมี",
+    "studentName": "สามเณรพชร พรมมี",
+    "status": "REGISTERED",
+    "role": "สามเณร",
+    "major": "ศาสนาและปรัชญา",
+    "yearLevel": 2,
+    "department": "ภาควิชาศาสนาและปรัชญา",
+    "groupName": "กลุ่มที่ 3",
+    "createdAt": "2026-11-29T06:06:36.713Z",
+    "groupNumber": 3,
+    "groupSpecificCode": "B03T16",
+    "degreeLevel": "ปริญญาตรี",
+    "programType": "THAI",
+    "remarks": "",
+    "attendedAt": "",
+    "dailyAttendance": {},
+    "vasa": "",
+    "vipassanaInterviews": {},
     "seatNumber": "P-06",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-35-417",
@@ -894,10 +929,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 16,
     "vipassanaInterviews": {},
     "seatNumber": "A-03",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-36-637",
@@ -919,10 +955,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 13,
     "vipassanaInterviews": {},
     "seatNumber": "B-03",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-37-785",
@@ -944,10 +981,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 11,
     "vipassanaInterviews": {},
     "seatNumber": "D-02",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-38-863",
@@ -960,19 +998,20 @@
     "major": "พระพุทธศาสนา",
     "yearLevel": 3,
     "department": "ภาควิชาพระพุทธศาสนา",
-    "groupName": "กลุ่มที่ 3",
+    "groupName": "กลุ่มที่ 2",
     "createdAt": "2026-11-29T06:06:36.713Z",
-    "groupNumber": 3,
-    "groupSpecificCode": "B03T04",
+    "groupNumber": 2,
+    "groupSpecificCode": "B02T04",
     "degreeLevel": "ปริญญาตรี",
     "programType": "THAI",
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 11,
     "vipassanaInterviews": {},
     "seatNumber": "D-01",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-39-283",
@@ -994,10 +1033,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 8,
     "vipassanaInterviews": {},
     "seatNumber": "F-01",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-40-782",
@@ -1019,10 +1059,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 6,
     "vipassanaInterviews": {},
     "seatNumber": "G-02",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-41-73",
@@ -1044,10 +1085,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 5,
     "vipassanaInterviews": {},
     "seatNumber": "G-03",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-42-723",
@@ -1060,19 +1102,20 @@
     "major": "วิปัสสนาภาวนา",
     "yearLevel": 2,
     "department": "ภาควิชาพระพุทธศาสนา",
-    "groupName": "กลุ่มที่ 3",
+    "groupName": "กลุ่มที่ 2",
     "createdAt": "2026-11-29T06:06:36.713Z",
-    "groupNumber": 3,
-    "groupSpecificCode": "B03T08",
+    "groupNumber": 2,
+    "groupSpecificCode": "B02T09",
     "degreeLevel": "ปริญญาตรี",
     "programType": "THAI",
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 3,
     "vipassanaInterviews": {},
     "seatNumber": "I-01",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-43-141",
@@ -1085,19 +1128,20 @@
     "major": "ศาสนาและปรัชญา",
     "yearLevel": 3,
     "department": "ภาควิชาศาสนาและปรัชญา",
-    "groupName": "กลุ่มที่ 3",
+    "groupName": "กลุ่มที่ 1",
     "createdAt": "2026-11-29T06:06:36.713Z",
-    "groupNumber": 3,
-    "groupSpecificCode": "B03T09",
+    "groupNumber": 1,
+    "groupSpecificCode": "B01T09",
     "degreeLevel": "ปริญญาตรี",
     "programType": "THAI",
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 3,
     "vipassanaInterviews": {},
     "seatNumber": "H-03",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-44-985",
@@ -1110,19 +1154,20 @@
     "major": "พระพุทธศาสนา",
     "yearLevel": 3,
     "department": "ภาควิชาพระพุทธศาสนา",
-    "groupName": "กลุ่มที่ 3",
+    "groupName": "กลุ่มที่ 1",
     "createdAt": "2026-11-29T06:06:36.713Z",
-    "groupNumber": 3,
-    "groupSpecificCode": "B03T10",
+    "groupNumber": 1,
+    "groupSpecificCode": "B01T11",
     "degreeLevel": "ปริญญาตรี",
     "programType": "THAI",
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 1,
     "vipassanaInterviews": {},
     "seatNumber": "J-03",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-45-377",
@@ -1135,19 +1180,20 @@
     "major": "บาลีสันสกฤต",
     "yearLevel": 1,
     "department": "ภาควิชาพระพุทธศาสนา",
-    "groupName": "กลุ่มที่ 3",
+    "groupName": "กลุ่มที่ 1",
     "createdAt": "2026-11-29T06:06:36.713Z",
-    "groupNumber": 3,
-    "groupSpecificCode": "B03T11",
+    "groupNumber": 1,
+    "groupSpecificCode": "B01T12",
     "degreeLevel": "ปริญญาตรี",
     "programType": "THAI",
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 1,
     "vipassanaInterviews": {},
     "seatNumber": "K-01",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-46-312",
@@ -1160,19 +1206,20 @@
     "major": "พระพุทธศาสนา",
     "yearLevel": 1,
     "department": "ภาควิชาพระพุทธศาสนา",
-    "groupName": "กลุ่มที่ 3",
+    "groupName": "กลุ่มที่ 1",
     "createdAt": "2026-11-29T06:06:36.713Z",
-    "groupNumber": 3,
-    "groupSpecificCode": "B03T12",
+    "groupNumber": 1,
+    "groupSpecificCode": "B01T13",
     "degreeLevel": "ปริญญาตรี",
     "programType": "THAI",
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 1,
     "vipassanaInterviews": {},
     "seatNumber": "K-02",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-47-934",
@@ -1185,10 +1232,10 @@
     "major": "ศาสนาและปรัชญา",
     "yearLevel": 4,
     "department": "ภาควิชาศาสนาและปรัชญา",
-    "groupName": "กลุ่มที่ 3",
+    "groupName": "กลุ่มที่ 1",
     "createdAt": "2026-11-29T06:06:36.713Z",
-    "groupNumber": 3,
-    "groupSpecificCode": "B03T13",
+    "groupNumber": 1,
+    "groupSpecificCode": "B01T14",
     "degreeLevel": "ปริญญาตรี",
     "programType": "THAI",
     "remarks": "",
@@ -1197,7 +1244,8 @@
     "vasa": "",
     "vipassanaInterviews": {},
     "seatNumber": "O-01",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-48-362",
@@ -1210,10 +1258,10 @@
     "major": "ศาสนาและปรัชญา",
     "yearLevel": 4,
     "department": "ภาควิชาศาสนาและปรัชญา",
-    "groupName": "กลุ่มที่ 3",
+    "groupName": "กลุ่มที่ 2",
     "createdAt": "2026-11-29T06:06:36.713Z",
-    "groupNumber": 3,
-    "groupSpecificCode": "B03T14",
+    "groupNumber": 2,
+    "groupSpecificCode": "B02T14",
     "degreeLevel": "ปริญญาตรี",
     "programType": "THAI",
     "remarks": "",
@@ -1222,7 +1270,8 @@
     "vasa": "",
     "vipassanaInterviews": {},
     "seatNumber": "O-06",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-49-608",
@@ -1230,6 +1279,32 @@
     "studentCode": "6701501077",
     "name": "สามเณร Kong Vimonchit",
     "studentName": "สามเณร Kong Vimonchit",
+    "status": "REGISTERED",
+    "role": "สามเณร",
+    "major": "ศาสนาและปรัชญา",
+    "yearLevel": 3,
+    "department": "ภาควิชาศาสนาและปรัชญา",
+    "groupName": "กลุ่มที่ 2",
+    "createdAt": "2026-11-29T06:06:36.713Z",
+    "groupNumber": 2,
+    "groupSpecificCode": "B02T15",
+    "degreeLevel": "ปริญญาตรี",
+    "programType": "THAI",
+    "remarks": "",
+    "attendedAt": "",
+    "dailyAttendance": {},
+    "vasa": "",
+    "vipassanaInterviews": {},
+    "seatNumber": "P-01",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
+  },
+  {
+    "id": "reg-1795932396714-50-718",
+    "eventId": "evt-1795168621983",
+    "studentCode": "6701501090",
+    "name": "Phomma Sonevilay",
+    "studentName": "Phomma Sonevilay",
     "status": "REGISTERED",
     "role": "สามเณร",
     "major": "ศาสนาและปรัชญา",
@@ -1246,33 +1321,9 @@
     "dailyAttendance": {},
     "vasa": "",
     "vipassanaInterviews": {},
-    "seatNumber": "P-01",
-    "seatZone": "โซน 1"
-  },
-  {
-    "id": "reg-1795932396714-50-718",
-    "eventId": "evt-1795168621983",
-    "studentCode": "6701501090",
-    "name": "Phomma Sonevilay",
-    "studentName": "Phomma Sonevilay",
-    "status": "REGISTERED",
-    "role": "สามเณร",
-    "major": "ศาสนาและปรัชญา",
-    "yearLevel": 3,
-    "department": "ภาควิชาศาสนาและปรัชญา",
-    "groupName": "กลุ่มที่ 3",
-    "createdAt": "2026-11-29T06:06:36.713Z",
-    "groupNumber": 3,
-    "groupSpecificCode": "B03T16",
-    "degreeLevel": "ปริญญาตรี",
-    "programType": "THAI",
-    "remarks": "",
-    "attendedAt": "",
-    "dailyAttendance": {},
-    "vasa": "",
-    "vipassanaInterviews": {},
     "seatNumber": "P-05",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-51-580",
@@ -1296,8 +1347,9 @@
     "dailyAttendance": {},
     "vasa": "",
     "vipassanaInterviews": {},
-    "seatNumber": "",
-    "seatZone": ""
+    "seatNumber": "P-07",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-52-757",
@@ -1322,7 +1374,8 @@
     "vasa": "",
     "vipassanaInterviews": {},
     "seatNumber": "R-07",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-53-961",
@@ -1347,7 +1400,8 @@
     "vasa": "",
     "vipassanaInterviews": {},
     "seatNumber": "R-09",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-54-583",
@@ -1372,7 +1426,8 @@
     "vasa": "",
     "vipassanaInterviews": {},
     "seatNumber": "R-10",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-55-654",
@@ -1397,7 +1452,8 @@
     "vasa": "",
     "vipassanaInterviews": {},
     "seatNumber": "R-11",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-56-543",
@@ -1422,7 +1478,8 @@
     "vasa": "",
     "vipassanaInterviews": {},
     "seatNumber": "R-12",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-57-939",
@@ -1447,7 +1504,8 @@
     "vasa": "",
     "vipassanaInterviews": {},
     "seatNumber": "R-13",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-58-217",
@@ -1472,7 +1530,8 @@
     "vasa": "",
     "vipassanaInterviews": {},
     "seatNumber": "R-14",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-59-816",
@@ -1497,7 +1556,8 @@
     "vasa": "",
     "vipassanaInterviews": {},
     "seatNumber": "S-01",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-60-349",
@@ -1522,7 +1582,8 @@
     "vasa": "",
     "vipassanaInterviews": {},
     "seatNumber": "S-02",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-61-871",
@@ -1532,7 +1593,7 @@
     "studentName": "นายลักษณ์ ตุ่นกาศ",
     "status": "REGISTERED",
     "role": "คฤหัสถ์ชาย",
-    "major": "ศาสนาและปรัชญา",
+    "major": "วิปัสสนาภาวนา",
     "yearLevel": 4,
     "department": "ภาควิชาศาสนาและปรัชญา",
     "groupName": "กลุ่มที่ 13",
@@ -1546,8 +1607,9 @@
     "dailyAttendance": {},
     "vasa": "",
     "vipassanaInterviews": {},
-    "seatNumber": "",
-    "seatZone": ""
+    "seatNumber": "S-07",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-62-180",
@@ -1557,7 +1619,7 @@
     "studentName": "นายรัฐธนนท์ วรเจริญศรี",
     "status": "REGISTERED",
     "role": "คฤหัสถ์ชาย",
-    "major": "วิปัสสนาภาวนา",
+    "major": "พระพุทธศาสนา",
     "yearLevel": 2,
     "department": "ภาควิชาพระพุทธศาสนา",
     "groupName": "กลุ่มที่ 13",
@@ -1571,8 +1633,9 @@
     "dailyAttendance": {},
     "vasa": "",
     "vipassanaInterviews": {},
-    "seatNumber": "S-07",
-    "seatZone": "โซน 1"
+    "seatNumber": "S-09",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-63-461",
@@ -1582,7 +1645,7 @@
     "studentName": "นายธนไท  สุรอังกูร",
     "status": "REGISTERED",
     "role": "คฤหัสถ์ชาย",
-    "major": "พระพุทธศาสนา",
+    "major": "ศาสนาและปรัชญา",
     "yearLevel": 3,
     "department": "ภาควิชาพระพุทธศาสนา",
     "groupName": "กลุ่มที่ 13",
@@ -1596,8 +1659,9 @@
     "dailyAttendance": {},
     "vasa": "",
     "vipassanaInterviews": {},
-    "seatNumber": "S-09",
-    "seatZone": "โซน 1"
+    "seatNumber": "S-10",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-64-449",
@@ -1607,7 +1671,7 @@
     "studentName": "นายภาสวุฒิ บุญประเสริฐ",
     "status": "REGISTERED",
     "role": "คฤหัสถ์ชาย",
-    "major": "ศาสนาและปรัชญา",
+    "major": "พระพุทธศาสนา",
     "yearLevel": 3,
     "department": "ภาควิชาศาสนาและปรัชญา",
     "groupName": "กลุ่มที่ 13",
@@ -1621,8 +1685,9 @@
     "dailyAttendance": {},
     "vasa": "",
     "vipassanaInterviews": {},
-    "seatNumber": "S-10",
-    "seatZone": "โซน 1"
+    "seatNumber": "S-11",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-65-385",
@@ -1632,7 +1697,7 @@
     "studentName": "นายศิรภพ สนิทใจ",
     "status": "REGISTERED",
     "role": "คฤหัสถ์ชาย",
-    "major": "พระพุทธศาสนา",
+    "major": "วิปัสสนาภาวนา",
     "yearLevel": 1,
     "department": "ภาควิชาพระพุทธศาสนา",
     "groupName": "กลุ่มที่ 13",
@@ -1646,8 +1711,9 @@
     "dailyAttendance": {},
     "vasa": "",
     "vipassanaInterviews": {},
-    "seatNumber": "S-11",
-    "seatZone": "โซน 1"
+    "seatNumber": "S-12",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-66-653",
@@ -1657,7 +1723,7 @@
     "studentName": "นายคณาวุฒิ มณีโชติ",
     "status": "REGISTERED",
     "role": "คฤหัสถ์ชาย",
-    "major": "วิปัสสนาภาวนา",
+    "major": "ศาสนาและปรัชญา",
     "yearLevel": 1,
     "department": "ภาควิชาพระพุทธศาสนา",
     "groupName": "กลุ่มที่ 13",
@@ -1671,8 +1737,9 @@
     "dailyAttendance": {},
     "vasa": "",
     "vipassanaInterviews": {},
-    "seatNumber": "S-12",
-    "seatZone": "โซน 1"
+    "seatNumber": "S-13",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-67-110",
@@ -1682,7 +1749,7 @@
     "studentName": "นายชัยมงคล ทองศรี",
     "status": "REGISTERED",
     "role": "คฤหัสถ์ชาย",
-    "major": "ศาสนาและปรัชญา",
+    "major": "พระพุทธศาสนา",
     "yearLevel": 1,
     "department": "ภาควิชาศาสนาและปรัชญา",
     "groupName": "กลุ่มที่ 13",
@@ -1696,8 +1763,9 @@
     "dailyAttendance": {},
     "vasa": "",
     "vipassanaInterviews": {},
-    "seatNumber": "S-13",
-    "seatZone": "โซน 1"
+    "seatNumber": "S-14",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-68-121",
@@ -1719,10 +1787,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 21,
     "vipassanaInterviews": {},
     "seatNumber": "A-04",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-69-93",
@@ -1744,10 +1813,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 20,
     "vipassanaInterviews": {},
     "seatNumber": "A-05",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-70-712",
@@ -1769,10 +1839,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 19,
     "vipassanaInterviews": {},
     "seatNumber": "A-07",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-71-147",
@@ -1794,10 +1865,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 16,
     "vipassanaInterviews": {},
     "seatNumber": "A-11",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-72-61",
@@ -1819,10 +1891,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 16,
     "vipassanaInterviews": {},
     "seatNumber": "A-12",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-73-539",
@@ -1844,10 +1917,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 16,
     "vipassanaInterviews": {},
     "seatNumber": "A-13",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-74-358",
@@ -1869,10 +1943,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 15,
     "vipassanaInterviews": {},
     "seatNumber": "B-09",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-75-90",
@@ -1894,10 +1969,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 15,
     "vipassanaInterviews": {},
     "seatNumber": "B-10",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-76-989",
@@ -1919,10 +1995,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 14,
     "vipassanaInterviews": {},
     "seatNumber": "B-11",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-77-706",
@@ -1944,10 +2021,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 14,
     "vipassanaInterviews": {},
     "seatNumber": "B-12",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-78-464",
@@ -1969,10 +2047,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 13,
     "vipassanaInterviews": {},
     "seatNumber": "B-14",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-79-70",
@@ -1994,10 +2073,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 10,
     "vipassanaInterviews": {},
     "seatNumber": "C-14",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-80-796",
@@ -2019,10 +2099,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 10,
     "vipassanaInterviews": {},
     "seatNumber": "D-04",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-81-242",
@@ -2044,10 +2125,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 10,
     "vipassanaInterviews": {},
     "seatNumber": "D-05",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-82-438",
@@ -2069,10 +2151,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 9,
     "vipassanaInterviews": {},
     "seatNumber": "D-10",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-83-166",
@@ -2094,10 +2177,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 9,
     "vipassanaInterviews": {},
     "seatNumber": "D-11",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-84-784",
@@ -2119,10 +2203,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 9,
     "vipassanaInterviews": {},
     "seatNumber": "D-12",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-85-917",
@@ -2144,10 +2229,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 8,
     "vipassanaInterviews": {},
     "seatNumber": "D-14",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-86-660",
@@ -2169,10 +2255,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 8,
     "vipassanaInterviews": {},
     "seatNumber": "E-04",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-87-967",
@@ -2194,10 +2281,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 8,
     "vipassanaInterviews": {},
     "seatNumber": "E-05",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-88-477",
@@ -2219,10 +2307,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 19,
     "vipassanaInterviews": {},
     "seatNumber": "A-09",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-89-675",
@@ -2244,10 +2333,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 18,
     "vipassanaInterviews": {},
     "seatNumber": "A-10",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-90-290",
@@ -2269,10 +2359,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 16,
     "vipassanaInterviews": {},
     "seatNumber": "A-14",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-91-361",
@@ -2294,10 +2385,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 16,
     "vipassanaInterviews": {},
     "seatNumber": "B-04",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-92-191",
@@ -2319,10 +2411,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 16,
     "vipassanaInterviews": {},
     "seatNumber": "B-05",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-93-911",
@@ -2344,10 +2437,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 16,
     "vipassanaInterviews": {},
     "seatNumber": "B-06",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-94-298",
@@ -2369,10 +2463,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 16,
     "vipassanaInterviews": {},
     "seatNumber": "B-07",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-95-520",
@@ -2394,10 +2489,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 12,
     "vipassanaInterviews": {},
     "seatNumber": "C-05",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-96-410",
@@ -2419,10 +2515,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 12,
     "vipassanaInterviews": {},
     "seatNumber": "C-06",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-97-19",
@@ -2444,10 +2541,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 10,
     "vipassanaInterviews": {},
     "seatNumber": "D-06",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-98-595",
@@ -2469,10 +2567,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 9,
     "vipassanaInterviews": {},
     "seatNumber": "D-13",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-99-489",
@@ -2494,10 +2593,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 8,
     "vipassanaInterviews": {},
     "seatNumber": "E-06",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-100-579",
@@ -2519,10 +2619,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 8,
     "vipassanaInterviews": {},
     "seatNumber": "E-07",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-101-548",
@@ -2544,10 +2645,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 8,
     "vipassanaInterviews": {},
     "seatNumber": "E-09",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-102-753",
@@ -2569,10 +2671,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 8,
     "vipassanaInterviews": {},
     "seatNumber": "E-10",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-103-254",
@@ -2594,10 +2697,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 7,
     "vipassanaInterviews": {},
     "seatNumber": "E-12",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-104-900",
@@ -2619,10 +2723,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 7,
     "vipassanaInterviews": {},
     "seatNumber": "E-13",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-105-656",
@@ -2644,10 +2749,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 7,
     "vipassanaInterviews": {},
     "seatNumber": "E-14",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-106-806",
@@ -2669,10 +2775,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 5,
     "vipassanaInterviews": {},
     "seatNumber": "G-12",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-107-651",
@@ -2694,10 +2801,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 5,
     "vipassanaInterviews": {},
     "seatNumber": "G-13",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-108-860",
@@ -2719,10 +2827,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 14,
     "vipassanaInterviews": {},
     "seatNumber": "B-13",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-109-240",
@@ -2744,10 +2853,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 12,
     "vipassanaInterviews": {},
     "seatNumber": "C-07",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-110-222",
@@ -2769,10 +2879,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 12,
     "vipassanaInterviews": {},
     "seatNumber": "C-09",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-111-657",
@@ -2794,10 +2905,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 12,
     "vipassanaInterviews": {},
     "seatNumber": "C-10",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-112-892",
@@ -2819,10 +2931,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 11,
     "vipassanaInterviews": {},
     "seatNumber": "C-12",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396714-113-189",
@@ -2844,10 +2957,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 10,
     "vipassanaInterviews": {},
     "seatNumber": "D-07",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-114-652",
@@ -2869,10 +2983,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 10,
     "vipassanaInterviews": {},
     "seatNumber": "D-09",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-115-516",
@@ -2894,10 +3009,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 8,
     "vipassanaInterviews": {},
     "seatNumber": "E-11",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-116-226",
@@ -2919,10 +3035,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 7,
     "vipassanaInterviews": {},
     "seatNumber": "F-04",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-117-335",
@@ -2944,10 +3061,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 7,
     "vipassanaInterviews": {},
     "seatNumber": "F-05",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-118-486",
@@ -2969,10 +3087,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 7,
     "vipassanaInterviews": {},
     "seatNumber": "F-06",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-119-891",
@@ -2994,10 +3113,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 7,
     "vipassanaInterviews": {},
     "seatNumber": "F-07",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-120-940",
@@ -3019,10 +3139,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 7,
     "vipassanaInterviews": {},
     "seatNumber": "F-09",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-121-504",
@@ -3044,10 +3165,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 6,
     "vipassanaInterviews": {},
     "seatNumber": "F-11",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-122-741",
@@ -3069,10 +3191,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 6,
     "vipassanaInterviews": {},
     "seatNumber": "F-12",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-123-121",
@@ -3094,10 +3217,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 6,
     "vipassanaInterviews": {},
     "seatNumber": "F-13",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-124-18",
@@ -3119,10 +3243,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 6,
     "vipassanaInterviews": {},
     "seatNumber": "F-14",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-125-422",
@@ -3144,10 +3269,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 6,
     "vipassanaInterviews": {},
     "seatNumber": "G-04",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-126-638",
@@ -3169,10 +3295,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 6,
     "vipassanaInterviews": {},
     "seatNumber": "G-05",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-127-806",
@@ -3194,10 +3321,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 6,
     "vipassanaInterviews": {},
     "seatNumber": "G-06",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-128-498",
@@ -3219,10 +3347,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 6,
     "vipassanaInterviews": {},
     "seatNumber": "G-07",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-129-439",
@@ -3244,10 +3373,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 6,
     "vipassanaInterviews": {},
     "seatNumber": "G-09",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-130-569",
@@ -3269,10 +3399,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 6,
     "vipassanaInterviews": {},
     "seatNumber": "G-10",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-131-110",
@@ -3294,10 +3425,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 6,
     "vipassanaInterviews": {},
     "seatNumber": "G-11",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-132-569",
@@ -3319,10 +3451,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 4,
     "vipassanaInterviews": {},
-    "seatNumber": "H-06",
-    "seatZone": "โซน 1"
+    "seatNumber": "H-05",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-133-48",
@@ -3344,10 +3477,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 4,
     "vipassanaInterviews": {},
-    "seatNumber": "H-07",
-    "seatZone": "โซน 1"
+    "seatNumber": "H-06",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-134-690",
@@ -3369,10 +3503,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 4,
     "vipassanaInterviews": {},
-    "seatNumber": "H-09",
-    "seatZone": "โซน 1"
+    "seatNumber": "H-07",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-135-783",
@@ -3394,10 +3529,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 4,
     "vipassanaInterviews": {},
-    "seatNumber": "H-10",
-    "seatZone": "โซน 1"
+    "seatNumber": "H-09",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-136-496",
@@ -3419,10 +3555,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 4,
     "vipassanaInterviews": {},
-    "seatNumber": "H-11",
-    "seatZone": "โซน 1"
+    "seatNumber": "H-10",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-137-274",
@@ -3444,10 +3581,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 4,
     "vipassanaInterviews": {},
-    "seatNumber": "H-12",
-    "seatZone": "โซน 1"
+    "seatNumber": "H-11",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-138-664",
@@ -3469,10 +3607,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 4,
     "vipassanaInterviews": {},
-    "seatNumber": "H-13",
-    "seatZone": "โซน 1"
+    "seatNumber": "H-12",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-139-265",
@@ -3494,10 +3633,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 3,
     "vipassanaInterviews": {},
-    "seatNumber": "I-07",
-    "seatZone": "โซน 1"
+    "seatNumber": "I-04",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-140-408",
@@ -3519,10 +3659,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 3,
     "vipassanaInterviews": {},
-    "seatNumber": "I-09",
-    "seatZone": "โซน 1"
+    "seatNumber": "I-05",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-141-310",
@@ -3544,10 +3685,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 3,
     "vipassanaInterviews": {},
-    "seatNumber": "I-10",
-    "seatZone": "โซน 1"
+    "seatNumber": "I-06",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-142-408",
@@ -3569,10 +3711,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 3,
     "vipassanaInterviews": {},
-    "seatNumber": "I-11",
-    "seatZone": "โซน 1"
+    "seatNumber": "I-07",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-143-299",
@@ -3594,10 +3737,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 3,
     "vipassanaInterviews": {},
-    "seatNumber": "I-12",
-    "seatZone": "โซน 1"
+    "seatNumber": "I-09",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-144-91",
@@ -3619,10 +3763,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 3,
     "vipassanaInterviews": {},
-    "seatNumber": "I-13",
-    "seatZone": "โซน 1"
+    "seatNumber": "I-10",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-145-135",
@@ -3644,10 +3789,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 3,
     "vipassanaInterviews": {},
-    "seatNumber": "I-14",
-    "seatZone": "โซน 1"
+    "seatNumber": "I-11",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-146-792",
@@ -3669,10 +3815,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 3,
     "vipassanaInterviews": {},
-    "seatNumber": "J-04",
-    "seatZone": "โซน 1"
+    "seatNumber": "I-12",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-147-520",
@@ -3694,10 +3841,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 3,
     "vipassanaInterviews": {},
-    "seatNumber": "J-05",
-    "seatZone": "โซน 1"
+    "seatNumber": "I-13",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-148-1",
@@ -3719,10 +3867,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 3,
     "vipassanaInterviews": {},
-    "seatNumber": "J-06",
-    "seatZone": "โซน 1"
+    "seatNumber": "I-14",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-149-325",
@@ -3744,10 +3893,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 3,
     "vipassanaInterviews": {},
-    "seatNumber": "J-07",
-    "seatZone": "โซน 1"
+    "seatNumber": "J-04",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-150-968",
@@ -3769,10 +3919,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 3,
     "vipassanaInterviews": {},
-    "seatNumber": "J-09",
-    "seatZone": "โซน 1"
+    "seatNumber": "J-05",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-151-624",
@@ -3794,10 +3945,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 3,
     "vipassanaInterviews": {},
-    "seatNumber": "J-10",
-    "seatZone": "โซน 1"
+    "seatNumber": "J-06",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-152-450",
@@ -3819,10 +3971,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 3,
     "vipassanaInterviews": {},
-    "seatNumber": "J-11",
-    "seatZone": "โซน 1"
+    "seatNumber": "J-07",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-153-567",
@@ -3844,10 +3997,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 3,
     "vipassanaInterviews": {},
-    "seatNumber": "J-12",
-    "seatZone": "โซน 1"
+    "seatNumber": "J-09",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-154-677",
@@ -3869,10 +4023,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 3,
     "vipassanaInterviews": {},
-    "seatNumber": "J-13",
-    "seatZone": "โซน 1"
+    "seatNumber": "J-10",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-155-831",
@@ -3894,10 +4049,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 2,
     "vipassanaInterviews": {},
-    "seatNumber": "K-05",
-    "seatZone": "โซน 1"
+    "seatNumber": "J-12",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-156-699",
@@ -3919,10 +4075,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 2,
     "vipassanaInterviews": {},
-    "seatNumber": "K-06",
-    "seatZone": "โซน 1"
+    "seatNumber": "J-13",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-157-904",
@@ -3944,10 +4101,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 2,
     "vipassanaInterviews": {},
-    "seatNumber": "K-07",
-    "seatZone": "โซน 1"
+    "seatNumber": "J-14",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-158-373",
@@ -3969,10 +4127,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 2,
     "vipassanaInterviews": {},
-    "seatNumber": "K-09",
-    "seatZone": "โซน 1"
+    "seatNumber": "K-04",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-159-705",
@@ -3994,10 +4153,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 2,
     "vipassanaInterviews": {},
-    "seatNumber": "K-10",
-    "seatZone": "โซน 1"
+    "seatNumber": "K-05",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-160-857",
@@ -4019,10 +4179,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 2,
     "vipassanaInterviews": {},
-    "seatNumber": "K-11",
-    "seatZone": "โซน 1"
+    "seatNumber": "K-06",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-161-730",
@@ -4044,10 +4205,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 2,
     "vipassanaInterviews": {},
-    "seatNumber": "K-12",
-    "seatZone": "โซน 1"
+    "seatNumber": "K-07",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-162-427",
@@ -4069,10 +4231,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 2,
     "vipassanaInterviews": {},
-    "seatNumber": "K-13",
-    "seatZone": "โซน 1"
+    "seatNumber": "K-09",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-163-915",
@@ -4094,10 +4257,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 2,
     "vipassanaInterviews": {},
-    "seatNumber": "K-14",
-    "seatZone": "โซน 1"
+    "seatNumber": "K-10",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-164-578",
@@ -4119,10 +4283,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 2,
     "vipassanaInterviews": {},
-    "seatNumber": "L-04",
-    "seatZone": "โซน 1"
+    "seatNumber": "K-11",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-165-332",
@@ -4144,10 +4309,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 2,
     "vipassanaInterviews": {},
-    "seatNumber": "L-05",
-    "seatZone": "โซน 1"
+    "seatNumber": "K-12",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-166-332",
@@ -4169,10 +4335,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 20,
     "vipassanaInterviews": {},
     "seatNumber": "A-06",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-167-769",
@@ -4194,10 +4361,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 13,
     "vipassanaInterviews": {},
     "seatNumber": "C-04",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-168-843",
@@ -4219,10 +4387,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 12,
     "vipassanaInterviews": {},
     "seatNumber": "C-11",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-169-322",
@@ -4244,10 +4413,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 11,
     "vipassanaInterviews": {},
     "seatNumber": "C-13",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-170-211",
@@ -4269,10 +4439,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 7,
     "vipassanaInterviews": {},
     "seatNumber": "F-10",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-171-260",
@@ -4294,10 +4465,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 5,
     "vipassanaInterviews": {},
     "seatNumber": "G-14",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-172-456",
@@ -4319,10 +4491,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 5,
     "vipassanaInterviews": {},
     "seatNumber": "H-04",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-173-652",
@@ -4344,10 +4517,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 4,
     "vipassanaInterviews": {},
-    "seatNumber": "H-14",
-    "seatZone": "โซน 1"
+    "seatNumber": "H-13",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-174-222",
@@ -4369,10 +4543,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 4,
     "vipassanaInterviews": {},
-    "seatNumber": "I-04",
-    "seatZone": "โซน 1"
+    "seatNumber": "H-14",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-175-889",
@@ -4394,10 +4569,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 3,
     "vipassanaInterviews": {},
-    "seatNumber": "J-14",
-    "seatZone": "โซน 1"
+    "seatNumber": "J-11",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-176-311",
@@ -4419,10 +4595,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 2,
     "vipassanaInterviews": {},
-    "seatNumber": "L-06",
-    "seatZone": "โซน 1"
+    "seatNumber": "K-13",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-177-945",
@@ -4444,10 +4621,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 2,
     "vipassanaInterviews": {},
-    "seatNumber": "L-07",
-    "seatZone": "โซน 1"
+    "seatNumber": "K-14",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-178-139",
@@ -4469,10 +4647,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 1,
     "vipassanaInterviews": {},
-    "seatNumber": "L-11",
-    "seatZone": "โซน 1"
+    "seatNumber": "L-04",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-179-352",
@@ -4494,10 +4673,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 1,
     "vipassanaInterviews": {},
-    "seatNumber": "L-12",
-    "seatZone": "โซน 1"
+    "seatNumber": "L-05",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-180-76",
@@ -4519,10 +4699,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 1,
     "vipassanaInterviews": {},
-    "seatNumber": "L-13",
-    "seatZone": "โซน 1"
+    "seatNumber": "L-06",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-181-591",
@@ -4544,10 +4725,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 1,
     "vipassanaInterviews": {},
-    "seatNumber": "L-14",
-    "seatZone": "โซน 1"
+    "seatNumber": "L-07",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-182-595",
@@ -4569,10 +4751,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 1,
     "vipassanaInterviews": {},
-    "seatNumber": "M-04",
-    "seatZone": "โซน 1"
+    "seatNumber": "L-09",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-183-894",
@@ -4594,10 +4777,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 1,
     "vipassanaInterviews": {},
-    "seatNumber": "M-05",
-    "seatZone": "โซน 1"
+    "seatNumber": "L-10",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-184-101",
@@ -4619,10 +4803,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 1,
     "vipassanaInterviews": {},
-    "seatNumber": "M-06",
-    "seatZone": "โซน 1"
+    "seatNumber": "L-11",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-185-183",
@@ -4644,10 +4829,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 1,
     "vipassanaInterviews": {},
-    "seatNumber": "M-07",
-    "seatZone": "โซน 1"
+    "seatNumber": "L-12",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-186-367",
@@ -4669,10 +4855,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 1,
     "vipassanaInterviews": {},
-    "seatNumber": "M-09",
-    "seatZone": "โซน 1"
+    "seatNumber": "L-13",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-187-290",
@@ -4694,10 +4881,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 1,
     "vipassanaInterviews": {},
-    "seatNumber": "M-10",
-    "seatZone": "โซน 1"
+    "seatNumber": "L-14",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-188-170",
@@ -4719,10 +4907,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 1,
     "vipassanaInterviews": {},
-    "seatNumber": "M-11",
-    "seatZone": "โซน 1"
+    "seatNumber": "M-04",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-189-83",
@@ -4744,10 +4933,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 1,
     "vipassanaInterviews": {},
-    "seatNumber": "M-12",
-    "seatZone": "โซน 1"
+    "seatNumber": "M-05",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-190-739",
@@ -4769,10 +4959,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 1,
     "vipassanaInterviews": {},
-    "seatNumber": "M-13",
-    "seatZone": "โซน 1"
+    "seatNumber": "M-06",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-191-446",
@@ -4794,10 +4985,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 1,
     "vipassanaInterviews": {},
-    "seatNumber": "M-14",
-    "seatZone": "โซน 1"
+    "seatNumber": "M-07",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-192-821",
@@ -4819,10 +5011,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 1,
     "vipassanaInterviews": {},
-    "seatNumber": "N-01",
-    "seatZone": "โซน 1"
+    "seatNumber": "M-09",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-193-381",
@@ -4844,10 +5037,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 1,
     "vipassanaInterviews": {},
-    "seatNumber": "N-02",
-    "seatZone": "โซน 1"
+    "seatNumber": "M-10",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-194-370",
@@ -4869,10 +5063,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 1,
     "vipassanaInterviews": {},
-    "seatNumber": "N-03",
-    "seatZone": "โซน 1"
+    "seatNumber": "M-11",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-195-669",
@@ -4894,10 +5089,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 1,
     "vipassanaInterviews": {},
-    "seatNumber": "N-04",
-    "seatZone": "โซน 1"
+    "seatNumber": "M-12",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-196-139",
@@ -4919,10 +5115,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 1,
     "vipassanaInterviews": {},
-    "seatNumber": "N-05",
-    "seatZone": "โซน 1"
+    "seatNumber": "M-13",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-197-286",
@@ -4946,8 +5143,9 @@
     "dailyAttendance": {},
     "vasa": "",
     "vipassanaInterviews": {},
-    "seatNumber": "N-06",
-    "seatZone": "โซน 1"
+    "seatNumber": "M-14",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-198-723",
@@ -4971,8 +5169,9 @@
     "dailyAttendance": {},
     "vasa": "",
     "vipassanaInterviews": {},
-    "seatNumber": "N-07",
-    "seatZone": "โซน 1"
+    "seatNumber": "N-01",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-199-444",
@@ -4996,8 +5195,9 @@
     "dailyAttendance": {},
     "vasa": "",
     "vipassanaInterviews": {},
-    "seatNumber": "N-09",
-    "seatZone": "โซน 1"
+    "seatNumber": "N-02",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-200-378",
@@ -5021,8 +5221,9 @@
     "dailyAttendance": {},
     "vasa": "",
     "vipassanaInterviews": {},
-    "seatNumber": "N-10",
-    "seatZone": "โซน 1"
+    "seatNumber": "N-03",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-201-481",
@@ -5046,8 +5247,9 @@
     "dailyAttendance": {},
     "vasa": "",
     "vipassanaInterviews": {},
-    "seatNumber": "N-11",
-    "seatZone": "โซน 1"
+    "seatNumber": "N-04",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-202-87",
@@ -5063,16 +5265,17 @@
     "groupName": "กลุ่มที่ 11",
     "createdAt": "2026-11-29T06:06:36.713Z",
     "groupNumber": 11,
-    "groupSpecificCode": "B11E01",
+    "groupSpecificCode": "B11E03",
     "degreeLevel": "ปริญญาตรี",
     "programType": "ENGLISH",
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 5,
     "vipassanaInterviews": {},
-    "seatNumber": "H-05",
-    "seatZone": "โซน 1"
+    "seatNumber": "N-05",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-203-498",
@@ -5088,16 +5291,17 @@
     "groupName": "กลุ่มที่ 11",
     "createdAt": "2026-11-29T06:06:36.713Z",
     "groupNumber": 11,
-    "groupSpecificCode": "B11E02",
+    "groupSpecificCode": "B11E01",
     "degreeLevel": "ปริญญาตรี",
     "programType": "ENGLISH",
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 4,
     "vipassanaInterviews": {},
-    "seatNumber": "I-05",
-    "seatZone": "โซน 1"
+    "seatNumber": "N-06",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-204-321",
@@ -5113,16 +5317,17 @@
     "groupName": "กลุ่มที่ 11",
     "createdAt": "2026-11-29T06:06:36.713Z",
     "groupNumber": 11,
-    "groupSpecificCode": "B11E03",
+    "groupSpecificCode": "B11E02",
     "degreeLevel": "ปริญญาตรี",
     "programType": "ENGLISH",
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 4,
     "vipassanaInterviews": {},
-    "seatNumber": "I-06",
-    "seatZone": "โซน 1"
+    "seatNumber": "N-07",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-205-936",
@@ -5144,10 +5349,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 3,
     "vipassanaInterviews": {},
-    "seatNumber": "K-04",
-    "seatZone": "โซน 1"
+    "seatNumber": "N-09",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-206-545",
@@ -5169,10 +5375,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 2,
     "vipassanaInterviews": {},
-    "seatNumber": "L-09",
-    "seatZone": "โซน 1"
+    "seatNumber": "N-10",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-207-493",
@@ -5194,10 +5401,11 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 2,
     "vipassanaInterviews": {},
-    "seatNumber": "L-10",
-    "seatZone": "โซน 1"
+    "seatNumber": "N-11",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-208-723",
@@ -5222,7 +5430,8 @@
     "vasa": "",
     "vipassanaInterviews": {},
     "seatNumber": "N-13",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-209-168",
@@ -5247,7 +5456,8 @@
     "vasa": "",
     "vipassanaInterviews": {},
     "seatNumber": "N-14",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-210-133",
@@ -5272,7 +5482,8 @@
     "vasa": "",
     "vipassanaInterviews": {},
     "seatNumber": "O-07",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-211-400",
@@ -5297,7 +5508,8 @@
     "vasa": "",
     "vipassanaInterviews": {},
     "seatNumber": "O-09",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-212-470",
@@ -5322,7 +5534,8 @@
     "vasa": "",
     "vipassanaInterviews": {},
     "seatNumber": "O-10",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-213-223",
@@ -5347,7 +5560,8 @@
     "vasa": "",
     "vipassanaInterviews": {},
     "seatNumber": "O-11",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-214-725",
@@ -5372,7 +5586,8 @@
     "vasa": "",
     "vipassanaInterviews": {},
     "seatNumber": "O-12",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-215-3",
@@ -5397,7 +5612,8 @@
     "vasa": "",
     "vipassanaInterviews": {},
     "seatNumber": "O-13",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-216-253",
@@ -5422,7 +5638,8 @@
     "vasa": "",
     "vipassanaInterviews": {},
     "seatNumber": "O-14",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-217-827",
@@ -5446,8 +5663,9 @@
     "dailyAttendance": {},
     "vasa": "",
     "vipassanaInterviews": {},
-    "seatNumber": "P-07",
-    "seatZone": "โซน 1"
+    "seatNumber": "P-09",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-218-921",
@@ -5471,8 +5689,9 @@
     "dailyAttendance": {},
     "vasa": "",
     "vipassanaInterviews": {},
-    "seatNumber": "P-09",
-    "seatZone": "โซน 1"
+    "seatNumber": "P-10",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-219-620",
@@ -5496,8 +5715,9 @@
     "dailyAttendance": {},
     "vasa": "",
     "vipassanaInterviews": {},
-    "seatNumber": "P-10",
-    "seatZone": "โซน 1"
+    "seatNumber": "P-11",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-220-105",
@@ -5521,8 +5741,9 @@
     "dailyAttendance": {},
     "vasa": "",
     "vipassanaInterviews": {},
-    "seatNumber": "P-11",
-    "seatZone": "โซน 1"
+    "seatNumber": "P-12",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-221-398",
@@ -5546,8 +5767,9 @@
     "dailyAttendance": {},
     "vasa": "",
     "vipassanaInterviews": {},
-    "seatNumber": "P-12",
-    "seatZone": "โซน 1"
+    "seatNumber": "P-13",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-222-249",
@@ -5571,8 +5793,9 @@
     "dailyAttendance": {},
     "vasa": "",
     "vipassanaInterviews": {},
-    "seatNumber": "P-13",
-    "seatZone": "โซน 1"
+    "seatNumber": "P-14",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-223-662",
@@ -5596,8 +5819,9 @@
     "dailyAttendance": {},
     "vasa": "",
     "vipassanaInterviews": {},
-    "seatNumber": "P-14",
-    "seatZone": "โซน 1"
+    "seatNumber": "Q-02",
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-224-876",
@@ -5622,7 +5846,8 @@
     "vasa": "",
     "vipassanaInterviews": {},
     "seatNumber": "Q-03",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-225-289",
@@ -5647,7 +5872,8 @@
     "vasa": "",
     "vipassanaInterviews": {},
     "seatNumber": "Q-04",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-226-953",
@@ -5672,7 +5898,8 @@
     "vasa": "",
     "vipassanaInterviews": {},
     "seatNumber": "Q-05",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-227-877",
@@ -5697,7 +5924,8 @@
     "vasa": "",
     "vipassanaInterviews": {},
     "seatNumber": "Q-06",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-228-358",
@@ -5722,7 +5950,8 @@
     "vasa": "",
     "vipassanaInterviews": {},
     "seatNumber": "Q-07",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-229-808",
@@ -5747,7 +5976,8 @@
     "vasa": "",
     "vipassanaInterviews": {},
     "seatNumber": "Q-09",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-230-559",
@@ -5772,7 +6002,8 @@
     "vasa": "",
     "vipassanaInterviews": {},
     "seatNumber": "Q-10",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-231-65",
@@ -5797,7 +6028,8 @@
     "vasa": "",
     "vipassanaInterviews": {},
     "seatNumber": "Q-11",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-232-345",
@@ -5822,7 +6054,8 @@
     "vasa": "",
     "vipassanaInterviews": {},
     "seatNumber": "Q-12",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-233-629",
@@ -5847,7 +6080,8 @@
     "vasa": "",
     "vipassanaInterviews": {},
     "seatNumber": "Q-13",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-234-687",
@@ -5872,7 +6106,8 @@
     "vasa": "",
     "vipassanaInterviews": {},
     "seatNumber": "Q-14",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-235-579",
@@ -5897,7 +6132,8 @@
     "vasa": "",
     "vipassanaInterviews": {},
     "seatNumber": "R-01",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-236-62",
@@ -5922,7 +6158,8 @@
     "vasa": "",
     "vipassanaInterviews": {},
     "seatNumber": "R-02",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-237-274",
@@ -5947,7 +6184,8 @@
     "vasa": "",
     "vipassanaInterviews": {},
     "seatNumber": "R-03",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396715-238-511",
@@ -5972,7 +6210,8 @@
     "vasa": "",
     "vipassanaInterviews": {},
     "seatNumber": "R-04",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396716-239-810",
@@ -5997,7 +6236,8 @@
     "vasa": "",
     "vipassanaInterviews": {},
     "seatNumber": "R-05",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396716-240-553",
@@ -6022,7 +6262,8 @@
     "vasa": "",
     "vipassanaInterviews": {},
     "seatNumber": "R-06",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396716-241-297",
@@ -6047,7 +6288,8 @@
     "vasa": "",
     "vipassanaInterviews": {},
     "seatNumber": "S-04",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396716-242-784",
@@ -6072,7 +6314,8 @@
     "vasa": "",
     "vipassanaInterviews": {},
     "seatNumber": "S-05",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396716-243-945",
@@ -6097,7 +6340,8 @@
     "vasa": "",
     "vipassanaInterviews": {},
     "seatNumber": "S-06",
-    "seatZone": "โซน 1"
+    "seatZone": "โซน 1",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396716-244-805",
@@ -6119,10 +6363,10 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 19,
     "vipassanaInterviews": {},
-    "seatNumber": "",
-    "seatZone": ""
+    "seatZone": "โซน 2",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396716-245-317",
@@ -6144,10 +6388,10 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 16,
     "vipassanaInterviews": {},
-    "seatNumber": "",
-    "seatZone": ""
+    "seatZone": "โซน 2",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396716-246-177",
@@ -6169,10 +6413,10 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 16,
     "vipassanaInterviews": {},
-    "seatNumber": "",
-    "seatZone": ""
+    "seatZone": "โซน 2",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396716-247-996",
@@ -6194,10 +6438,10 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 14,
     "vipassanaInterviews": {},
-    "seatNumber": "",
-    "seatZone": ""
+    "seatZone": "โซน 2",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396716-248-435",
@@ -6219,10 +6463,10 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 8,
     "vipassanaInterviews": {},
-    "seatNumber": "",
-    "seatZone": ""
+    "seatZone": "โซน 2",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396716-249-249",
@@ -6244,10 +6488,10 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 7,
     "vipassanaInterviews": {},
-    "seatNumber": "",
-    "seatZone": ""
+    "seatZone": "โซน 2",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396716-250-294",
@@ -6269,10 +6513,10 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 3,
     "vipassanaInterviews": {},
-    "seatNumber": "",
-    "seatZone": ""
+    "seatZone": "โซน 2",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396716-251-722",
@@ -6294,10 +6538,10 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 1,
     "vipassanaInterviews": {},
-    "seatNumber": "",
-    "seatZone": ""
+    "seatZone": "โซน 2",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396716-252-346",
@@ -6321,8 +6565,8 @@
     "dailyAttendance": {},
     "vasa": "",
     "vipassanaInterviews": {},
-    "seatNumber": "",
-    "seatZone": ""
+    "seatZone": "โซน 2",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396716-253-391",
@@ -6346,8 +6590,8 @@
     "dailyAttendance": {},
     "vasa": "",
     "vipassanaInterviews": {},
-    "seatNumber": "",
-    "seatZone": ""
+    "seatZone": "โซน 2",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396716-254-301",
@@ -6371,8 +6615,8 @@
     "dailyAttendance": {},
     "vasa": "",
     "vipassanaInterviews": {},
-    "seatNumber": "",
-    "seatZone": ""
+    "seatZone": "โซน 2",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396716-255-292",
@@ -6396,8 +6640,8 @@
     "dailyAttendance": {},
     "vasa": "",
     "vipassanaInterviews": {},
-    "seatNumber": "",
-    "seatZone": ""
+    "seatZone": "โซน 2",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396716-256-678",
@@ -6421,8 +6665,8 @@
     "dailyAttendance": {},
     "vasa": "",
     "vipassanaInterviews": {},
-    "seatNumber": "",
-    "seatZone": ""
+    "seatZone": "โซน 2",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396716-257-828",
@@ -6446,8 +6690,8 @@
     "dailyAttendance": {},
     "vasa": "",
     "vipassanaInterviews": {},
-    "seatNumber": "",
-    "seatZone": ""
+    "seatZone": "โซน 2",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396716-258-462",
@@ -6471,8 +6715,8 @@
     "dailyAttendance": {},
     "vasa": "",
     "vipassanaInterviews": {},
-    "seatNumber": "",
-    "seatZone": ""
+    "seatZone": "โซน 2",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396716-259-389",
@@ -6496,8 +6740,8 @@
     "dailyAttendance": {},
     "vasa": "",
     "vipassanaInterviews": {},
-    "seatNumber": "",
-    "seatZone": ""
+    "seatZone": "โซน 2",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396716-260-423",
@@ -6506,7 +6750,7 @@
     "name": "นายราเชนทร์  อินทร์มี",
     "studentName": "นายราเชนทร์  อินทร์มี",
     "status": "REGISTERED",
-    "role": "คฤหัสถ์หญิง",
+    "role": "คฤหัสถ์ชาย",
     "major": "พระไตรปิฎกศึกษา",
     "yearLevel": 1,
     "department": "",
@@ -6521,8 +6765,8 @@
     "dailyAttendance": {},
     "vasa": "",
     "vipassanaInterviews": {},
-    "seatNumber": "",
-    "seatZone": ""
+    "seatZone": "โซน 2",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396716-261-503",
@@ -6531,7 +6775,7 @@
     "name": "นายรภัสสิทธิ์  อนันต์ปิติปภัส",
     "studentName": "นายรภัสสิทธิ์  อนันต์ปิติปภัส",
     "status": "REGISTERED",
-    "role": "คฤหัสถ์หญิง",
+    "role": "คฤหัสถ์ชาย",
     "major": "พระไตรปิฎกศึกษา",
     "yearLevel": 1,
     "department": "",
@@ -6546,8 +6790,8 @@
     "dailyAttendance": {},
     "vasa": "",
     "vipassanaInterviews": {},
-    "seatNumber": "",
-    "seatZone": ""
+    "seatZone": "โซน 2",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396716-262-183",
@@ -6556,7 +6800,7 @@
     "name": "นายปุณณกัณฑ์  สุดฮะ",
     "studentName": "นายปุณณกัณฑ์  สุดฮะ",
     "status": "REGISTERED",
-    "role": "คฤหัสถ์หญิง",
+    "role": "คฤหัสถ์ชาย",
     "major": "พระไตรปิฎกศึกษา",
     "yearLevel": 2,
     "department": "",
@@ -6571,8 +6815,8 @@
     "dailyAttendance": {},
     "vasa": "",
     "vipassanaInterviews": {},
-    "seatNumber": "",
-    "seatZone": ""
+    "seatZone": "โซน 2",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396716-263-257",
@@ -6581,7 +6825,7 @@
     "name": "นายบุตรดี  แวดไธยสงค์",
     "studentName": "นายบุตรดี  แวดไธยสงค์",
     "status": "REGISTERED",
-    "role": "คฤหัสถ์หญิง",
+    "role": "คฤหัสถ์ชาย",
     "major": "พระไตรปิฎกศึกษา",
     "yearLevel": 1,
     "department": "",
@@ -6596,8 +6840,8 @@
     "dailyAttendance": {},
     "vasa": "",
     "vipassanaInterviews": {},
-    "seatNumber": "",
-    "seatZone": ""
+    "seatZone": "โซน 2",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396716-264-329",
@@ -6606,7 +6850,7 @@
     "name": "นายสุจิน อินแจ้ง",
     "studentName": "นายสุจิน อินแจ้ง",
     "status": "REGISTERED",
-    "role": "คฤหัสถ์หญิง",
+    "role": "คฤหัสถ์ชาย",
     "major": "พระไตรปิฎกศึกษา",
     "yearLevel": 2,
     "department": "",
@@ -6621,8 +6865,8 @@
     "dailyAttendance": {},
     "vasa": "",
     "vipassanaInterviews": {},
-    "seatNumber": "",
-    "seatZone": ""
+    "seatZone": "โซน 2",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396716-265-997",
@@ -6631,7 +6875,7 @@
     "name": "นายกีรัญชกร  ศรีชัยนาท",
     "studentName": "นายกีรัญชกร  ศรีชัยนาท",
     "status": "REGISTERED",
-    "role": "คฤหัสถ์หญิง",
+    "role": "คฤหัสถ์ชาย",
     "major": "พระไตรปิฎกศึกษา",
     "yearLevel": 1,
     "department": "",
@@ -6646,8 +6890,8 @@
     "dailyAttendance": {},
     "vasa": "",
     "vipassanaInterviews": {},
-    "seatNumber": "",
-    "seatZone": ""
+    "seatZone": "โซน 2",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396716-266-119",
@@ -6669,10 +6913,10 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 32,
     "vipassanaInterviews": {},
-    "seatNumber": "",
-    "seatZone": ""
+    "seatZone": "โซน 2",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396716-267-359",
@@ -6694,10 +6938,10 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 27,
     "vipassanaInterviews": {},
-    "seatNumber": "",
-    "seatZone": ""
+    "seatZone": "โซน 2",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396716-268-22",
@@ -6719,10 +6963,10 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 25,
     "vipassanaInterviews": {},
-    "seatNumber": "",
-    "seatZone": ""
+    "seatZone": "โซน 2",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396716-269-958",
@@ -6744,10 +6988,10 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 24,
     "vipassanaInterviews": {},
-    "seatNumber": "",
-    "seatZone": ""
+    "seatZone": "โซน 2",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396716-270-20",
@@ -6769,10 +7013,10 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 17,
     "vipassanaInterviews": {},
-    "seatNumber": "",
-    "seatZone": ""
+    "seatZone": "โซน 2",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396716-271-138",
@@ -6794,10 +7038,10 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 16,
     "vipassanaInterviews": {},
-    "seatNumber": "",
-    "seatZone": ""
+    "seatZone": "โซน 2",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396716-272-236",
@@ -6819,10 +7063,10 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 7,
     "vipassanaInterviews": {},
-    "seatNumber": "",
-    "seatZone": ""
+    "seatZone": "โซน 2",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396716-273-327",
@@ -6846,8 +7090,8 @@
     "dailyAttendance": {},
     "vasa": "",
     "vipassanaInterviews": {},
-    "seatNumber": "",
-    "seatZone": ""
+    "seatZone": "โซน 2",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396716-274-575",
@@ -6871,8 +7115,8 @@
     "dailyAttendance": {},
     "vasa": "",
     "vipassanaInterviews": {},
-    "seatNumber": "",
-    "seatZone": ""
+    "seatZone": "โซน 2",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396716-275-49",
@@ -6896,8 +7140,8 @@
     "dailyAttendance": {},
     "vasa": "",
     "vipassanaInterviews": {},
-    "seatNumber": "",
-    "seatZone": ""
+    "seatZone": "โซน 2",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396716-276-660",
@@ -6921,8 +7165,8 @@
     "dailyAttendance": {},
     "vasa": "",
     "vipassanaInterviews": {},
-    "seatNumber": "",
-    "seatZone": ""
+    "seatZone": "โซน 2",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396716-277-825",
@@ -6946,8 +7190,8 @@
     "dailyAttendance": {},
     "vasa": "",
     "vipassanaInterviews": {},
-    "seatNumber": "",
-    "seatZone": ""
+    "seatZone": "โซน 2",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396716-278-730",
@@ -6971,8 +7215,8 @@
     "dailyAttendance": {},
     "vasa": "",
     "vipassanaInterviews": {},
-    "seatNumber": "",
-    "seatZone": ""
+    "seatZone": "โซน 2",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396716-279-861",
@@ -6996,8 +7240,8 @@
     "dailyAttendance": {},
     "vasa": "",
     "vipassanaInterviews": {},
-    "seatNumber": "",
-    "seatZone": ""
+    "seatZone": "โซน 2",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396716-280-808",
@@ -7021,8 +7265,8 @@
     "dailyAttendance": {},
     "vasa": "",
     "vipassanaInterviews": {},
-    "seatNumber": "",
-    "seatZone": ""
+    "seatZone": "โซน 2",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396716-281-243",
@@ -7046,8 +7290,8 @@
     "dailyAttendance": {},
     "vasa": "",
     "vipassanaInterviews": {},
-    "seatNumber": "",
-    "seatZone": ""
+    "seatZone": "โซน 2",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396716-282-88",
@@ -7071,8 +7315,8 @@
     "dailyAttendance": {},
     "vasa": "",
     "vipassanaInterviews": {},
-    "seatNumber": "",
-    "seatZone": ""
+    "seatZone": "โซน 2",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396716-283-537",
@@ -7096,8 +7340,8 @@
     "dailyAttendance": {},
     "vasa": "",
     "vipassanaInterviews": {},
-    "seatNumber": "",
-    "seatZone": ""
+    "seatZone": "โซน 2",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396716-284-360",
@@ -7119,10 +7363,10 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 17,
     "vipassanaInterviews": {},
-    "seatNumber": "",
-    "seatZone": ""
+    "seatZone": "โซน 2",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396716-285-159",
@@ -7144,10 +7388,10 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 8,
     "vipassanaInterviews": {},
-    "seatNumber": "",
-    "seatZone": ""
+    "seatZone": "โซน 2",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396716-286-438",
@@ -7169,10 +7413,10 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 6,
     "vipassanaInterviews": {},
-    "seatNumber": "",
-    "seatZone": ""
+    "seatZone": "โซน 2",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396716-287-209",
@@ -7194,10 +7438,10 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 5,
     "vipassanaInterviews": {},
-    "seatNumber": "",
-    "seatZone": ""
+    "seatZone": "โซน 2",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396716-288-238",
@@ -7221,8 +7465,8 @@
     "dailyAttendance": {},
     "vasa": "",
     "vipassanaInterviews": {},
-    "seatNumber": "",
-    "seatZone": ""
+    "seatZone": "โซน 2",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396716-289-298",
@@ -7246,8 +7490,8 @@
     "dailyAttendance": {},
     "vasa": "",
     "vipassanaInterviews": {},
-    "seatNumber": "",
-    "seatZone": ""
+    "seatZone": "โซน 2",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396716-290-245",
@@ -7271,8 +7515,8 @@
     "dailyAttendance": {},
     "vasa": "",
     "vipassanaInterviews": {},
-    "seatNumber": "",
-    "seatZone": ""
+    "seatZone": "โซน 2",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396716-291-853",
@@ -7296,8 +7540,8 @@
     "dailyAttendance": {},
     "vasa": "",
     "vipassanaInterviews": {},
-    "seatNumber": "",
-    "seatZone": ""
+    "seatZone": "โซน 2",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396716-292-372",
@@ -7321,8 +7565,8 @@
     "dailyAttendance": {},
     "vasa": "",
     "vipassanaInterviews": {},
-    "seatNumber": "",
-    "seatZone": ""
+    "seatZone": "โซน 2",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396716-293-154",
@@ -7346,8 +7590,8 @@
     "dailyAttendance": {},
     "vasa": "",
     "vipassanaInterviews": {},
-    "seatNumber": "",
-    "seatZone": ""
+    "seatZone": "โซน 2",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396716-294-824",
@@ -7371,8 +7615,8 @@
     "dailyAttendance": {},
     "vasa": "",
     "vipassanaInterviews": {},
-    "seatNumber": "",
-    "seatZone": ""
+    "seatZone": "โซน 2",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396716-295-945",
@@ -7394,10 +7638,10 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 28,
     "vipassanaInterviews": {},
-    "seatNumber": "",
-    "seatZone": ""
+    "seatZone": "โซน 2",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396716-296-426",
@@ -7419,10 +7663,10 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 20,
     "vipassanaInterviews": {},
-    "seatNumber": "",
-    "seatZone": ""
+    "seatZone": "โซน 2",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396716-297-542",
@@ -7444,10 +7688,10 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 11,
     "vipassanaInterviews": {},
-    "seatNumber": "",
-    "seatZone": ""
+    "seatZone": "โซน 2",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396716-298-261",
@@ -7469,10 +7713,10 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 7,
     "vipassanaInterviews": {},
-    "seatNumber": "",
-    "seatZone": ""
+    "seatZone": "โซน 2",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396716-299-188",
@@ -7494,10 +7738,10 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 6,
     "vipassanaInterviews": {},
-    "seatNumber": "",
-    "seatZone": ""
+    "seatZone": "โซน 2",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396716-300-457",
@@ -7519,10 +7763,10 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 5,
     "vipassanaInterviews": {},
-    "seatNumber": "",
-    "seatZone": ""
+    "seatZone": "โซน 2",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396716-301-913",
@@ -7546,8 +7790,8 @@
     "dailyAttendance": {},
     "vasa": "",
     "vipassanaInterviews": {},
-    "seatNumber": "",
-    "seatZone": ""
+    "seatZone": "โซน 2",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396716-302-605",
@@ -7571,8 +7815,8 @@
     "dailyAttendance": {},
     "vasa": "",
     "vipassanaInterviews": {},
-    "seatNumber": "",
-    "seatZone": ""
+    "seatZone": "โซน 2",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396716-303-548",
@@ -7596,8 +7840,8 @@
     "dailyAttendance": {},
     "vasa": "",
     "vipassanaInterviews": {},
-    "seatNumber": "",
-    "seatZone": ""
+    "seatZone": "โซน 2",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396716-304-719",
@@ -7621,8 +7865,8 @@
     "dailyAttendance": {},
     "vasa": "",
     "vipassanaInterviews": {},
-    "seatNumber": "",
-    "seatZone": ""
+    "seatZone": "โซน 2",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396716-305-438",
@@ -7646,8 +7890,8 @@
     "dailyAttendance": {},
     "vasa": "",
     "vipassanaInterviews": {},
-    "seatNumber": "",
-    "seatZone": ""
+    "seatZone": "โซน 2",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396716-306-490",
@@ -7671,8 +7915,8 @@
     "dailyAttendance": {},
     "vasa": "",
     "vipassanaInterviews": {},
-    "seatNumber": "",
-    "seatZone": ""
+    "seatZone": "โซน 2",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396716-307-148",
@@ -7694,10 +7938,10 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 32,
     "vipassanaInterviews": {},
-    "seatNumber": "",
-    "seatZone": ""
+    "seatZone": "โซน 2",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396716-308-650",
@@ -7707,7 +7951,7 @@
     "studentName": "พระปลัดธนิก เตชพโล",
     "status": "REGISTERED",
     "role": "พระภิกษุ",
-    "major": "วิปัสสนาภาวนา",
+    "major": "พระไตรปิฎกศึกษากับโลกสมัยใหม่",
     "yearLevel": 1,
     "department": "",
     "groupName": "กลุ่มที่ 18",
@@ -7719,10 +7963,10 @@
     "remarks": "",
     "attendedAt": "",
     "dailyAttendance": {},
-    "vasa": "",
+    "vasa": 34,
     "vipassanaInterviews": {},
-    "seatNumber": "",
-    "seatZone": ""
+    "seatZone": "โซน 2",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396716-309-716",
@@ -7746,8 +7990,8 @@
     "dailyAttendance": {},
     "vasa": "",
     "vipassanaInterviews": {},
-    "seatNumber": "",
-    "seatZone": ""
+    "seatZone": "โซน 2",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396716-310-382",
@@ -7771,8 +8015,8 @@
     "dailyAttendance": {},
     "vasa": "",
     "vipassanaInterviews": {},
-    "seatNumber": "",
-    "seatZone": ""
+    "seatZone": "โซน 2",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   },
   {
     "id": "reg-1795932396716-311-304",
@@ -7796,7 +8040,7 @@
     "dailyAttendance": {},
     "vasa": "",
     "vipassanaInterviews": {},
-    "seatNumber": "",
-    "seatZone": ""
+    "seatZone": "โซน 2",
+    "updatedAt": "2026-11-29T08:03:32.412Z"
   }
 ]

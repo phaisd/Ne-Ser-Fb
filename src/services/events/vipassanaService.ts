@@ -47,6 +47,8 @@ export async function syncUpdatedRegistrationsToSheets(updatedRegs: EventRegistr
       const extraMeta = {
         age: reg.age,
         vasa: reg.vasa,
+        seatZone: reg.seatZone,
+        seatNumber: reg.seatNumber,
         passedMeditation: reg.passedMeditation,
         finalMeditationResult: reg.finalMeditationResult,
         certificateIssued: reg.certificateIssued,
