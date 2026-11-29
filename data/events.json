@@ -140,6 +140,12 @@
           "nameTh": "กลุ่มที่ 16",
           "nameEn": "Group 16",
           "program": "THAI"
+        },
+        {
+          "groupNumber": 17,
+          "nameTh": "กลุ่มที่ 17",
+          "nameEn": "Group 17",
+          "program": "THAI"
         }
       ],
       "groupAssignments": {
@@ -254,6 +260,11 @@
           "advisors": [],
           "vipassanaMasters": [],
           "notes": ""
+        },
+        "17": {
+          "groupName": "กลุ่มที่ 17",
+          "advisors": [],
+          "vipassanaMasters": []
         }
       }
     },
