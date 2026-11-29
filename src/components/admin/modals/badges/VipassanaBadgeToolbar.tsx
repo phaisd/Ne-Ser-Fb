@@ -35,6 +35,7 @@ interface VipassanaBadgeToolbarProps {
   selectedGroup: number | 'ALL';
   setSelectedGroup: (g: number | 'ALL') => void;
   availableGroups: number[];
+  registrations?: any[];
   registrationsCount: number;
   filteredCount: number;
   pagesCount: number;
@@ -77,6 +78,7 @@ export const VipassanaBadgeToolbar: React.FC<VipassanaBadgeToolbarProps> = ({
   selectedGroup,
   setSelectedGroup,
   availableGroups,
+  registrations,
   registrationsCount,
   filteredCount,
   pagesCount,
@@ -132,7 +134,7 @@ export const VipassanaBadgeToolbar: React.FC<VipassanaBadgeToolbarProps> = ({
             <option value="ALL">ทุกกลุ่ม (All Groups - {registrationsCount} คน)</option>
             {availableGroups.map((g) => (
               <option key={g} value={g}>
-                {formatGroupDisplay(g)}
+                {formatGroupDisplay(g, registrations)}
               </option>
             ))}
           </select>

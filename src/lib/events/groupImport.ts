@@ -912,19 +912,10 @@ export function formatGroupDisplay(
       return false;
     }).length;
 
-    // Group 12 is Thai program unless majority is strictly English
-    if (g === 12) {
-      isEnglish = englishCount > inGroup.length * 0.7;
-    } else {
-      isEnglish = englishCount >= inGroup.length / 2;
-    }
+    isEnglish = englishCount >= inGroup.length / 2;
   } else {
-    // Group 12 defaults to Thai program as per curriculum test
-    if (g === 12) {
-      return `กลุ่ม 12 (ไทย)`;
-    }
-    // Fallback based on standard Vipassana curriculum: groups 4 to 11 are English Program
-    if (g >= 4 && g <= 11) {
+    // Fallback based on standard Vipassana curriculum: groups 4 to 12 are English Program
+    if (g >= 4 && g <= 12) {
       isEnglish = true;
     }
   }

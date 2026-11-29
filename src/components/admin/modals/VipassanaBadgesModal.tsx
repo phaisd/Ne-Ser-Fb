@@ -629,6 +629,7 @@ export function VipassanaBadgesModal({
           selectedGroup={selectedGroup}
           setSelectedGroup={setSelectedGroup}
           availableGroups={availableGroups}
+          registrations={uniqueRegistrations}
           registrationsCount={uniqueRegistrations.length}
           filteredCount={filteredRegistrations.length}
           pagesCount={pages.length}
