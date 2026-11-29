@@ -231,9 +231,9 @@ export const AdminAttendanceTab: React.FC<AdminAttendanceTabProps> = ({
   }, [currentCourse, studentsList, attendanceList]);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 print:space-y-0">
       {toastMsg && (
-        <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs font-bold text-emerald-800 flex items-center justify-between">
+        <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs font-bold text-emerald-800 flex items-center justify-between print:hidden">
           <span>✅ {toastMsg}</span>
           <button
             type="button"
@@ -501,7 +501,7 @@ export const AdminAttendanceTab: React.FC<AdminAttendanceTabProps> = ({
       ) : (
         <>
           {/* Filters Toolbar */}
-          <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col lg:flex-row items-center justify-between gap-3 text-xs">
+          <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col lg:flex-row items-center justify-between gap-3 text-xs print:hidden">
             <div className="relative flex-1 w-full">
               <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
               <input
@@ -594,7 +594,7 @@ export const AdminAttendanceTab: React.FC<AdminAttendanceTabProps> = ({
           </div>
 
           {/* Attendance Display: Mobile Cards (< md) & Desktop Table (>= md) */}
-          <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+          <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden print:hidden">
             {/* 1. Mobile Cards View (< md) */}
             <div className="block md:hidden divide-y divide-slate-100">
               {filteredAttendance.length === 0 ? (

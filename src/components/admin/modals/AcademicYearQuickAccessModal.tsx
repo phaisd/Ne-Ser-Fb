@@ -391,40 +391,30 @@ export const AcademicYearQuickAccessModal: React.FC<AcademicYearQuickAccessModal
             display: block !important;
             overflow: visible !important;
             padding: 0 !important;
-            background: transparent !important;
-            width: 100% !important;
-            height: auto !important;
-            max-height: none !important;
-          }
-          .quick-access-modal-dialog {
-            position: static !important;
-            display: block !important;
-            overflow: visible !important;
-            border: none !important;
-            box-shadow: none !important;
-            width: 100% !important;
-            max-width: 100% !important;
-            height: auto !important;
-            max-height: none !important;
             margin: 0 !important;
-            padding: 0 !important;
-          }
-          .quick-access-scrollable {
-            display: block !important;
-            overflow: visible !important;
-            padding: 0 !important;
+            background: transparent !important;
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+            width: 100% !important;
             height: auto !important;
             max-height: none !important;
+          }
+          .quick-access-modal-dialog,
+          .quick-access-screen-only,
+          .quick-access-scrollable {
+            display: none !important;
           }
           .quick-access-print-container {
             display: block !important;
             width: 100% !important;
+            max-width: 100% !important;
             margin: 0 auto !important;
+            background: white !important;
             box-sizing: border-box !important;
             page-break-inside: avoid !important;
             break-inside: avoid-page !important;
           }
-          .quick-access-screen-only {
+          #printable-grade-sheet {
             display: none !important;
           }
         }

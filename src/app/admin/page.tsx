@@ -620,7 +620,7 @@ export default function AdminConsolePage() {
   }
 
   return (
-    <div className="flex h-screen overflow-hidden bg-slate-100 font-sans print:h-auto print:overflow-visible print:block">
+    <div className="flex h-screen overflow-hidden bg-slate-100 font-sans print:h-auto print:overflow-visible print:block print:bg-white">
       <AdminSidebar
         sidebarOpen={sidebarOpen}
         setSidebarOpen={setSidebarOpen}
@@ -739,7 +739,7 @@ export default function AdminConsolePage() {
         {/* Main Scrollable Canvas */}
         <main
           className={`flex-1 overflow-y-auto overflow-x-hidden p-3 sm:p-6 space-y-4 sm:space-y-6 ${
-            activeTab !== 'EVENTS'
+            activeTab !== 'EVENTS' && activeTab !== 'ATTENDANCE'
               ? 'print:hidden'
               : 'print:overflow-visible print:p-0 print:space-y-0 print:block print:h-auto'
           }`}
