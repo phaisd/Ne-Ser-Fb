@@ -28,6 +28,7 @@ export * from './VipassanaEventQrModal';
 export * from './VipassanaMasterImportExportModal';
 export * from './OfficerImportExportModal';
 export * from './DuplicateAccountsModal';
+export * from './AcademicYearQuickAccessModal';
 export * from './vipassana';
 
 

@@ -358,21 +358,83 @@ export const VipassanaEventQrModal: React.FC<VipassanaEventQrModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/70 backdrop-blur-xs animate-in fade-in print:p-0 print:bg-white print:static print:block print:overflow-visible">
-      {/* Dynamic Print CSS to prevent cutoff */}
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/70 backdrop-blur-xs animate-in fade-in print:p-0 print:bg-white print:static print:block print:overflow-visible qr-modal-overlay">
+      {/* Dynamic Print CSS to prevent cutoff and ensure clean 2-page landscape separation */}
       <style>{`
         @media print {
           @page {
             size: ${pageOrientation === 'LANDSCAPE' ? 'A4 landscape' : 'A4 portrait'};
-            margin: ${printLayout === 'ONE_PAGE' ? '6mm 6mm' : '8mm 10mm'};
+            margin: ${printLayout === 'ONE_PAGE' ? '6mm 6mm' : pageOrientation === 'LANDSCAPE' ? '10mm 12mm' : '12mm 10mm'};
           }
           body {
             -webkit-print-color-adjust: exact !important;
             print-color-adjust: exact !important;
+            background: white !important;
           }
-          .page-break-after-always {
-            break-after: page !important;
+          .qr-modal-overlay {
+            position: static !important;
+            display: block !important;
+            overflow: visible !important;
+            padding: 0 !important;
+            background: transparent !important;
+            width: 100% !important;
+            height: auto !important;
+            max-height: none !important;
+          }
+          .qr-modal-dialog {
+            position: static !important;
+            display: block !important;
+            overflow: visible !important;
+            border: none !important;
+            box-shadow: none !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            height: auto !important;
+            max-height: none !important;
+          }
+          .qr-modal-scrollable {
+            display: block !important;
+            overflow: visible !important;
+            padding: 0 !important;
+            height: auto !important;
+            max-height: none !important;
+          }
+          .qr-pages-wrapper {
+            display: block !important;
+            overflow: visible !important;
+            margin: 0 !important;
+            padding: 0 !important;
+          }
+          .qr-print-page {
+            width: 100% !important;
+            max-width: 100% !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            box-sizing: border-box !important;
+            page-break-inside: avoid !important;
+            break-inside: avoid-page !important;
+          }
+          .qr-print-page-1 {
             page-break-after: always !important;
+            break-after: page !important;
+            page-break-before: auto !important;
+            break-before: auto !important;
+            ${pageOrientation === 'LANDSCAPE' ? 'min-height: 184mm !important;' : 'min-height: 268mm !important;'}
+            display: flex !important;
+            flex-direction: column !important;
+            justify-content: center !important;
+            align-items: center !important;
+          }
+          .qr-print-page-2 {
+            page-break-before: always !important;
+            break-before: page !important;
+            page-break-after: auto !important;
+            break-after: auto !important;
+            ${pageOrientation === 'LANDSCAPE' ? 'min-height: 184mm !important;' : 'min-height: 268mm !important;'}
+            display: flex !important;
+            flex-direction: column !important;
+            justify-content: center !important;
+            align-items: center !important;
           }
           .page-break-inside-avoid {
             break-inside: avoid !important;
@@ -381,7 +443,7 @@ export const VipassanaEventQrModal: React.FC<VipassanaEventQrModalProps> = ({
         }
       `}</style>
 
-      <div className="bg-white rounded-3xl max-w-7xl w-full max-h-[95vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden print:shadow-none print:border-none print:max-h-none print:w-full print:static print:block print:overflow-visible print:h-auto">
+      <div className="bg-white rounded-3xl max-w-7xl w-full max-h-[95vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden print:shadow-none print:border-none print:max-h-none print:w-full print:static print:block print:overflow-visible print:h-auto qr-modal-dialog">
         {/* Header (Screen only) */}
         <div className="print:hidden px-4 sm:px-6 py-4 bg-gradient-to-r from-indigo-900 via-purple-900 to-slate-900 text-white flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
@@ -511,104 +573,105 @@ export const VipassanaEventQrModal: React.FC<VipassanaEventQrModalProps> = ({
         </div>
 
         {/* Modal Body / Printable Container */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6 print:p-0 print:overflow-visible">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6 print:p-0 print:overflow-visible print:block print:h-auto print:max-h-none qr-modal-scrollable">
           {/* ============================================================= */}
           {/* OPTION A: 2-PAGE LAYOUT (Recommended - Large, Complete, No Cutoff) */}
           {/* ============================================================= */}
           {printLayout === 'TWO_PAGES' ? (
-            <div className="space-y-8 print:space-y-0">
+            <div className="space-y-8 print:space-y-0 print:block qr-pages-wrapper">
               {/* PAGE 1: STAFF & VIPASSANA MASTERS */}
-              <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 print:p-0 print:border-none print:shadow-none space-y-4">
-                {/* Page 1 Header */}
-                <div className="text-center space-y-1.5 border-b border-slate-200 pb-3.5">
-                  <div className="flex items-center justify-between flex-wrap gap-2">
-                    <span className="px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold inline-flex items-center gap-1.5">
-                      <Smartphone className="w-3.5 h-3.5 text-amber-600" />
-                      <span>จุดสแกนเข้าระบบปฏิบัติงานด้วยสมาร์ทโฟน</span>
-                    </span>
-                    <span className="px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-900 text-[11px] font-black border border-indigo-200">
-                      📄 แผ่นที่ 1: สำหรับพระวิปัสสนาจารย์ และ อาจารย์/เจ้าหน้าที่ผู้ดูแล
-                    </span>
+              <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 print:p-0 print:border-none print:shadow-none space-y-4 qr-print-page qr-print-page-1">
+                <div className="w-full max-w-5xl mx-auto space-y-3.5 print:space-y-2.5">
+                  {/* Page 1 Header */}
+                  <div className="text-center space-y-1.5 border-b border-slate-200 pb-3.5">
+                    <div className="flex items-center justify-between flex-wrap gap-2">
+                      <span className="px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold inline-flex items-center gap-1.5">
+                        <Smartphone className="w-3.5 h-3.5 text-amber-600" />
+                        <span>จุดสแกนเข้าระบบปฏิบัติงานด้วยสมาร์ทโฟน</span>
+                      </span>
+                      <span className="px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-900 text-[11px] font-black border border-indigo-200">
+                        📄 แผ่นที่ 1: สำหรับพระวิปัสสนาจารย์ และ อาจารย์/เจ้าหน้าที่ผู้ดูแล
+                      </span>
+                    </div>
+                    <h2 className="text-base sm:text-xl font-black text-slate-900">{event.title}</h2>
+                    <div className="flex flex-wrap items-center justify-center gap-3 text-xs text-slate-600">
+                      <span className="flex items-center gap-1">
+                        <Calendar className="w-3.5 h-3.5 text-amber-600" />
+                        <span>{dateRange}</span>
+                      </span>
+                      <span className="flex items-center gap-1">
+                        <MapPin className="w-3.5 h-3.5 text-rose-500" />
+                        <span>{event.location || 'อาคารปฏิบัติธรรมโพธิญาณมหาวิชชาลัย จ.นครปฐม'}</span>
+                      </span>
+                    </div>
                   </div>
-                  <h2 className="text-base sm:text-xl font-black text-slate-900">{event.title}</h2>
-                  <div className="flex flex-wrap items-center justify-center gap-3 text-xs text-slate-600">
-                    <span className="flex items-center gap-1">
-                      <Calendar className="w-3.5 h-3.5 text-amber-600" />
-                      <span>{dateRange}</span>
-                    </span>
-                    <span className="flex items-center gap-1">
-                      <MapPin className="w-3.5 h-3.5 text-rose-500" />
-                      <span>{event.location || 'อาคารปฏิบัติธรรมโพธิญาณมหาวิชชาลัย จ.นครปฐม'}</span>
-                    </span>
-                  </div>
-                </div>
 
-                {/* Page 1 Cards (3 Cards) */}
-                <div className="grid grid-cols-1 md:grid-cols-3 print:grid-cols-3 gap-4">
-                  {renderCard('SMART', 'normal')}
-                  {renderCard('SCAN', 'normal')}
-                  {renderCard('INTERVIEW', 'normal')}
-                </div>
-
-                {/* Page 1 Footer: Instructions */}
-                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 space-y-1">
-                  <div className="font-extrabold text-slate-900 flex items-center gap-1.5">
-                    <Smartphone className="w-3.5 h-3.5 text-indigo-600" />
-                    <span>ขั้นตอนการปฏิบัติงาน:</span>
+                  {/* Page 1 Cards (3 Cards) */}
+                  <div className="grid grid-cols-1 md:grid-cols-3 print:grid-cols-3 gap-4">
+                    {renderCard('SMART', 'normal')}
+                    {renderCard('SCAN', 'normal')}
+                    {renderCard('INTERVIEW', 'normal')}
                   </div>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-[11px] text-slate-600 pt-0.5">
-                    <div>1. สแกน QR ด้วยกล้องมือถือ/LINE เพื่อเข้าสู่ระบบ</div>
-                    <div>2. เลือกรอบเวลาหรือกลุ่มที่ท่านรับผิดชอบ</div>
-                    <div>3. กดเปิดกล้องสแกนป้ายคล้องคอของนิสิตเพื่อบันทึกทันที</div>
+
+                  {/* Page 1 Footer: Instructions */}
+                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 space-y-1">
+                    <div className="font-extrabold text-slate-900 flex items-center gap-1.5">
+                      <Smartphone className="w-3.5 h-3.5 text-indigo-600" />
+                      <span>ขั้นตอนการปฏิบัติงาน:</span>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-[11px] text-slate-600 pt-0.5">
+                      <div>1. สแกน QR ด้วยกล้องมือถือ/LINE เพื่อเข้าสู่ระบบ</div>
+                      <div>2. เลือกรอบเวลาหรือกลุ่มที่ท่านรับผิดชอบ</div>
+                      <div>3. กดเปิดกล้องสแกนป้ายคล้องคอของนิสิตเพื่อบันทึกทันที</div>
+                    </div>
                   </div>
                 </div>
               </div>
 
-              {/* Page Break for Printing */}
-              <div className="hidden print:block page-break-after-always" />
-
-              {/* PAGE 2: SEATING CHECK-IN & ATTENDEE LOOKUP */}
-              <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 print:p-0 print:border-none print:shadow-none space-y-4">
-                {/* Page 2 Header */}
-                <div className="text-center space-y-1.5 border-b border-slate-200 pb-3.5">
-                  <div className="flex items-center justify-between flex-wrap gap-2">
-                    <span className="px-3 py-1 rounded-full bg-teal-50 border border-teal-200 text-teal-900 text-xs font-bold inline-flex items-center gap-1.5">
-                      <ScanLine className="w-3.5 h-3.5 text-teal-600" />
-                      <span>จุดตรวจเช็คที่นั่ง & ค้นหาผังห้องจริง</span>
-                    </span>
-                    <span className="px-2.5 py-0.5 rounded-full bg-teal-100 text-teal-900 text-[11px] font-black border border-teal-200">
-                      📄 แผ่นที่ 2: สำหรับจุดทางเข้าห้องประชุม & ผู้เข้าร่วมโครงการ
-                    </span>
+              {/* PAGE 2: SEATING CHECK-IN & ATTENDEE LOOKUP (Centered & Sized for Landscape/Portrait) */}
+              <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 print:p-0 print:border-none print:shadow-none space-y-4 qr-print-page qr-print-page-2">
+                <div className="w-full max-w-4xl mx-auto space-y-4 print:space-y-3">
+                  {/* Page 2 Header */}
+                  <div className="text-center space-y-1.5 border-b border-slate-200 pb-3.5">
+                    <div className="flex items-center justify-between flex-wrap gap-2">
+                      <span className="px-3 py-1 rounded-full bg-teal-50 border border-teal-200 text-teal-900 text-xs font-bold inline-flex items-center gap-1.5">
+                        <ScanLine className="w-3.5 h-3.5 text-teal-600" />
+                        <span>จุดตรวจเช็คที่นั่ง & ค้นหาผังห้องจริง</span>
+                      </span>
+                      <span className="px-2.5 py-0.5 rounded-full bg-teal-100 text-teal-900 text-[11px] font-black border border-teal-200">
+                        📄 แผ่นที่ 2: สำหรับจุดทางเข้าห้องประชุม & ผู้เข้าร่วมโครงการ
+                      </span>
+                    </div>
+                    <h2 className="text-base sm:text-xl font-black text-slate-900">{event.title}</h2>
+                    <div className="flex flex-wrap items-center justify-center gap-3 text-xs text-slate-600">
+                      <span className="flex items-center gap-1">
+                        <Calendar className="w-3.5 h-3.5 text-amber-600" />
+                        <span>{dateRange}</span>
+                      </span>
+                      <span className="flex items-center gap-1">
+                        <MapPin className="w-3.5 h-3.5 text-rose-500" />
+                        <span>{event.location || 'อาคารปฏิบัติธรรมโพธิญาณมหาวิชชาลัย จ.นครปฐม'}</span>
+                      </span>
+                    </div>
                   </div>
-                  <h2 className="text-base sm:text-xl font-black text-slate-900">{event.title}</h2>
-                  <div className="flex flex-wrap items-center justify-center gap-3 text-xs text-slate-600">
-                    <span className="flex items-center gap-1">
-                      <Calendar className="w-3.5 h-3.5 text-amber-600" />
-                      <span>{dateRange}</span>
-                    </span>
-                    <span className="flex items-center gap-1">
-                      <MapPin className="w-3.5 h-3.5 text-rose-500" />
-                      <span>{event.location || 'อาคารปฏิบัติธรรมโพธิญาณมหาวิชชาลัย จ.นครปฐม'}</span>
-                    </span>
-                  </div>
-                </div>
 
-                {/* Page 2 Cards (2 Cards - Large Extra Clear QR) */}
-                <div className="grid grid-cols-1 md:grid-cols-2 print:grid-cols-2 gap-5 max-w-4xl mx-auto">
-                  {renderCard('SEAT_SCAN', 'large')}
-                  {renderCard('SEATING', 'large')}
-                </div>
-
-                {/* Page 2 Footer: Attendee Guidance */}
-                <div className="p-3 rounded-xl bg-teal-50/70 border border-teal-200 text-xs text-teal-950 space-y-1 max-w-4xl mx-auto">
-                  <div className="font-extrabold flex items-center gap-1.5">
-                    <MapPin className="w-3.5 h-3.5 text-teal-700" />
-                    <span>คำแนะนำสำหรับนิสิตและผู้เข้าร่วมโครงการ:</span>
+                  {/* Page 2 Cards (2 Cards - Large Extra Clear QR) */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 print:grid-cols-2 gap-5 max-w-4xl mx-auto">
+                    {renderCard('SEAT_SCAN', 'large')}
+                    {renderCard('SEATING', 'large')}
                   </div>
-                  <p className="text-[11.5px] text-teal-800 leading-relaxed">
-                    ส่องกล้องมือถือสแกนที่ป้าย <strong>&quot;จุดค้นหาผังที่นั่งตนเอง&quot;</strong>{' '}
-                    เพื่อเปิดดูแผนผังหอประชุม รู้แถวและตำแหน่งที่นั่งของตนเองได้ทันทีโดยไม่ต้องเข้าสู่ระบบ
-                  </p>
+
+                  {/* Page 2 Footer: Attendee Guidance */}
+                  <div className="p-3 rounded-xl bg-teal-50/70 border border-teal-200 text-xs text-teal-950 space-y-1 max-w-4xl mx-auto">
+                    <div className="font-extrabold flex items-center gap-1.5">
+                      <MapPin className="w-3.5 h-3.5 text-teal-700" />
+                      <span>คำแนะนำสำหรับนิสิตและผู้เข้าร่วมโครงการ:</span>
+                    </div>
+                    <p className="text-[11.5px] text-teal-800 leading-relaxed">
+                      ส่องกล้องมือถือสแกนที่ป้าย <strong>&quot;จุดค้นหาผังที่นั่งตนเอง&quot;</strong>{' '}
+                      เพื่อเปิดดูแผนผังหอประชุม รู้แถวและตำแหน่งที่นั่งของตนเองได้ทันทีโดยไม่ต้องเข้าสู่ระบบ
+                    </p>
+                  </div>
                 </div>
               </div>
             </div>

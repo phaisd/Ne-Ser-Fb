@@ -5,6 +5,12 @@ import AppShell from '@/components/AppShell';
 export const metadata: Metadata = {
   title: 'ระบบบริการนิสิตและวิชาการ - Google Sheets Edition',
   description: 'ระบบบริการข้อมูลนิสิต ตารางเรียน เช็คชื่อเข้าเรียน และคำร้อง เชื่อมต่อ Google Sheets',
+  manifest: '/manifest.json',
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: 'default',
+    title: 'MCU เช็คชื่อ',
+  },
   icons: {
     icon: [
       { url: '/icon.png', type: 'image/png' },

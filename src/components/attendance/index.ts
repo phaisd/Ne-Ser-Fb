@@ -7,6 +7,7 @@ export * from './majorGrouping';
 export * from './AttendanceHistoryTab';
 export * from './SessionCustomModal';
 export * from './RollCallTab';
+export * from './MobileAddToHomeScreenPrompt';
 
 
 

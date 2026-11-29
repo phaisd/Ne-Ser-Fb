@@ -178,12 +178,18 @@ export function useAttendanceWorkspace() {
 
   // Auto-sync selected course & initial mode when availableCourses changes
   const requestedCourseRef = useRef<string | null>(null);
+  const requestedSemesterRef = useRef<string | null>(null);
+  const requestedYearRef = useRef<string | null>(null);
   useEffect(() => {
     if (typeof window !== 'undefined') {
       const searchParams = new URLSearchParams(window.location.search);
       const paramCourse = searchParams.get('course');
       const paramMode = searchParams.get('mode');
+      const paramSemester = searchParams.get('semester');
+      const paramYear = searchParams.get('year') || searchParams.get('academicYear');
       if (paramCourse) requestedCourseRef.current = paramCourse;
+      if (paramSemester) requestedSemesterRef.current = paramSemester;
+      if (paramYear) requestedYearRef.current = paramYear;
       if (
         paramMode === 'ROLL_CALL' ||
         paramMode === 'ROADMAP' ||
@@ -208,6 +214,22 @@ export function useAttendanceWorkspace() {
           requestedCourseRef.current = null;
           setSelectedCourseCode(paramMatch.sectionKey || paramMatch.courseCode);
           setRecordedBy(currentUser ? currentUser.name : (paramMatch.instructor || 'อาจารย์ประจำวิชา'));
+          return;
+        }
+      }
+      if (requestedSemesterRef.current || requestedYearRef.current) {
+        const sem = requestedSemesterRef.current;
+        const yr = requestedYearRef.current;
+        const semMatch = availableCourses.find((c) => {
+          const matchS = !sem || String(c.semester) === String(sem);
+          const matchY = !yr || String(c.academicYear) === String(yr);
+          return matchS && matchY;
+        });
+        if (semMatch) {
+          requestedSemesterRef.current = null;
+          requestedYearRef.current = null;
+          setSelectedCourseCode(semMatch.sectionKey || semMatch.courseCode);
+          setRecordedBy(currentUser ? currentUser.name : (semMatch.instructor || 'อาจารย์ประจำวิชา'));
           return;
         }
       }

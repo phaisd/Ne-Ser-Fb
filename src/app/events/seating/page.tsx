@@ -22,7 +22,7 @@ import {
   Share2,
 } from 'lucide-react';
 import type { StudentEvent, EventSeatingConfig, SeatZone } from '@/types/event';
-import { STATUS_THEMES, type ParticipantStatusCategory } from '@/services/events/seatingUtils';
+import { STATUS_THEMES, normalizeSeatCode, type ParticipantStatusCategory } from '@/services/events/seatingUtils';
 
 const ZONE_COLORS: Record<string, { bg: string; border: string; text: string; lightBg: string }> = {
   amber: { bg: 'bg-amber-500', border: 'border-amber-400', text: 'text-amber-900', lightBg: 'bg-amber-50' },
@@ -440,7 +440,10 @@ function SeatingLookupContent() {
             >
               {filteredZones.map((zone) => {
                 const zoneColor = ZONE_COLORS[zone.color] || ZONE_COLORS.amber;
-                const prefix = (zone.prefix || zone.name.substring(0, 1) || 'Z').trim().toUpperCase();
+                let prefix = (zone.prefix ?? '').trim().toUpperCase();
+                if ((prefix === 'A' || prefix === 'A-') && zone.rows <= 26) {
+                  prefix = '';
+                }
 
                 return (
                   <div
@@ -487,13 +490,14 @@ function SeatingLookupContent() {
                                 const colStr = cIdx + 1 < 10 ? `0${cIdx + 1}` : `${cIdx + 1}`;
                                 const seatCode =
                                   zone.rows <= 26 ? `${prefix}${rowChar}-${colStr}` : `${prefix}${rIdx + 1}-${colStr}`;
-                                const isDisabled = disabledSet.has(seatCode.toUpperCase());
+                                const normSeat = normalizeSeatCode(seatCode);
+                                const isDisabled = disabledSet.has(normSeat);
                                 const isMatchedUserSeat =
                                   Boolean(matchedParticipant?.seatNumber) &&
-                                  matchedParticipant.seatNumber.trim().toUpperCase() === seatCode.toUpperCase();
-                                const occupantInfo = occupiedMap.get(seatCode.toUpperCase());
+                                  normalizeSeatCode(matchedParticipant.seatNumber) === normSeat;
+                                const occupantInfo = occupiedMap.get(normSeat);
 
-                                const designatedCategory = (seatingConfig?.seatDesignations || {})[seatCode.toUpperCase()] as ParticipantStatusCategory;
+                                const designatedCategory = (seatingConfig?.seatDesignations || {})[normSeat] as ParticipantStatusCategory;
                                 const designatedTheme = designatedCategory ? STATUS_THEMES[designatedCategory] : null;
 
                                 if (isDisabled) {

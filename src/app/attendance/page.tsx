@@ -49,7 +49,7 @@ import { matchInstructorStrict } from '@/lib/utils';
 import { getErrorMessage } from '@/lib/utils/error';
 import { downloadCsvFile } from '@/lib/utils/csv-export';
 import { formatDayLabel, checkIsEnglishCourse } from '@/lib/attendance/workspaceHelpers';
-import { EligibilityTab, SemesterRoadmapTab, AddStudentToCourseModal, GradeSheetTab, ClassroomQrProjector, RollCallTab, AttendanceHistoryTab, SessionCustomModal } from '@/components/attendance';
+import { EligibilityTab, SemesterRoadmapTab, AddStudentToCourseModal, GradeSheetTab, ClassroomQrProjector, RollCallTab, AttendanceHistoryTab, SessionCustomModal, MobileAddToHomeScreenPrompt } from '@/components/attendance';
 import { useLanguage } from '@/hooks/useLanguage';
 import { useAttendanceWorkspace } from '@/hooks/attendance/useAttendanceWorkspace';
 import UserProfileModal from '@/components/UserProfileModal';
@@ -159,6 +159,9 @@ export default function AttendancePage() {
 
   return (
     <div className="space-y-6 print:space-y-2">
+      {/* Mobile Add to Home Screen Prompt (PWA Automation for Teachers) */}
+      <MobileAddToHomeScreenPrompt />
+
       {/* ─────────────────────────────────────────────────────────────
           PRINT ONLY HEADER (OFFICIAL FACULTY REPORT)
          ───────────────────────────────────────────────────────────── */}

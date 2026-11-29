@@ -17,9 +17,12 @@ import {
   Users,
   Award,
   ChevronRight,
+  QrCode,
+  Share2,
 } from 'lucide-react';
 import { AttendanceRecord, TimetableItem, Student, AuthUser } from '@/types';
 import { GradeSheetTab } from '@/components/attendance/GradeSheetTab';
+import { AcademicYearQuickAccessModal } from '@/components/admin/modals/AcademicYearQuickAccessModal';
 import { matchInstructorStrict, getSubstantiveTokens } from '@/lib/utils/name-matcher';
 
 interface AdminAttendanceTabProps {
@@ -57,6 +60,8 @@ export const AdminAttendanceTab: React.FC<AdminAttendanceTabProps> = ({
   const [isClearing, setIsClearing] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [toastMsg, setToastMsg] = useState<string>('');
+  const [isQuickAccessModalOpen, setIsQuickAccessModalOpen] = useState(false);
+  const [quickAccessCourseCode, setQuickAccessCourseCode] = useState<string>('');
 
   // Extract teaching courses matching the logged-in instructor
   const myTeachingCourses = useMemo(() => {
@@ -368,10 +373,55 @@ export const AdminAttendanceTab: React.FC<AdminAttendanceTabProps> = ({
                     <CheckSquare className="w-3.5 h-3.5 shrink-0" />
                     <span>เช็คชื่อ</span>
                   </Link>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setQuickAccessCourseCode(c.courseCode);
+                      setIsQuickAccessModalOpen(true);
+                    }}
+                    className="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-teal-300 border border-teal-500/30 text-xs font-bold transition cursor-pointer shadow-xs"
+                    title="ดู QR Code & ลิงก์ด่วนวิชานี้สำหรับมือถือ"
+                  >
+                    <QrCode className="w-3.5 h-3.5 shrink-0" />
+                    <span className="hidden sm:inline">QR ด่วน</span>
+                  </button>
                 </div>
               </div>
             ))}
           </div>
+        </div>
+      )}
+
+      {/* Admin Quick Access Banner if user has no direct teaching courses */}
+      {myTeachingCourses.length === 0 && (
+        <div className="bg-gradient-to-r from-teal-900 via-slate-900 to-indigo-950 text-white p-4 sm:p-5 rounded-2xl border border-teal-500/30 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-3 print:hidden">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-teal-500/20 text-teal-300 flex items-center justify-center border border-teal-400/30 shrink-0">
+              <QrCode className="w-5 h-5" />
+            </div>
+            <div>
+              <h3 className="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+                <span>ศูนย์รวม QR Code & ลิงก์ด่วนเข้าใช้งานสำหรับอาจารย์</span>
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-teal-500/30 text-teal-200 border border-teal-400/30">
+                  {timetablesList.length} วิชาในระบบ
+                </span>
+              </h3>
+              <p className="text-xs text-teal-200/80 mt-0.5">
+                อำนวยความสะดวกในการสร้าง QR Code และลิงก์ด่วนแยกตามปีการศึกษา/ภาคการศึกษา ส่งเข้า LINE กลุ่มอาจารย์ หรือให้นิสิต/อาจารย์สแกนเข้าใช้งานผ่านมือถือได้ทันที
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setQuickAccessCourseCode('');
+              setIsQuickAccessModalOpen(true);
+            }}
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-teal-500 hover:bg-teal-400 text-slate-950 rounded-xl text-xs font-black shadow-md transition cursor-pointer shrink-0"
+          >
+            <QrCode className="w-4 h-4 shrink-0" />
+            <span>เปิดศูนย์รวม QR & ลิงก์ด่วน</span>
+          </button>
         </div>
       )}
 
@@ -415,9 +465,22 @@ export const AdminAttendanceTab: React.FC<AdminAttendanceTabProps> = ({
             </button>
           </div>
 
+          <button
+            type="button"
+            onClick={() => {
+              setQuickAccessCourseCode('');
+              setIsQuickAccessModalOpen(true);
+            }}
+            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-500 hover:to-emerald-500 text-white rounded-xl text-xs font-bold shadow-md shadow-teal-600/20 transition cursor-pointer w-full sm:w-auto"
+            title="เปิดศูนย์รวม QR Code & ลิงก์ด่วนเข้าใช้งานสำหรับมือถือ"
+          >
+            <QrCode className="w-3.5 h-3.5 shrink-0 text-teal-200" />
+            <span>QR & ลิงก์ด่วนอาจารย์</span>
+          </button>
+
           <Link
             href="/attendance"
-            className="inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-xs font-bold shadow-md shadow-teal-600/20 transition cursor-pointer w-full sm:w-auto"
+            className="inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-xs font-bold shadow-md transition cursor-pointer w-full sm:w-auto"
           >
             <span>เปิดหน้าระบบอาจารย์</span>
             <ExternalLink className="w-3.5 h-3.5 shrink-0" />
@@ -686,6 +749,16 @@ export const AdminAttendanceTab: React.FC<AdminAttendanceTabProps> = ({
           </div>
         </>
       )}
+
+      {/* Mobile QR & Quick Access Modal */}
+      <AcademicYearQuickAccessModal
+        isOpen={isQuickAccessModalOpen}
+        onClose={() => setIsQuickAccessModalOpen(false)}
+        timetablesList={timetablesList}
+        currentUser={currentUser}
+        initialCourseCode={quickAccessCourseCode}
+        initialSemester={teachingSemesterFilter !== 'ALL' ? teachingSemesterFilter : undefined}
+      />
     </div>
   );
 };
