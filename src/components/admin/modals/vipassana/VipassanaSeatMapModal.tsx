@@ -200,15 +200,7 @@ export const VipassanaSeatMapModal: React.FC<VipassanaSeatMapModalProps> = ({
             onToggleColAisle={handleToggleColAisle}
           />
 
-          {/* Backdrop for mobile bottom sheet */}
-          {selectedSeat && (
-            <div
-              className="fixed inset-0 bg-slate-900/50 z-30 sm:hidden animate-in fade-in duration-150"
-              onClick={() => setSelectedSeat(null)}
-            />
-          )}
-
-          {/* Selected Seat Inspector Drawer: Bottom sheet on mobile, right side drawer on desktop */}
+          {/* Selected Seat Inspector Modal: Centered modal on desktop and mobile with minimize option */}
           <SeatDetailSidebar
             selectedSeat={selectedSeat}
             onClose={() => setSelectedSeat(null)}

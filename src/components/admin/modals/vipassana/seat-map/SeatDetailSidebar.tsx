@@ -1,9 +1,11 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   X,
   CheckCircle2,
   Trash2,
   Check,
+  Minimize2,
+  Maximize2,
 } from 'lucide-react';
 import type { EventRegistration, EventSeatingConfig, SeatZone } from '@/types/event';
 import {
@@ -65,34 +67,93 @@ export const SeatDetailSidebar: React.FC<SeatDetailSidebarProps> = ({
   registrations,
   isSaving,
 }) => {
+  const [isMinimized, setIsMinimized] = useState(false);
+
   if (!selectedSeat) return null;
 
-  return (
-    <div className="fixed sm:static inset-x-0 bottom-0 sm:inset-auto w-full sm:w-96 max-h-[80vh] sm:max-h-none bg-white border-t sm:border-t-0 sm:border-l border-slate-200 shadow-2xl sm:shadow-xl flex flex-col shrink-0 rounded-t-2xl sm:rounded-none z-40 sm:z-20 animate-in slide-in-from-bottom sm:slide-in-from-right duration-200">
-      <div className="p-3.5 sm:p-4 bg-slate-900 text-white flex items-center justify-between">
-        <div>
-          <span className="text-[10px] text-amber-400 font-bold uppercase tracking-wider">
-            รายละเอียดจุดที่นั่ง
+  if (isMinimized) {
+    return (
+      <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-4 py-2.5 bg-slate-900/95 backdrop-blur-md text-white rounded-2xl shadow-2xl border border-slate-700/80 animate-in slide-in-from-bottom duration-200">
+        <div className="flex items-center gap-2">
+          <span className="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse" />
+          <span className="font-mono font-black text-sm text-amber-400">{selectedSeat}</span>
+          <span className="text-xs text-slate-300 font-medium max-w-[200px] truncate">
+            {disabledSet.has(selectedSeat.toUpperCase())
+              ? 'ทางเดิน/เสา'
+              : selectedOccupant
+              ? selectedOccupant.studentName
+              : 'ที่นั่งว่าง'}
           </span>
-          <h4 className="text-lg sm:text-xl font-black text-white flex items-center gap-2">
-            {selectedSeat}
-            {disabledSet.has(selectedSeat.toUpperCase()) && (
-              <span className="text-xs bg-slate-700 text-slate-300 px-2 py-0.5 rounded font-normal">
-                ทางเดิน/เสา
-              </span>
-            )}
-          </h4>
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          className="p-1.5 text-slate-400 hover:text-white rounded-lg transition cursor-pointer"
-        >
-          <X className="w-5 h-5" />
-        </button>
+        <div className="h-4 w-px bg-slate-700" />
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setIsMinimized(false)}
+            className="flex items-center gap-1.5 px-2.5 py-1 text-xs bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg font-bold transition shadow-sm cursor-pointer"
+            title="ขยายการ์ดรายละเอียด"
+          >
+            <Maximize2 className="w-3.5 h-3.5" />
+            <span>ขยายรายละเอียด</span>
+          </button>
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-1 text-slate-400 hover:text-white rounded-lg transition cursor-pointer"
+            title="ปิด"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
       </div>
+    );
+  }
 
-      <div className="p-4 flex-1 overflow-y-auto space-y-4 text-xs">
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/40 backdrop-blur-[2px] animate-in fade-in duration-150"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-lg max-h-[85vh] bg-white rounded-2xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden animate-in zoom-in-95 duration-150"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="p-3.5 sm:p-4 bg-slate-900 text-white flex items-center justify-between shrink-0">
+          <div>
+            <span className="text-[10px] text-amber-400 font-bold uppercase tracking-wider">
+              รายละเอียดจุดที่นั่ง
+            </span>
+            <h4 className="text-lg sm:text-xl font-black text-white flex items-center gap-2">
+              {selectedSeat}
+              {disabledSet.has(selectedSeat.toUpperCase()) && (
+                <span className="text-xs bg-slate-700 text-slate-300 px-2 py-0.5 rounded font-normal">
+                  ทางเดิน/เสา
+                </span>
+              )}
+            </h4>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setIsMinimized(true)}
+              className="flex items-center gap-1 px-2.5 py-1.5 text-xs text-slate-300 hover:text-white hover:bg-slate-800 rounded-lg transition cursor-pointer border border-slate-700"
+              title="ย่อลงด้านล่าง เพื่อดูผังที่นั่งเต็มจอ"
+            >
+              <Minimize2 className="w-4 h-4" />
+              <span className="hidden sm:inline text-[11px]">ย่อเพื่อดูผัง</span>
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              className="p-1.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition cursor-pointer"
+              title="ปิด"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+        </div>
+
+        <div className="p-4 flex-1 overflow-y-auto space-y-4 text-xs">
         {/* Daily & Period Inspection Box (ตรวจนิสิตสแกนเข้าแต่ไม่เข้านั่ง) */}
         {inspectionDay !== 'ALL' && selectedOccupant && (
           <div className="bg-gradient-to-br from-indigo-50/90 to-purple-50/90 rounded-2xl p-4 border-2 border-indigo-200 shadow-sm space-y-3">
@@ -462,5 +523,6 @@ export const SeatDetailSidebar: React.FC<SeatDetailSidebarProps> = ({
         )}
       </div>
     </div>
+  </div>
   );
 };

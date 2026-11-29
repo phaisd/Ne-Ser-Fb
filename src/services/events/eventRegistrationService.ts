@@ -105,14 +105,25 @@ export async function getEventRegistrations(
             ? parseInt(String(r[9]).replace(/\D/g, ''), 10) || undefined
             : undefined;
 
+          const rawStudentName = r[3] || local.studentName || sInfo.fullName || '';
+          let determinedRole = r[5] || local.role || 'STUDENT';
+          if (
+            determinedRole.toLowerCase().includes('bhikkhuni') ||
+            rawStudentName.toLowerCase().includes('bhikkhuni') ||
+            rawStudentName.includes('ภิกษุณี') ||
+            local.role === 'ภิกษุณี'
+          ) {
+            determinedRole = 'ภิกษุณี';
+          }
+
           loaded.push({
             id,
             eventId: evId,
             eventTitle: eventTitleMap.get(evId) || 'กิจกรรมนิสิต',
             studentCode: sCode,
-            studentName: r[3] || local.studentName || sInfo.fullName || '',
+            studentName: rawStudentName,
             status: (local.status || r[4] || 'REGISTERED') as EventRegistration['status'],
-            role: r[5] || local.role || 'STUDENT',
+            role: determinedRole,
             major: r[6] || local.major || sInfo.major || 'พระพุทธศาสนา',
             yearLevel: r[7] ? Number(r[7]) : (local.yearLevel || sInfo.yearLevel || 1),
             department: r[8] || local.department || sInfo.department || '',
