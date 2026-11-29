@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import QRCode from 'qrcode';
 import {
   X,
@@ -22,9 +22,7 @@ import {
   Users,
   Sparkles,
   Info,
-  Clock,
-  MapPin,
-  HelpCircle,
+  Check,
 } from 'lucide-react';
 import { TimetableItem, AuthUser } from '@/types';
 
@@ -39,6 +37,75 @@ export interface AcademicYearQuickAccessModalProps {
 }
 
 export type AccessMode = 'ROLL_CALL' | 'GRADE_SHEET' | 'ELIGIBILITY' | 'QR_CODE';
+
+export interface AccessModeConfig {
+  id: AccessMode;
+  label: string;
+  shortLabel: string;
+  description: string;
+  icon: React.ComponentType<{ className?: string }>;
+  color: string;
+  textColor: string;
+  bgGradient: string;
+  borderColor: string;
+  qrColor: string;
+  chipColor: string;
+}
+
+export const ACCESS_MODES: AccessModeConfig[] = [
+  {
+    id: 'ROLL_CALL',
+    label: 'บันทึกเวลาเรียน',
+    shortLabel: 'เช็คชื่อรายคาบ',
+    description: 'อาจารย์เช็คชื่อรายคาบผ่านมือถือ สแกนเข้าห้องเรียนทันที',
+    icon: CheckSquare,
+    color: 'teal',
+    textColor: 'text-teal-900',
+    bgGradient: 'from-teal-50 to-emerald-50',
+    borderColor: 'border-teal-400',
+    qrColor: '#0f766e',
+    chipColor: 'bg-teal-100 text-teal-800 border-teal-300',
+  },
+  {
+    id: 'GRADE_SHEET',
+    label: 'ใบกรอกคะแนนวัดผล',
+    shortLabel: 'กรอกคะแนน/ตัดเกรด',
+    description: 'กรอกคะแนน ตัดเกรด และส่งผลการเรียนผ่านมือถือหรือคอมพิวเตอร์',
+    icon: FileSpreadsheet,
+    color: 'indigo',
+    textColor: 'text-indigo-900',
+    bgGradient: 'from-indigo-50 to-blue-50',
+    borderColor: 'border-indigo-400',
+    qrColor: '#3730a3',
+    chipColor: 'bg-indigo-100 text-indigo-800 border-indigo-300',
+  },
+  {
+    id: 'ELIGIBILITY',
+    label: 'สรุปสิทธิ์สอบ 80%',
+    shortLabel: 'ตรวจสอบสิทธิ์สอบ',
+    description: 'ดูรายชื่อผู้มีสิทธิ์สอบและหมดสิทธิ์สอบตามเกณฑ์เวลาเรียน',
+    icon: Award,
+    color: 'amber',
+    textColor: 'text-amber-900',
+    bgGradient: 'from-amber-50 to-orange-50',
+    borderColor: 'border-amber-400',
+    qrColor: '#92400e',
+    chipColor: 'bg-amber-100 text-amber-800 border-amber-300',
+  },
+  {
+    id: 'QR_CODE',
+    label: 'จอ QR ในห้องเรียน',
+    shortLabel: 'ฉายจอเช็คชื่อ',
+    description: 'ฉายหน้าจอโปรเจกเตอร์เพื่อให้นิสิตสแกนเช็คชื่อด้วยสมาร์ตโฟน',
+    icon: QrCode,
+    color: 'purple',
+    textColor: 'text-purple-900',
+    bgGradient: 'from-purple-50 to-pink-50',
+    borderColor: 'border-purple-400',
+    qrColor: '#6b21a8',
+    chipColor: 'bg-purple-100 text-purple-800 border-purple-300',
+  },
+];
 
 export const AcademicYearQuickAccessModal: React.FC<AcademicYearQuickAccessModalProps> = ({
   isOpen,
@@ -93,8 +160,8 @@ export const AcademicYearQuickAccessModal: React.FC<AcademicYearQuickAccessModal
     return academicOptions.find((a) => a.key === selectedAcademicKey) || academicOptions[0];
   }, [academicOptions, selectedAcademicKey]);
 
-  // Destination mode
-  const [targetMode, setTargetMode] = useState<AccessMode>('ROLL_CALL');
+  // Destination modes (Checkbox Multi-selection)
+  const [selectedModes, setSelectedModes] = useState<AccessMode[]>(['ROLL_CALL']);
 
   // Course scope: '' = General Semester Portal, or specific courseCode
   const [selectedCourseCode, setSelectedCourseCode] = useState<string>(initialCourseCode);
@@ -102,8 +169,8 @@ export const AcademicYearQuickAccessModal: React.FC<AcademicYearQuickAccessModal
   // Search filter for course list
   const [courseSearch, setCourseSearch] = useState<string>('');
 
-  // QR Code Data URL state
-  const [qrDataUrl, setQrDataUrl] = useState<string>('');
+  // QR Code Data URLs dictionary
+  const [qrMap, setQrMap] = useState<Record<AccessMode, string>>({} as any);
   const [copyFeedback, setCopyFeedback] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'QR_VIEW' | 'ALL_COURSES_LIST'>('QR_VIEW');
 
@@ -145,9 +212,9 @@ export const AcademicYearQuickAccessModal: React.FC<AcademicYearQuickAccessModal
     return 'https://ne-ser-fb.vercel.app';
   }, []);
 
-  const generatedUrl = useMemo(() => {
+  const getUrlForMode = (mode: AccessMode) => {
     const params = new URLSearchParams();
-    if (targetMode) params.set('mode', targetMode);
+    params.set('mode', mode);
     if (currentAcademic) {
       params.set('semester', String(currentAcademic.semester));
       params.set('year', currentAcademic.academicYear);
@@ -156,7 +223,7 @@ export const AcademicYearQuickAccessModal: React.FC<AcademicYearQuickAccessModal
       params.set('course', selectedCourseCode);
     }
     return `${origin}/attendance?${params.toString()}`;
-  }, [origin, targetMode, currentAcademic, selectedCourseCode]);
+  };
 
   // Active selected course item
   const selectedCourseItem = useMemo(() => {
@@ -164,93 +231,141 @@ export const AcademicYearQuickAccessModal: React.FC<AcademicYearQuickAccessModal
     return coursesInSemester.find((c) => c.courseCode === selectedCourseCode) || null;
   }, [coursesInSemester, selectedCourseCode]);
 
-  // Regenerate QR Code whenever URL changes
+  // Regenerate QR Codes for all modes whenever URL params change
   useEffect(() => {
-    if (!isOpen || !generatedUrl) return;
+    if (!isOpen) return;
     let active = true;
 
-    QRCode.toDataURL(generatedUrl, {
-      width: 480,
-      margin: 1.5,
-      color: {
-        dark: targetMode === 'GRADE_SHEET' ? '#312e81' : '#042f2e',
-        light: '#ffffff',
-      },
-    })
-      .then((url) => {
-        if (active) setQrDataUrl(url);
-      })
-      .catch((err) => {
-        console.error('Failed to generate QR Code:', err);
-      });
+    const generateAll = async () => {
+      const nextMap: Partial<Record<AccessMode, string>> = {};
+      for (const modeCfg of ACCESS_MODES) {
+        const url = getUrlForMode(modeCfg.id);
+        try {
+          const dataUrl = await QRCode.toDataURL(url, {
+            width: 480,
+            margin: 1.5,
+            color: {
+              dark: modeCfg.qrColor,
+              light: '#ffffff',
+            },
+          });
+          nextMap[modeCfg.id] = dataUrl;
+        } catch (err) {
+          console.error('Failed to generate QR Code:', err);
+        }
+      }
+      if (active) {
+        setQrMap(nextMap as Record<AccessMode, string>);
+      }
+    };
+
+    generateAll();
 
     return () => {
       active = false;
     };
-  }, [generatedUrl, isOpen, targetMode]);
+  }, [isOpen, selectedCourseCode, currentAcademic, origin]);
 
-  // Copy Link with toast
-  const handleCopyLink = async () => {
-    try {
-      await navigator.clipboard.writeText(generatedUrl);
-      setCopyFeedback('LINK_COPIED');
-      setTimeout(() => setCopyFeedback(null), 2500);
-    } catch {
-      // Fallback
-      prompt('คัดลอกลิงก์ด้านล่างนี้:', generatedUrl);
+  // Handle Mode Toggle (Checkbox behavior)
+  const handleToggleMode = (modeId: AccessMode) => {
+    setSelectedModes((prev) => {
+      if (prev.includes(modeId)) {
+        if (prev.length === 1) return prev; // Keep at least one selected
+        return prev.filter((m) => m !== modeId);
+      } else {
+        return [...prev, modeId];
+      }
+    });
+  };
+
+  // Select all or reset to default
+  const handleSelectAllModes = () => {
+    if (selectedModes.length === ACCESS_MODES.length) {
+      setSelectedModes(['ROLL_CALL']);
+    } else {
+      setSelectedModes(ACCESS_MODES.map((m) => m.id));
     }
   };
 
-  // Copy LINE formatted text
-  const handleCopyLineMessage = async () => {
-    const modeLabel =
-      targetMode === 'ROLL_CALL'
-        ? '📱 ระบบบันทึกเวลาเรียน (Mobile Roll Call)'
-        : targetMode === 'GRADE_SHEET'
-        ? '📊 ระบบใบกรอกคะแนนวัดผล (Grade Sheet)'
-        : targetMode === 'ELIGIBILITY'
-        ? '🎯 ตรวจสอบสิทธิ์สอบ 80% (Eligibility)'
-        : '🖥️ QR Code เช็คชื่อหน้าจอห้องเรียน';
-
-    const courseDetails = selectedCourseItem
-      ? `• วิชา: ${selectedCourseItem.courseCode} ${selectedCourseItem.courseName}\n• อาจารย์ผู้สอน: ${selectedCourseItem.instructor || '-'}\n• เวลาเรียน: ${selectedCourseItem.startTime || ''} - ${selectedCourseItem.endTime || ''} น.`
-      : `• รายวิชา: รายวิชาทั้งหมดในภาคการศึกษา (ระบบคัดกรองวิชาของอาจารย์ให้อัตโนมัติ)`;
-
-    const lineText = `📌 ลิงก์ด่วนสำหรับอาจารย์ผู้สอน (Mobile Quick Link)\n` +
-      `มหาวิทยาลัยมหาจุฬาลงกรณราชวิทยาลัย (MCU)\n` +
-      `• ภาคการศึกษา: ${currentAcademic?.label || ''}\n` +
-      `• บริการ: ${modeLabel}\n` +
-      `${courseDetails}\n\n` +
-      `🔗 คลิกเข้าใช้งานได้ทันที:\n${generatedUrl}\n\n` +
-      `💡 แนะนำให้อาจารย์กด 'เพิ่มไปยังหน้าจอโฮม' (Add to Home Screen) ในมือถือ เพื่อเปิดใช้งานสะดวกรวดเร็วได้ทุกวันครับ`;
-
+  // Copy Single Link
+  const handleCopyLink = async (url: string) => {
     try {
-      await navigator.clipboard.writeText(lineText);
+      await navigator.clipboard.writeText(url);
+      setCopyFeedback('LINK_COPIED');
+      setTimeout(() => setCopyFeedback(null), 2500);
+    } catch {
+      prompt('คัดลอกลิงก์ด้านล่างนี้:', url);
+    }
+  };
+
+  // Copy Combined LINE formatted text for all selected modes
+  const handleCopyLineMessage = async () => {
+    const lines = [
+      `📌 ลิงก์ด่วนสำหรับอาจารย์ผู้สอน (Mobile Quick Link)`,
+      `มหาวิทยาลัยมหาจุฬาลงกรณราชวิทยาลัย (MCU) • คณะพุทธศาสตร์`,
+      `• ภาคการศึกษา: ${currentAcademic?.label || ''}`,
+    ];
+
+    if (selectedCourseItem) {
+      lines.push(
+        `• วิชา: ${selectedCourseItem.courseCode} ${selectedCourseItem.courseName}`,
+        `• อาจารย์ผู้สอน: ${selectedCourseItem.instructor || '-'}`,
+        `• เวลาเรียน: ${selectedCourseItem.startTime || ''} - ${selectedCourseItem.endTime || ''} น. ห้อง ${selectedCourseItem.room || '-'}`
+      );
+    } else {
+      lines.push(`• รายวิชา: หน้าหลักรวมทุกรายวิชา (ระบบคัดกรองวิชาของอาจารย์ให้อัตโนมัติ)`);
+    }
+
+    lines.push('\n🔗 เลือกระบบที่ต้องการเข้าใช้งาน:');
+
+    selectedModes.forEach((mId, idx) => {
+      const cfg = ACCESS_MODES.find((m) => m.id === mId);
+      if (!cfg) return;
+      lines.push(
+        `\n${idx + 1}. ${cfg.label} (${cfg.shortLabel})`,
+        `👉 ${getUrlForMode(mId)}`
+      );
+    });
+
+    lines.push(
+      `\n💡 แนะนำให้อาจารย์กด 'เพิ่มไปยังหน้าจอโฮม' (Add to Home Screen) ในมือถือ เพื่อเปิดใช้งานสะดวกรวดเร็วได้ทุกวันครับ`
+    );
+
+    const fullText = lines.join('\n');
+    try {
+      await navigator.clipboard.writeText(fullText);
       setCopyFeedback('LINE_COPIED');
       setTimeout(() => setCopyFeedback(null), 3000);
     } catch {
-      prompt('คัดลอกข้อความสำหรับส่ง LINE:', lineText);
+      prompt('คัดลอกข้อความสำหรับส่ง LINE:', fullText);
     }
   };
 
   // Share to LINE app via URL scheme
   const handleOpenLineShare = () => {
-    const text = `📌 ลิงก์ด่วนระบบอาจารย์ ภาค ${currentAcademic?.key || ''}\n${selectedCourseItem ? `${selectedCourseItem.courseCode} ${selectedCourseItem.courseName}\n` : ''}${generatedUrl}`;
+    const summary = selectedModes
+      .map((mId) => {
+        const cfg = ACCESS_MODES.find((m) => m.id === mId);
+        return `• ${cfg?.label}: ${getUrlForMode(mId)}`;
+      })
+      .join('\n');
+    const text = `📌 ลิงก์ด่วนระบบอาจารย์ ภาค ${currentAcademic?.key || ''}\n${selectedCourseItem ? `${selectedCourseItem.courseCode} ${selectedCourseItem.courseName}\n` : ''}${summary}`;
     const lineUrl = `https://line.me/R/msg/text/?${encodeURIComponent(text)}`;
     window.open(lineUrl, '_blank');
   };
 
   // Download QR Code as PNG
-  const handleDownloadQr = () => {
-    if (!qrDataUrl) return;
+  const handleDownloadQr = (modeId: AccessMode) => {
+    const url = qrMap[modeId];
+    if (!url) return;
     const a = document.createElement('a');
-    a.href = qrDataUrl;
+    a.href = url;
     const fileCourse = selectedCourseCode ? `_${selectedCourseCode}` : '_portal';
-    a.download = `QR_Attendance_${currentAcademic?.academicYear}_Sem${currentAcademic?.semester}${fileCourse}.png`;
+    a.download = `QR_${modeId}_${currentAcademic?.academicYear}_Sem${currentAcademic?.semester}${fileCourse}.png`;
     a.click();
   };
 
-  // Print Card
+  // Print Card (A4 Formatted)
   const handlePrint = () => {
     window.print();
   };
@@ -258,8 +373,173 @@ export const AcademicYearQuickAccessModal: React.FC<AcademicYearQuickAccessModal
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/75 backdrop-blur-xs overflow-y-auto animate-in fade-in duration-200">
-      <div className="bg-white w-full max-w-4xl rounded-2xl shadow-2xl border border-slate-200 overflow-hidden my-auto max-h-[92vh] flex flex-col">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/75 backdrop-blur-xs overflow-y-auto animate-in fade-in duration-200 quick-access-modal-overlay">
+      {/* Dynamic Print CSS to format clean single-page A4 output */}
+      <style>{`
+        @media print {
+          @page {
+            size: A4 portrait;
+            margin: 8mm 10mm;
+          }
+          body {
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+            background: white !important;
+          }
+          .quick-access-modal-overlay {
+            position: static !important;
+            display: block !important;
+            overflow: visible !important;
+            padding: 0 !important;
+            background: transparent !important;
+            width: 100% !important;
+            height: auto !important;
+            max-height: none !important;
+          }
+          .quick-access-modal-dialog {
+            position: static !important;
+            display: block !important;
+            overflow: visible !important;
+            border: none !important;
+            box-shadow: none !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            height: auto !important;
+            max-height: none !important;
+            margin: 0 !important;
+            padding: 0 !important;
+          }
+          .quick-access-scrollable {
+            display: block !important;
+            overflow: visible !important;
+            padding: 0 !important;
+            height: auto !important;
+            max-height: none !important;
+          }
+          .quick-access-print-container {
+            display: block !important;
+            width: 100% !important;
+            margin: 0 auto !important;
+            box-sizing: border-box !important;
+            page-break-inside: avoid !important;
+            break-inside: avoid-page !important;
+          }
+          .quick-access-screen-only {
+            display: none !important;
+          }
+        }
+      `}</style>
+
+      {/* ─────────────────────────────────────────────────────────────
+          PRINTABLE SHEET CONTAINER (VISIBLE ONLY DURING PRINT)
+         ───────────────────────────────────────────────────────────── */}
+      <div className="hidden print:block quick-access-print-container">
+        <div className="text-center pb-3 border-b-2 border-slate-800">
+          <div className="text-sm font-black text-slate-900 tracking-wide uppercase">
+            มหาวิทยาลัยมหาจุฬาลงกรณราชวิทยาลัย • คณะพุทธศาสตร์
+          </div>
+          <h2 className="text-lg font-black text-teal-900 mt-0.5">
+            เอกสาร QR Code & ลิงก์ด่วนเข้าใช้งานระบบสำหรับอาจารย์ผู้สอน
+          </h2>
+          <div className="mt-1.5 flex flex-wrap items-center justify-center gap-2 text-xs font-semibold text-slate-700">
+            <span className="px-2.5 py-0.5 bg-teal-100 text-teal-900 rounded-md font-bold">
+              {currentAcademic?.label}
+            </span>
+            <span>•</span>
+            <span className="font-bold text-slate-900">
+              {selectedCourseItem
+                ? `รายวิชา: ${selectedCourseItem.courseCode} ${selectedCourseItem.courseName}`
+                : 'หน้าหลักรวมทุกรายวิชา (Portal อาจารย์)'}
+            </span>
+            {selectedCourseItem?.instructor && (
+              <>
+                <span>•</span>
+                <span>ผู้สอน: {selectedCourseItem.instructor}</span>
+              </>
+            )}
+          </div>
+        </div>
+
+        {/* QR Code Cards Grid for Print */}
+        <div
+          className={`pt-4 pb-3 ${
+            selectedModes.length === 1
+              ? 'max-w-md mx-auto'
+              : selectedModes.length === 2
+              ? 'grid grid-cols-2 gap-4 max-w-2xl mx-auto'
+              : selectedModes.length === 3
+              ? 'grid grid-cols-3 gap-3 max-w-3xl mx-auto'
+              : 'grid grid-cols-2 gap-3.5 max-w-3xl mx-auto'
+          }`}
+        >
+          {selectedModes.map((mId) => {
+            const cfg = ACCESS_MODES.find((m) => m.id === mId);
+            if (!cfg) return null;
+            const qr = qrMap[mId];
+            const url = getUrlForMode(mId);
+
+            return (
+              <div
+                key={mId}
+                className={`p-3.5 rounded-2xl border-2 ${cfg.borderColor} bg-white flex flex-col items-center justify-between text-center shadow-xs page-break-inside-avoid`}
+              >
+                <div className="w-full pb-1.5 mb-2 border-b border-slate-100 flex items-center justify-center gap-1.5">
+                  <cfg.icon className="w-4 h-4 text-slate-800" />
+                  <span className="font-black text-sm text-slate-900">{cfg.label}</span>
+                </div>
+
+                <div className="p-2 bg-white rounded-xl border border-slate-200 shadow-2xs my-1">
+                  {qr ? (
+                    <img
+                      src={qr}
+                      alt={cfg.label}
+                      className={
+                        selectedModes.length === 1
+                          ? 'w-48 h-48 object-contain'
+                          : selectedModes.length <= 2
+                          ? 'w-36 h-36 object-contain'
+                          : 'w-28 h-28 object-contain'
+                      }
+                    />
+                  ) : (
+                    <div className="w-28 h-28 flex items-center justify-center text-[10px] text-slate-400">
+                      กำลังสร้าง QR...
+                    </div>
+                  )}
+                </div>
+
+                <div className="text-[10px] text-slate-600 mt-1 line-clamp-1 max-w-[200px]">
+                  {cfg.description}
+                </div>
+
+                <div className="mt-1.5 pt-1 border-t border-slate-100 w-full text-[9px] font-mono text-slate-500 break-all truncate">
+                  {url}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Print Footer */}
+        <div className="pt-3 border-t border-slate-200 text-slate-600 flex items-center justify-between text-[10px]">
+          <div className="space-y-0.5">
+            <div>
+              <strong>คำแนะนำ:</strong> 1. ใช้กล้องมือถือหรือแอป LINE สแกนเพื่อเข้าใช้งานทันที
+            </div>
+            <div>
+              2. กด &quot;เพิ่มไปยังหน้าจอโฮม&quot; (Add to Home Screen) ในมือถือ เพื่อเปิดใช้งานสะดวกรวดเร็ว
+            </div>
+          </div>
+          <div className="text-right text-purple-800 font-bold">
+            Dev. By สำนักงานคณบดีคณะพุทธศาสตร์ พ.ศ. 2569
+          </div>
+        </div>
+      </div>
+
+      {/* ─────────────────────────────────────────────────────────────
+          SCREEN MODAL DIALOG (HIDDEN DURING PRINT)
+         ───────────────────────────────────────────────────────────── */}
+      <div className="bg-white w-full max-w-4xl rounded-2xl shadow-2xl border border-slate-200 overflow-hidden my-auto max-h-[92vh] flex flex-col quick-access-screen-only quick-access-modal-dialog">
         {/* Modal Header */}
         <div className="bg-gradient-to-r from-teal-900 via-slate-900 to-indigo-950 text-white p-4 sm:p-5 flex items-center justify-between border-b border-teal-500/30 shrink-0">
           <div className="flex items-center gap-3">
@@ -290,7 +570,7 @@ export const AcademicYearQuickAccessModal: React.FC<AcademicYearQuickAccessModal
         </div>
 
         {/* Modal Body */}
-        <div className="p-4 sm:p-6 overflow-y-auto space-y-5 flex-1">
+        <div className="p-4 sm:p-6 overflow-y-auto space-y-5 flex-1 quick-access-scrollable">
           {/* Toast Notification Banner */}
           {copyFeedback && (
             <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs font-bold text-emerald-800 flex items-center justify-between animate-in fade-in slide-in-from-top-1">
@@ -345,76 +625,59 @@ export const AcademicYearQuickAccessModal: React.FC<AcademicYearQuickAccessModal
             </div>
           </div>
 
-          {/* Target Mode Selector Tabs */}
+          {/* Target Mode Selector Tabs with Checkbox Selection */}
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-              <Layers className="w-3.5 h-3.5 text-indigo-600" />
-              <span>เลือกระบบปลายทางที่ต้องการให้อาจารย์เข้าใช้งาน (Target Mode):</span>
-            </label>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+              <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                <Layers className="w-3.5 h-3.5 text-indigo-600" />
+                <span>เลือกระบบปลายทางที่ต้องการให้อาจารย์เข้าใช้งาน (เลือกได้หลายข้อ หรือเลือกทั้งหมด):</span>
+              </label>
+              <button
+                type="button"
+                onClick={handleSelectAllModes}
+                className="text-[11px] font-bold text-indigo-700 hover:text-indigo-900 bg-indigo-50 hover:bg-indigo-100 px-2.5 py-0.5 rounded-lg border border-indigo-200 self-start sm:self-auto cursor-pointer transition flex items-center gap-1"
+              >
+                <span>
+                  {selectedModes.length === ACCESS_MODES.length
+                    ? '☑️ เลือกทั้งหมดแล้ว (4/4)'
+                    : `☐ เลือกทั้งหมด (ปัจจุบันเลือก ${selectedModes.length}/4)`}
+                </span>
+              </button>
+            </div>
+
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              <button
-                type="button"
-                onClick={() => setTargetMode('ROLL_CALL')}
-                className={`p-2.5 rounded-xl border text-left transition cursor-pointer flex flex-col gap-1 ${
-                  targetMode === 'ROLL_CALL'
-                    ? 'bg-teal-50 border-teal-500 text-teal-900 ring-2 ring-teal-500/20'
-                    : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
-                }`}
-              >
-                <div className="flex items-center gap-1.5 font-bold text-xs">
-                  <CheckSquare className="w-3.5 h-3.5 text-teal-600 shrink-0" />
-                  <span>บันทึกเวลาเรียน</span>
-                </div>
-                <p className="text-[10px] text-slate-500">อาจารย์เช็คชื่อรายคาบผ่านมือถือ</p>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setTargetMode('GRADE_SHEET')}
-                className={`p-2.5 rounded-xl border text-left transition cursor-pointer flex flex-col gap-1 ${
-                  targetMode === 'GRADE_SHEET'
-                    ? 'bg-indigo-50 border-indigo-500 text-indigo-900 ring-2 ring-indigo-500/20'
-                    : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
-                }`}
-              >
-                <div className="flex items-center gap-1.5 font-bold text-xs">
-                  <FileSpreadsheet className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
-                  <span>ใบกรอกคะแนนวัดผล</span>
-                </div>
-                <p className="text-[10px] text-slate-500">กรอกคะแนน ตัดเกรด ส่งผลการเรียน</p>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setTargetMode('ELIGIBILITY')}
-                className={`p-2.5 rounded-xl border text-left transition cursor-pointer flex flex-col gap-1 ${
-                  targetMode === 'ELIGIBILITY'
-                    ? 'bg-amber-50 border-amber-500 text-amber-900 ring-2 ring-amber-500/20'
-                    : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
-                }`}
-              >
-                <div className="flex items-center gap-1.5 font-bold text-xs">
-                  <Award className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-                  <span>สรุปสิทธิ์สอบ 80%</span>
-                </div>
-                <p className="text-[10px] text-slate-500">ดูรายชื่อผู้มีสิทธิ์/หมดสิทธิ์สอบ</p>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setTargetMode('QR_CODE')}
-                className={`p-2.5 rounded-xl border text-left transition cursor-pointer flex flex-col gap-1 ${
-                  targetMode === 'QR_CODE'
-                    ? 'bg-purple-50 border-purple-500 text-purple-900 ring-2 ring-purple-500/20'
-                    : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
-                }`}
-              >
-                <div className="flex items-center gap-1.5 font-bold text-xs">
-                  <QrCode className="w-3.5 h-3.5 text-purple-600 shrink-0" />
-                  <span>จอ QR ในห้องเรียน</span>
-                </div>
-                <p className="text-[10px] text-slate-500">ฉายจอโปรเจกเตอร์ให้นิสิตสแกน</p>
-              </button>
+              {ACCESS_MODES.map((cfg) => {
+                const isSelected = selectedModes.includes(cfg.id);
+                return (
+                  <button
+                    key={cfg.id}
+                    type="button"
+                    onClick={() => handleToggleMode(cfg.id)}
+                    className={`p-2.5 rounded-xl border text-left transition cursor-pointer flex flex-col gap-1 relative ${
+                      isSelected
+                        ? `${cfg.borderColor} bg-white ring-2 ring-indigo-500/25 shadow-xs`
+                        : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50 opacity-80'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-1">
+                      <div className="flex items-center gap-1.5 font-bold text-xs text-slate-900">
+                        <cfg.icon className={`w-3.5 h-3.5 text-${cfg.color}-600 shrink-0`} />
+                        <span>{cfg.label}</span>
+                      </div>
+                      <div
+                        className={`w-4 h-4 rounded flex items-center justify-center shrink-0 border transition ${
+                          isSelected
+                            ? 'bg-indigo-600 border-indigo-600 text-white'
+                            : 'border-slate-300 bg-slate-50'
+                        }`}
+                      >
+                        {isSelected && <Check className="w-3 h-3 stroke-[3]" />}
+                      </div>
+                    </div>
+                    <p className="text-[10px] text-slate-500 leading-snug">{cfg.description}</p>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
@@ -466,7 +729,7 @@ export const AcademicYearQuickAccessModal: React.FC<AcademicYearQuickAccessModal
                 }`}
               >
                 <QrCode className="w-3.5 h-3.5" />
-                <span>สแกน & ดาวน์โหลด QR Code</span>
+                <span>สแกน & ดาวน์โหลด QR Code ({selectedModes.length} ระบบที่เลือก)</span>
               </button>
               <button
                 type="button"
@@ -485,122 +748,249 @@ export const AcademicYearQuickAccessModal: React.FC<AcademicYearQuickAccessModal
 
           {/* VIEW A: QR Code Presentation & Sharing */}
           {activeTab === 'QR_VIEW' && (
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
-              {/* Left Column: QR Card */}
-              <div className="md:col-span-5 flex flex-col items-center justify-center p-5 bg-gradient-to-b from-slate-50 to-slate-100 rounded-2xl border border-slate-200 text-center">
-                <div className="bg-white p-3.5 rounded-2xl shadow-md border border-slate-200/80 mb-3 relative group">
-                  {qrDataUrl ? (
-                    <img
-                      src={qrDataUrl}
-                      alt="Quick Access QR Code"
-                      className="w-48 h-48 sm:w-56 sm:h-56 object-contain rounded-lg"
-                    />
-                  ) : (
-                    <div className="w-48 h-48 sm:w-56 sm:h-56 flex items-center justify-center text-xs text-slate-400">
-                      กำลังสร้าง QR Code...
+            <div className="space-y-4">
+              {/* If Single Mode Selected: Original Focused 2-Column Layout */}
+              {selectedModes.length === 1 && (
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
+                  {/* Left Column: QR Card */}
+                  <div className="md:col-span-5 flex flex-col items-center justify-center p-5 bg-gradient-to-b from-slate-50 to-slate-100 rounded-2xl border border-slate-200 text-center">
+                    <div className="bg-white p-3.5 rounded-2xl shadow-md border border-slate-200/80 mb-3 relative group">
+                      {qrMap[selectedModes[0]] ? (
+                        <img
+                          src={qrMap[selectedModes[0]]}
+                          alt="Quick Access QR Code"
+                          className="w-48 h-48 sm:w-56 sm:h-56 object-contain rounded-lg"
+                        />
+                      ) : (
+                        <div className="w-48 h-48 sm:w-56 sm:h-56 flex items-center justify-center text-xs text-slate-400">
+                          กำลังสร้าง QR Code...
+                        </div>
+                      )}
+                      <div className="mt-2 text-[10px] font-bold text-slate-400 flex items-center justify-center gap-1">
+                        <Smartphone className="w-3 h-3 text-teal-600" />
+                        <span>ใช้กล้องมือถือสแกนเข้าใช้งาน</span>
+                      </div>
                     </div>
-                  )}
-                  <div className="mt-2 text-[10px] font-bold text-slate-400 flex items-center justify-center gap-1">
-                    <Smartphone className="w-3 h-3 text-teal-600" />
-                    <span>ใช้กล้องมือถือสแกนเข้าใช้งาน</span>
+
+                    <span className="px-3 py-1 rounded-full text-xs font-bold bg-teal-100 text-teal-800 border border-teal-200">
+                      {currentAcademic?.label}
+                    </span>
+
+                    <h4 className="text-xs font-bold text-slate-800 mt-2 line-clamp-1">
+                      {selectedCourseItem
+                        ? `${selectedCourseItem.courseCode} ${selectedCourseItem.courseName}`
+                        : 'หน้าหลักระบบอาจารย์ (Portal)'}
+                    </h4>
+                    {selectedCourseItem && (
+                      <p className="text-[11px] text-slate-500 mt-0.5">
+                        ผู้สอน: {selectedCourseItem.instructor || 'อาจารย์ประจำวิชา'}
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Right Column: Sharing & Actions */}
+                  <div className="md:col-span-7 space-y-4">
+                    {/* URL Display Box */}
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                        <span>ลิงก์ด่วนโดยตรง (Direct Mobile URL):</span>
+                      </label>
+                      <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono text-slate-700 break-all select-all flex items-center justify-between gap-2">
+                        <span className="line-clamp-2">{getUrlForMode(selectedModes[0])}</span>
+                        <button
+                          type="button"
+                          onClick={() => handleCopyLink(getUrlForMode(selectedModes[0]))}
+                          className="shrink-0 p-2 bg-white hover:bg-teal-50 text-teal-700 border border-slate-200 rounded-lg font-bold text-xs transition cursor-pointer flex items-center gap-1 shadow-2xs"
+                          title="คัดลอกลิงก์"
+                        >
+                          <Copy className="w-3.5 h-3.5" />
+                          <span>คัดลอก</span>
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Primary Action Buttons */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <button
+                        type="button"
+                        onClick={handleCopyLineMessage}
+                        className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md shadow-emerald-600/25 transition cursor-pointer"
+                      >
+                        <Share2 className="w-4 h-4 shrink-0" />
+                        <span>คัดลอกส่งเข้า LINE</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={handleOpenLineShare}
+                        className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#06C755] hover:bg-[#05b04c] text-white font-bold text-xs shadow-md shadow-[#06C755]/25 transition cursor-pointer"
+                      >
+                        <Share2 className="w-4 h-4 shrink-0" />
+                        <span>เปิดแชร์ LINE ทันที</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleDownloadQr(selectedModes[0])}
+                        className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs transition cursor-pointer shadow-xs"
+                      >
+                        <Download className="w-4 h-4 shrink-0" />
+                        <span>บันทึกภาพ QR (.png)</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={handlePrint}
+                        className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md shadow-indigo-600/25 transition cursor-pointer"
+                        title="พิมพ์ออกกระดาษ A4 หรือบันทึกเป็น PDF"
+                      >
+                        <Printer className="w-4 h-4 shrink-0" />
+                        <span>พิมพ์ออก A4 / บันทึก PDF</span>
+                      </button>
+                    </div>
+
+                    {/* Direct Open Button */}
+                    <div className="pt-1">
+                      <a
+                        href={getUrlForMode(selectedModes[0])}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center justify-center gap-2 w-full px-4 py-2 bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 rounded-xl font-bold text-xs transition"
+                      >
+                        <span>ทดลองเปิดหน้านี้ในแท็บใหม่</span>
+                        <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                      </a>
+                    </div>
                   </div>
                 </div>
+              )}
 
-                <span className="px-3 py-1 rounded-full text-xs font-bold bg-teal-100 text-teal-800 border border-teal-200">
-                  {currentAcademic?.label}
-                </span>
+              {/* If Multiple Modes Selected (> 1): Multi-QR Cards Grid & Combined Actions */}
+              {selectedModes.length > 1 && (
+                <div className="space-y-4">
+                  {/* Action Banner for Multi-Selection */}
+                  <div className="p-3.5 bg-gradient-to-r from-indigo-50 via-teal-50 to-purple-50 border border-indigo-200 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
+                    <div>
+                      <div className="font-extrabold text-xs text-indigo-950 flex items-center gap-1.5">
+                        <Sparkles className="w-4 h-4 text-indigo-600" />
+                        <span>รวม QR Code & ลิงก์ด่วนทั้ง {selectedModes.length} ระบบในแผ่นเดียว</span>
+                      </div>
+                      <p className="text-[11px] text-slate-600 mt-0.5">
+                        ท่านสามารถพิมพ์ออกกระดาษ A4 จัดกึ่งกลางพอดีแผ่น หรือกดคัดลอกส่งเข้า LINE ให้อาจารย์ได้ในครั้งเดียว
+                      </p>
+                    </div>
 
-                <h4 className="text-xs font-bold text-slate-800 mt-2 line-clamp-1">
-                  {selectedCourseItem
-                    ? `${selectedCourseItem.courseCode} ${selectedCourseItem.courseName}`
-                    : 'หน้าหลักระบบอาจารย์ (Portal)'}
-                </h4>
-                {selectedCourseItem && (
-                  <p className="text-[11px] text-slate-500 mt-0.5">
-                    ผู้สอน: {selectedCourseItem.instructor || 'อาจารย์ประจำวิชา'}
-                  </p>
-                )}
-              </div>
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={handlePrint}
+                        className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md shadow-indigo-600/25 transition cursor-pointer"
+                        title="พิมพ์เอกสาร A4 รวมทุกระบบที่เลือก หรือบันทึก PDF"
+                      >
+                        <Printer className="w-4 h-4" />
+                        <span>พิมพ์ออก A4 / บันทึก PDF</span>
+                      </button>
 
-              {/* Right Column: Sharing & Actions */}
-              <div className="md:col-span-7 space-y-4">
-                {/* URL Display Box */}
-                <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                    <span>ลิงก์ด่วนโดยตรง (Direct Mobile URL):</span>
-                  </label>
-                  <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono text-slate-700 break-all select-all flex items-center justify-between gap-2">
-                    <span className="line-clamp-2">{generatedUrl}</span>
-                    <button
-                      type="button"
-                      onClick={handleCopyLink}
-                      className="shrink-0 p-2 bg-white hover:bg-teal-50 text-teal-700 border border-slate-200 rounded-lg font-bold text-xs transition cursor-pointer flex items-center gap-1 shadow-2xs"
-                      title="คัดลอกลิงก์"
-                    >
-                      <Copy className="w-3.5 h-3.5" />
-                      <span>คัดลอก</span>
-                    </button>
+                      <button
+                        type="button"
+                        onClick={handleCopyLineMessage}
+                        className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md shadow-emerald-600/25 transition cursor-pointer"
+                        title="คัดลอกข้อความรวมทุกลิงก์ส่งเข้า LINE"
+                      >
+                        <Share2 className="w-4 h-4" />
+                        <span>คัดลอกส่ง LINE รวม</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={handleOpenLineShare}
+                        className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#06C755] hover:bg-[#05b04c] text-white font-bold text-xs shadow-md shadow-[#06C755]/25 transition cursor-pointer"
+                        title="แชร์เข้า LINE ทันที"
+                      >
+                        <span>แชร์ LINE</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Multi-QR Responsive Grid */}
+                  <div
+                    className={`grid gap-3.5 ${
+                      selectedModes.length === 2
+                        ? 'grid-cols-1 sm:grid-cols-2'
+                        : selectedModes.length === 3
+                        ? 'grid-cols-1 sm:grid-cols-3'
+                        : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4'
+                    }`}
+                  >
+                    {selectedModes.map((mId) => {
+                      const cfg = ACCESS_MODES.find((m) => m.id === mId);
+                      if (!cfg) return null;
+                      const qr = qrMap[mId];
+                      const url = getUrlForMode(mId);
+
+                      return (
+                        <div
+                          key={mId}
+                          className={`p-3.5 bg-white rounded-2xl border-2 ${cfg.borderColor} shadow-xs flex flex-col justify-between text-center relative group hover:shadow-md transition`}
+                        >
+                          <div>
+                            <div className="flex items-center justify-center gap-1.5 font-bold text-xs text-slate-900 pb-2 border-b border-slate-100">
+                              <cfg.icon className="w-4 h-4 text-slate-800 shrink-0" />
+                              <span>{cfg.label}</span>
+                            </div>
+
+                            <div className="p-2 bg-slate-50 rounded-xl border border-slate-200/80 my-2.5 flex items-center justify-center">
+                              {qr ? (
+                                <img
+                                  src={qr}
+                                  alt={cfg.label}
+                                  className="w-32 h-32 sm:w-36 sm:h-36 object-contain rounded-lg"
+                                />
+                              ) : (
+                                <div className="w-32 h-32 flex items-center justify-center text-[10px] text-slate-400">
+                                  กำลังสร้าง QR...
+                                </div>
+                              )}
+                            </div>
+
+                            <p className="text-[10.5px] text-slate-500 line-clamp-2 px-1">
+                              {cfg.description}
+                            </p>
+                          </div>
+
+                          <div className="pt-2.5 mt-2 border-t border-slate-100 space-y-1.5">
+                            <button
+                              type="button"
+                              onClick={() => handleCopyLink(url)}
+                              className="w-full py-1.5 px-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[11px] rounded-lg transition flex items-center justify-center gap-1 cursor-pointer"
+                              title="คัดลอกลิงก์เฉพาะระบบนี้"
+                            >
+                              <Copy className="w-3 h-3" />
+                              <span>คัดลอกลิงก์</span>
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => handleDownloadQr(mId)}
+                              className="w-full py-1.5 px-2 bg-white hover:bg-slate-50 text-slate-600 border border-slate-200 font-medium text-[10.5px] rounded-lg transition flex items-center justify-center gap-1 cursor-pointer"
+                              title="บันทึกภาพ QR นี้เป็นไฟล์ .png"
+                            >
+                              <Download className="w-3 h-3" />
+                              <span>บันทึกภาพ QR</span>
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
+              )}
 
-                {/* Primary Action Buttons */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  <button
-                    type="button"
-                    onClick={handleCopyLineMessage}
-                    className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md shadow-emerald-600/25 transition cursor-pointer"
-                  >
-                    <Share2 className="w-4 h-4 shrink-0" />
-                    <span>คัดลอกส่งเข้า LINE</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={handleOpenLineShare}
-                    className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#06C755] hover:bg-[#05b04c] text-white font-bold text-xs shadow-md shadow-[#06C755]/25 transition cursor-pointer"
-                  >
-                    <Share2 className="w-4 h-4 shrink-0" />
-                    <span>เปิดแชร์ LINE ทันที</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={handleDownloadQr}
-                    className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs transition cursor-pointer shadow-xs"
-                  >
-                    <Download className="w-4 h-4 shrink-0" />
-                    <span>บันทึกภาพ QR (.png)</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={handlePrint}
-                    className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs border border-slate-200 transition cursor-pointer"
-                  >
-                    <Printer className="w-4 h-4 shrink-0 text-slate-600" />
-                    <span>พิมพ์การ์ดสแกน</span>
-                  </button>
-                </div>
-
-                {/* Direct Open Button */}
-                <div className="pt-1">
-                  <a
-                    href={generatedUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center justify-center gap-2 w-full px-4 py-2 bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 rounded-xl font-bold text-xs transition"
-                  >
-                    <span>ทดลองเปิดหน้านี้ในแท็บใหม่</span>
-                    <ExternalLink className="w-3.5 h-3.5 shrink-0" />
-                  </a>
-                </div>
-
-                {/* Helpful Instruction Tip for Mobile Users */}
-                <div className="p-3 bg-amber-50/80 border border-amber-200/80 rounded-xl text-xs text-amber-900 flex items-start gap-2.5">
-                  <Sparkles className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-                  <div className="text-[11px] leading-relaxed">
-                    <span className="font-bold">คำแนะนำสำหรับอาจารย์:</span> เมื่อเปิดลิงก์บน Safari (iPhone) ให้กดปุ่ม <strong>แชร์ ➔ &quot;เพิ่มไปยังหน้าจอโฮม&quot; (Add to Home Screen)</strong> หรือใน Chrome (Android) ให้กด <strong>จุดสามจุด ➔ &quot;เพิ่มลงในหน้าจอหลัก&quot;</strong> จะสามารถแตะเปิดใช้งานได้เหมือนแอปโดยไม่ต้องค้นหาลิงก์ใหม่อีกเลย
-                  </div>
+              {/* Helpful Instruction Tip for Mobile Users */}
+              <div className="p-3 bg-amber-50/80 border border-amber-200/80 rounded-xl text-xs text-amber-900 flex items-start gap-2.5">
+                <Sparkles className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                <div className="text-[11px] leading-relaxed">
+                  <span className="font-bold">คำแนะนำสำหรับอาจารย์:</span> เมื่อเปิดลิงก์บน Safari (iPhone) ให้กดปุ่ม <strong>แชร์ ➔ &quot;เพิ่มไปยังหน้าจอโฮม&quot; (Add to Home Screen)</strong> หรือใน Chrome (Android) ให้กด <strong>จุดสามจุด ➔ &quot;เพิ่มลงในหน้าจอหลัก&quot;</strong> จะสามารถแตะเปิดใช้งานได้เหมือนแอปโดยไม่ต้องค้นหาลิงก์ใหม่อีกเลย
                 </div>
               </div>
             </div>
@@ -641,7 +1031,8 @@ export const AcademicYearQuickAccessModal: React.FC<AcademicYearQuickAccessModal
                       </tr>
                     ) : (
                       filteredCoursesInSemester.map((c, idx) => {
-                        const courseUrl = `${origin}/attendance?course=${encodeURIComponent(c.courseCode)}&mode=${targetMode}&semester=${currentAcademic?.semester}&year=${currentAcademic?.academicYear}`;
+                        const targetM = selectedModes[0] || 'ROLL_CALL';
+                        const courseUrl = `${origin}/attendance?course=${encodeURIComponent(c.courseCode)}&mode=${targetM}&semester=${currentAcademic?.semester}&year=${currentAcademic?.academicYear}`;
                         return (
                           <tr key={`${c.courseCode}_${idx}`} className="hover:bg-slate-50 transition">
                             <td className="py-2.5 px-3">
