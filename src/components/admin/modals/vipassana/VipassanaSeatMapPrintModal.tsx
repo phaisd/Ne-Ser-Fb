@@ -1375,19 +1375,31 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
                       >
                         {/* Header */}
                         <div>
-                          <div className="border-b-2 border-slate-800 pb-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
-                            <div>
-                              <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+                          <div className="border-b-2 border-slate-800 pb-2.5 flex flex-col gap-2">
+                            {/* Centered Document Title Block (กึ่งกลางหน้า และขนาดตัวอักษรขยายตามต้องการ) */}
+                            <div className="text-center space-y-0.5">
+                              {/* แถวที่ 1: คณะพุทธศาสตร์ มหาวิทยาลัยมหาจุฬาลงกรณราชวิทยาลัย */}
+                              <div className="text-sm sm:text-base font-bold text-slate-800 tracking-wide">
                                 คณะพุทธศาสตร์ มหาวิทยาลัยมหาจุฬาลงกรณราชวิทยาลัย
                               </div>
-                              <h2 className="text-base sm:text-lg font-black text-slate-900 tracking-tight flex items-center gap-2">
+
+                              {/* แถวที่ 2: บัญชีรายชื่อนิสิตเรียงตามรหัสกลุ่ม - {groupDisplayName} */}
+                              <h2 className="text-base sm:text-lg font-black text-slate-900 tracking-tight flex items-center justify-center gap-2">
                                 <span>บัญชีรายชื่อนิสิตเรียงตามรหัสกลุ่ม</span>
-                                <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-900 border border-blue-300 print:border-slate-400 print:bg-slate-100">
+                                <span className="text-xs sm:text-sm font-bold px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-900 border border-blue-300 print:border-slate-400 print:bg-slate-100">
                                   {groupDisplayName}
                                 </span>
                               </h2>
-                              <div className="text-xs text-slate-600 flex flex-wrap items-center gap-x-4 gap-y-1 mt-0.5">
-                                <span className="font-bold text-slate-800">{event.title}</span>
+
+                              {/* แถวที่ 3: โครงการปฏิบัติวิปัสสนากัมมัฏฐาน นิสิตคณะพุทธศาสตร์ */}
+                              <div className="text-sm sm:text-base font-bold text-slate-900">
+                                {event.title}
+                              </div>
+                            </div>
+
+                            {/* แถวข้อมูลสถานที่ + ช่วงเวลา (ย้ายช่วงเวลามาต่อจากท้ายแถวสถานที่) และจำนวน/วันที่ */}
+                            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 pt-1 text-xs text-slate-700">
+                              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                                 <span>
                                   • สถานที่: {event.location || config.venueName || 'อาคารโพธิญาณมหาวิชชาลัย'}
                                 </span>
@@ -1399,22 +1411,22 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
                                   </span>
                                 )}
                               </div>
-                            </div>
 
-                            {/* Top Right: Total in Group & Editable Date Text (No "พิมพ์เมื่อ:") */}
-                            <div className="text-right text-xs shrink-0 flex flex-col items-end">
-                              <div className="font-bold text-slate-800">
-                                จำนวนในกลุ่ม: {group.registrations.length} คน
-                              </div>
-                              <div className="text-xs text-slate-700 mt-1 flex items-center justify-end font-medium">
-                                <input
-                                  type="text"
-                                  value={customRosterDate}
-                                  onChange={(e) => setCustomRosterDate(e.target.value)}
-                                  className="text-right bg-transparent border-b border-dashed border-slate-300 hover:border-blue-400 focus:border-blue-500 focus:outline-hidden print:border-none print:p-0 text-xs text-slate-800 font-medium cursor-text"
-                                  style={{ width: `${Math.max(customRosterDate.length + 2, 32)}ch` }}
-                                  title="คลิกเพื่อแก้ไขวันที่ เดือน ปี ได้โดยตรง"
-                                />
+                              {/* ฝั่งขวา: จำนวนในกลุ่ม และ วันที่แก้ไขได้ (ไม่แสดงคำว่า "พิมพ์เมื่อ:") */}
+                              <div className="flex items-center gap-3 self-end sm:self-auto shrink-0 font-medium">
+                                <div className="font-bold text-slate-800">
+                                  จำนวนในกลุ่ม: {group.registrations.length} คน
+                                </div>
+                                <div className="text-xs text-slate-800">
+                                  <input
+                                    type="text"
+                                    value={customRosterDate}
+                                    onChange={(e) => setCustomRosterDate(e.target.value)}
+                                    className="text-right bg-transparent border-b border-dashed border-slate-300 hover:border-blue-400 focus:border-blue-500 focus:outline-hidden print:border-none print:p-0 text-xs text-slate-800 font-medium cursor-text"
+                                    style={{ width: `${Math.max(customRosterDate.length + 2, 32)}ch` }}
+                                    title="คลิกเพื่อแก้ไขวันที่ เดือน ปี ได้โดยตรง"
+                                  />
+                                </div>
                               </div>
                             </div>
                           </div>
