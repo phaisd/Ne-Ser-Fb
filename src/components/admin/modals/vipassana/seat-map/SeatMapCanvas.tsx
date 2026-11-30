@@ -1,5 +1,5 @@
 import React from 'react';
-import { CheckSquare } from 'lucide-react';
+import { CheckSquare, ChevronDown, ChevronUp } from 'lucide-react';
 import type { EventRegistration, EventSeatingConfig, SeatZone } from '@/types/event';
 import {
   STATUS_THEMES,
@@ -132,6 +132,7 @@ export const SeatMapCanvas: React.FC<SeatMapCanvasProps> = ({
     }
     return 'SPLIT';
   });
+  const [isStageBannerCollapsed, setIsStageBannerCollapsed] = React.useState<boolean>(false);
 
   const handleRowHeaderClick = (zone: SeatZone, rIdx: number, cols: number[]) => {
     if (isBatchMode) {
@@ -489,13 +490,39 @@ export const SeatMapCanvas: React.FC<SeatMapCanvasProps> = ({
   };
 
   return (
-    <div className="flex-1 flex flex-col overflow-auto p-2 sm:p-6 items-center">
+    <div className="flex-1 flex flex-col overflow-auto p-2 sm:p-6 items-start sm:items-center">
       {/* Front Stage Graphic */}
       <div className="w-full max-w-3xl mb-2 sm:mb-4 flex flex-col items-center shrink-0">
-        <div className="w-full py-1.5 sm:py-2 bg-gradient-to-r from-amber-600 via-yellow-500 to-amber-600 text-slate-900 rounded-lg sm:rounded-xl shadow-md text-center font-black tracking-wider text-[11px] sm:text-sm border border-amber-400 flex items-center justify-center gap-1.5 sm:gap-2">
-          <span>🏛️ ด้านหน้าหอประชุม / แท่นบรรยาย / พระวิปัสสนาจารย์ (STAGE FRONT)</span>
+        <div className="w-full flex items-center justify-between gap-2">
+          <div
+            className={`flex-1 bg-gradient-to-r from-amber-600 via-yellow-500 to-amber-600 text-slate-900 rounded-lg sm:rounded-xl shadow-md text-center font-black tracking-wider transition-all border border-amber-400 flex items-center justify-center gap-1.5 sm:gap-2 ${
+              isStageBannerCollapsed ? 'py-1 text-[10px]' : 'py-1.5 sm:py-2 text-[11px] sm:text-sm'
+            }`}
+          >
+            <span>🏛️ ด้านหน้าหอประชุม / แท่นบรรยาย / พระวิปัสสนาจารย์ (STAGE FRONT)</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setIsStageBannerCollapsed((prev) => !prev)}
+            className="px-2 py-1 text-[11px] font-bold rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition shrink-0 cursor-pointer flex items-center gap-1"
+            title={isStageBannerCollapsed ? 'คลี่แถบเวทีออก' : 'ยุบแถบเวทีเพื่อประหยัดพื้นที่แสดงที่นั่ง'}
+          >
+            {isStageBannerCollapsed ? (
+              <>
+                <ChevronDown className="w-3.5 h-3.5 text-slate-600" />
+                <span className="hidden sm:inline">คลี่แถบเวที</span>
+              </>
+            ) : (
+              <>
+                <ChevronUp className="w-3.5 h-3.5 text-slate-600" />
+                <span className="hidden sm:inline">ยุบแถบเวที</span>
+              </>
+            )}
+          </button>
         </div>
-        <div className="w-20 sm:w-32 h-1 bg-amber-400/50 rounded-full mt-1" />
+        {!isStageBannerCollapsed && (
+          <div className="w-20 sm:w-32 h-1 bg-amber-400/50 rounded-full mt-1" />
+        )}
       </div>
 
       {/* Batch Mode Notice Banner */}
@@ -661,7 +688,7 @@ export const SeatMapCanvas: React.FC<SeatMapCanvasProps> = ({
                 </div>
               ) : (
                 /* Full Unified Grid with Roman numeral I, Aisle, II Banners directly above columns */
-                <div className="w-full overflow-x-auto flex flex-col items-center pb-2">
+                <div className="w-full overflow-x-auto flex flex-col items-start sm:items-center pb-2">
                   {canSplit && (
                     <div className="flex items-center gap-1.5 mb-1.5">
                       <div className="w-7 shrink-0" />

@@ -18,6 +18,7 @@ import {
   Image as ImageIcon,
   Loader2,
   Download,
+  RotateCcw,
 } from 'lucide-react';
 import type { StudentEvent, EventRegistration, EventSeatingConfig, SeatZone } from '@/types/event';
 import {
@@ -27,6 +28,7 @@ import {
   type ParticipantStatusCategory,
 } from '@/services/events/seatingUtils';
 import { formatSeatCode } from './seat-map';
+import { formatGroupDisplay } from '@/lib/events/groupImport';
 
 interface VipassanaSeatMapPrintModalProps {
   isOpen: boolean;
@@ -36,7 +38,7 @@ interface VipassanaSeatMapPrintModalProps {
   registrations: EventRegistration[];
 }
 
-type PrintMode = 'ALL_ZONES_OVERVIEW' | 'BY_ZONE' | 'ROSTER_TABLE';
+type PrintMode = 'ALL_ZONES_OVERVIEW' | 'BY_ZONE' | 'ROSTER_TABLE' | 'ROSTER_BY_GROUP';
 
 export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProps> = ({
   isOpen,
@@ -48,6 +50,10 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
   // Print Mode State
   const [printMode, setPrintMode] = useState<PrintMode>('ALL_ZONES_OVERVIEW');
   const [selectedZoneId, setSelectedZoneId] = useState<string>('ALL');
+  const [selectedGroupId, setSelectedGroupId] = useState<string>('ALL');
+  const [customRosterDate, setCustomRosterDate] = useState<string>('วันที่.......เดือน .................... พ.ศ. ........');
+  const [groupAdvisorOverrides, setGroupAdvisorOverrides] = useState<Record<string, string>>({});
+  const [rosterGroupFilterSeated, setRosterGroupFilterSeated] = useState<boolean>(false);
   const [orientation, setOrientation] = useState<'LANDSCAPE' | 'PORTRAIT'>('LANDSCAPE');
   const [showNames, setShowNames] = useState<boolean>(true);
   const [showGroupCode, setShowGroupCode] = useState<boolean>(true);
@@ -64,7 +70,7 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
   // Automatically adjust orientation when print mode changes
   const handleSelectMode = (mode: PrintMode) => {
     setPrintMode(mode);
-    if (mode === 'ROSTER_TABLE') {
+    if (mode === 'ROSTER_TABLE' || mode === 'ROSTER_BY_GROUP') {
       setOrientation('PORTRAIT');
     } else {
       setOrientation('LANDSCAPE');
@@ -151,6 +157,110 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
       });
   }, [registrations]);
 
+  // Grouped registrations for ROSTER_BY_GROUP mode
+  const groupDataList = useMemo(() => {
+    const groupMap = new Map<
+      string,
+      {
+        groupId: string;
+        groupNumber?: number;
+        groupName: string;
+        registrations: EventRegistration[];
+      }
+    >();
+
+    const getGroupInfo = (r: EventRegistration) => {
+      let gNum = r.groupNumber;
+      if (!gNum && r.groupSpecificCode) {
+        const match = r.groupSpecificCode.match(/^[A-Za-z]+0*(\d+)/);
+        if (match) gNum = parseInt(match[1], 10);
+      }
+      const groupId = gNum !== undefined ? String(gNum) : (r.groupName || 'OTHER');
+
+      const configAssignment = event.meditationConfig?.groupAssignments?.[groupId];
+      const groupName =
+        configAssignment?.groupName || (gNum ? `กลุ่มที่ ${gNum}` : r.groupName || 'ไม่ระบุกลุ่ม');
+
+      return { groupId, gNum, groupName };
+    };
+
+    registrations.forEach((r) => {
+      if (rosterGroupFilterSeated && !r.seatNumber) return;
+
+      const { groupId, gNum, groupName } = getGroupInfo(r);
+      if (!groupMap.has(groupId)) {
+        groupMap.set(groupId, {
+          groupId,
+          groupNumber: gNum,
+          groupName,
+          registrations: [],
+        });
+      }
+      groupMap.get(groupId)!.registrations.push(r);
+    });
+
+    // Sort groups in ascending order (1, 2, 3...)
+    const groups = Array.from(groupMap.values()).sort((a, b) => {
+      if (a.groupNumber !== undefined && b.groupNumber !== undefined) {
+        return a.groupNumber - b.groupNumber;
+      }
+      if (a.groupNumber !== undefined) return -1;
+      if (b.groupNumber !== undefined) return 1;
+      return a.groupName.localeCompare(b.groupName, 'th', { numeric: true });
+    });
+
+    // Within each group, sort by groupSpecificCode (e.g. B01T01, B01T02...)
+    groups.forEach((g) => {
+      g.registrations.sort((a, b) => {
+        const codeA = a.groupSpecificCode || '';
+        const codeB = b.groupSpecificCode || '';
+        if (codeA && codeB) {
+          return codeA.localeCompare(codeB, undefined, { numeric: true, sensitivity: 'base' });
+        }
+        if (codeA) return -1;
+        if (codeB) return 1;
+        const seatA = a.seatNumber || '';
+        const seatB = b.seatNumber || '';
+        if (seatA && seatB) {
+          return seatA.localeCompare(seatB, undefined, { numeric: true, sensitivity: 'base' });
+        }
+        if (seatA) return -1;
+        if (seatB) return 1;
+        return (a.studentName || '').localeCompare(b.studentName || '', 'th');
+      });
+    });
+
+    return groups;
+  }, [registrations, rosterGroupFilterSeated, event.meditationConfig?.groupAssignments]);
+
+  // Displayed groups for ROSTER_BY_GROUP mode
+  const displayedGroupRosters = useMemo(() => {
+    if (printMode === 'ROSTER_BY_GROUP' && selectedGroupId !== 'ALL') {
+      return groupDataList.filter((g) => g.groupId === selectedGroupId);
+    }
+    return groupDataList;
+  }, [groupDataList, printMode, selectedGroupId]);
+
+  // Helper to get effective advisor name for a group
+  const getEffectiveAdvisor = (groupId: string, groupNumber?: number) => {
+    const assignment = event.meditationConfig?.groupAssignments?.[groupId];
+    let defaultAdvisor = '';
+    if (assignment?.advisors && assignment.advisors.length > 0) {
+      defaultAdvisor = assignment.advisors.join(' / ');
+    } else {
+      const legacyGroups = (event.meditationConfig as any)?.groups;
+      if (Array.isArray(legacyGroups)) {
+        const lg = legacyGroups.find((g: any) => g.groupNumber === groupNumber || String(g.id) === groupId);
+        if (lg?.advisors && lg.advisors.length > 0) defaultAdvisor = lg.advisors.join(' / ');
+        else if (lg?.advisorName) defaultAdvisor = lg.advisorName;
+        else if (lg?.advisor) defaultAdvisor = lg.advisor;
+      }
+    }
+    const override = groupAdvisorOverrides[groupId];
+    const effectiveAdvisor = override !== undefined ? override : defaultAdvisor;
+    return { defaultAdvisor, effectiveAdvisor };
+  };
+
   const handleTriggerPrint = () => {
     setIsPrinting(true);
     setTimeout(() => {
@@ -220,6 +330,22 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
         if (!el) throw new Error('ไม่พบองค์ประกอบตารางรายชื่อ');
         setPngProgress('กำลังบันทึกภาพบัญชีรายชื่อ...');
         await captureAndDownload(el, `บัญชีรายชื่อเรียงตามที่นั่ง_${cleanEventTitle}_${today}.png`);
+      } else if (printMode === 'ROSTER_BY_GROUP') {
+        const groupsToExport = displayedGroupRosters;
+        for (let i = 0; i < groupsToExport.length; i++) {
+          const g = groupsToExport[i];
+          setPngProgress(`กำลังบันทึกภาพ ${g.groupName} (${i + 1}/${groupsToExport.length})...`);
+          const el = document.getElementById(`seatmap-group-page-${g.groupId}`);
+          if (el) {
+            await captureAndDownload(
+              el,
+              `บัญชีรายชื่อ_${g.groupName.replace(/[\/\\:*?"<>|\s]/g, '_')}_${cleanEventTitle}_${today}.png`
+            );
+            if (groupsToExport.length > 1) {
+              await new Promise((r) => setTimeout(r, 400));
+            }
+          }
+        }
       }
     } catch (err: any) {
       console.error('Save to PNG failed:', err);
@@ -316,6 +442,19 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
           }
           .zone-page-break:last-of-type,
           .zone-page-break:last-child {
+            page-break-after: auto !important;
+            break-after: auto !important;
+          }
+          .group-roster-page {
+            page-break-after: always !important;
+            break-after: page !important;
+            page-break-inside: auto !important;
+            break-inside: auto !important;
+            height: auto !important;
+            min-height: 0 !important;
+          }
+          .group-roster-page:last-of-type,
+          .group-roster-page:last-child {
             page-break-after: auto !important;
             break-after: auto !important;
           }
@@ -440,6 +579,19 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
               <FileText className="w-3.5 h-3.5" />
               <span>3. บัญชีรายชื่อเรียงตามที่นั่ง</span>
             </button>
+
+            <button
+              type="button"
+              onClick={() => handleSelectMode('ROSTER_BY_GROUP')}
+              className={`px-3 py-1.5 rounded-lg font-bold transition flex items-center gap-1.5 cursor-pointer ${
+                printMode === 'ROSTER_BY_GROUP'
+                  ? 'bg-blue-600 text-white shadow-2xs'
+                  : 'text-slate-600 hover:bg-slate-100'
+              }`}
+            >
+              <Users className="w-3.5 h-3.5" />
+              <span>4. บัญชีรายชื่อเรียงตามรหัสกลุ่ม</span>
+            </button>
           </div>
 
           {/* Sub-options for By-Zone mode */}
@@ -461,10 +613,82 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
             </div>
           )}
 
+          {/* Sub-options for ROSTER_BY_GROUP mode */}
+          {printMode === 'ROSTER_BY_GROUP' && (
+            <div className="flex flex-wrap items-center gap-2">
+              {/* Group selector */}
+              <div className="flex items-center gap-1.5 bg-white px-2.5 py-1 rounded-xl border border-slate-200 shadow-2xs">
+                <span className="font-bold text-slate-600">กลุ่มที่พิมพ์:</span>
+                <select
+                  value={selectedGroupId}
+                  onChange={(e) => setSelectedGroupId(e.target.value)}
+                  className="bg-transparent font-medium text-slate-800 focus:outline-hidden cursor-pointer"
+                >
+                  <option value="ALL">พิมพ์ทุกกลุ่ม (แยกหน้าละกลุ่มอัตโนมัติ)</option>
+                  {groupDataList.map((g) => (
+                    <option key={g.groupId} value={g.groupId}>
+                      เฉพาะ {g.groupName} ({g.registrations.length} คน)
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Custom date input with quick actions */}
+              <div className="flex items-center gap-1.5 bg-white px-2.5 py-1 rounded-xl border border-slate-200 shadow-2xs">
+                <Calendar className="w-3.5 h-3.5 text-slate-500" />
+                <span className="font-bold text-slate-600">วันที่ในเอกสาร:</span>
+                <input
+                  type="text"
+                  value={customRosterDate}
+                  onChange={(e) => setCustomRosterDate(e.target.value)}
+                  placeholder="วันที่.......เดือน .................... พ.ศ. ........"
+                  className="bg-transparent text-xs text-slate-800 border-b border-slate-300 focus:border-blue-500 focus:outline-hidden px-1 py-0.5 w-56"
+                  title="ระบุวันที่ เดือน ปี ที่ต้องการพิมพ์ในเอกสาร"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    const today = new Date();
+                    const thDay = today.getDate();
+                    const thMonth = today.toLocaleDateString('th-TH', { month: 'long' });
+                    const thYear = today.toLocaleDateString('th-TH', { year: 'numeric' });
+                    setCustomRosterDate(`วันที่ ${thDay} เดือน ${thMonth} พ.ศ. ${thYear}`);
+                  }}
+                  className="text-[11px] text-blue-600 hover:text-blue-800 font-medium px-1 cursor-pointer"
+                  title="ใส่วันที่ปัจจุบัน"
+                >
+                  ใส่วันนี้
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCustomRosterDate('วันที่.......เดือน .................... พ.ศ. ........')}
+                  className="text-[11px] text-slate-400 hover:text-slate-600 font-medium px-1 cursor-pointer flex items-center gap-0.5"
+                  title="รีเซ็ตเป็นจุดไข่ปลา"
+                >
+                  <RotateCcw className="w-2.5 h-2.5" />
+                  <span>รีเซ็ต</span>
+                </button>
+              </div>
+
+              {/* Filter seated only vs all */}
+              <div className="flex items-center gap-1.5 bg-white px-2.5 py-1 rounded-xl border border-slate-200 shadow-2xs">
+                <span className="font-bold text-slate-600">แสดง:</span>
+                <select
+                  value={rosterGroupFilterSeated ? 'SEATED_ONLY' : 'ALL'}
+                  onChange={(e) => setRosterGroupFilterSeated(e.target.value === 'SEATED_ONLY')}
+                  className="bg-transparent font-medium text-slate-800 focus:outline-hidden cursor-pointer"
+                >
+                  <option value="ALL">ทุกคนในกลุ่ม</option>
+                  <option value="SEATED_ONLY">เฉพาะผู้มีที่นั่งแล้ว</option>
+                </select>
+              </div>
+            </div>
+          )}
+
           {/* Display & Styling Options */}
           <div className="flex items-center gap-3">
             {/* Show Names */}
-            {printMode !== 'ROSTER_TABLE' && (
+            {printMode !== 'ROSTER_TABLE' && printMode !== 'ROSTER_BY_GROUP' && (
               <label className="flex items-center gap-1.5 cursor-pointer select-none text-slate-700">
                 <input
                   type="checkbox"
@@ -477,7 +701,7 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
             )}
 
             {/* Show Group / Student Code */}
-            {printMode !== 'ROSTER_TABLE' && (
+            {printMode !== 'ROSTER_TABLE' && printMode !== 'ROSTER_BY_GROUP' && (
               <label className="flex items-center gap-1.5 cursor-pointer select-none text-slate-700">
                 <input
                   type="checkbox"
@@ -1119,6 +1343,217 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
                   <div>รวมผู้มีที่นั่งทั้งหมด {sortedRegistrations.length} รายการ</div>
                   <div>ระบบสารสนเทศวิปัสสนากัมมัฏฐาน คณะพุทธศาสตร์ มหาวิทยาลัยมหาจุฬาลงกรณราชวิทยาลัย</div>
                 </div>
+              </div>
+            )}
+
+            {/* ========================================================================= */}
+            {/* MODE 4: ROSTER BY GROUP (GROUP-SPECIFIC CODE, ADVISOR SIGN-OFF ROW)      */}
+            {/* ========================================================================= */}
+            {printMode === 'ROSTER_BY_GROUP' && (
+              <div className="flex flex-col gap-8 print:gap-0 w-full">
+                {displayedGroupRosters.length === 0 ? (
+                  <div className="bg-white border border-slate-300 p-8 rounded-xl shadow-md text-center text-slate-500">
+                    ไม่พบข้อมูลนิสิตในกลุ่มที่เลือก
+                  </div>
+                ) : (
+                  displayedGroupRosters.map((group, gIdx) => {
+                    const { defaultAdvisor, effectiveAdvisor } = getEffectiveAdvisor(
+                      group.groupId,
+                      group.groupNumber
+                    );
+                    const groupDisplayName = formatGroupDisplay(
+                      group.groupNumber || parseInt(group.groupId, 10) || 1,
+                      group.registrations,
+                      group.groupName
+                    );
+
+                    return (
+                      <div
+                        key={group.groupId}
+                        id={`seatmap-group-page-${group.groupId}`}
+                        className="group-roster-page bg-white border border-slate-300 p-6 sm:p-8 rounded-xl shadow-md text-slate-900 flex flex-col justify-between print:border-none print:shadow-none print:p-0 print:rounded-none"
+                      >
+                        {/* Header */}
+                        <div>
+                          <div className="border-b-2 border-slate-800 pb-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
+                            <div>
+                              <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+                                คณะพุทธศาสตร์ มหาวิทยาลัยมหาจุฬาลงกรณราชวิทยาลัย
+                              </div>
+                              <h2 className="text-base sm:text-lg font-black text-slate-900 tracking-tight flex items-center gap-2">
+                                <span>บัญชีรายชื่อนิสิตเรียงตามรหัสกลุ่ม</span>
+                                <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-900 border border-blue-300 print:border-slate-400 print:bg-slate-100">
+                                  {groupDisplayName}
+                                </span>
+                              </h2>
+                              <div className="text-xs text-slate-600 flex flex-wrap items-center gap-x-4 gap-y-1 mt-0.5">
+                                <span className="font-bold text-slate-800">{event.title}</span>
+                                <span>
+                                  • สถานที่: {event.location || config.venueName || 'อาคารโพธิญาณมหาวิชชาลัย'}
+                                </span>
+                                {event.startDate && (
+                                  <span>
+                                    • ช่วงเวลา: {new Date(event.startDate).toLocaleDateString('th-TH')}
+                                    {event.endDate &&
+                                      ` - ${new Date(event.endDate).toLocaleDateString('th-TH')}`}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+
+                            {/* Top Right: Total in Group & Editable Date Text (No "พิมพ์เมื่อ:") */}
+                            <div className="text-right text-xs shrink-0 flex flex-col items-end">
+                              <div className="font-bold text-slate-800">
+                                จำนวนในกลุ่ม: {group.registrations.length} คน
+                              </div>
+                              <div className="text-xs text-slate-700 mt-1 flex items-center justify-end font-medium">
+                                <input
+                                  type="text"
+                                  value={customRosterDate}
+                                  onChange={(e) => setCustomRosterDate(e.target.value)}
+                                  className="text-right bg-transparent border-b border-dashed border-slate-300 hover:border-blue-400 focus:border-blue-500 focus:outline-hidden print:border-none print:p-0 text-xs text-slate-800 font-medium cursor-text"
+                                  style={{ width: `${Math.max(customRosterDate.length + 2, 32)}ch` }}
+                                  title="คลิกเพื่อแก้ไขวันที่ เดือน ปี ได้โดยตรง"
+                                />
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Table */}
+                          <table className="w-full border-collapse border border-slate-300 text-left text-xs my-2.5">
+                            <thead>
+                              <tr className="bg-slate-100 border-b border-slate-300 font-bold text-slate-700">
+                                <th className="border-r border-slate-300 px-2 py-1.5 w-10 text-center">ที่</th>
+                                <th className="border-r border-slate-300 px-2 py-1.5 w-20 text-center">เลขที่นั่ง</th>
+                                <th className="border-r border-slate-300 px-2 py-1.5 w-20 text-center">รหัสกลุ่ม</th>
+                                <th className="border-r border-slate-300 px-2 py-1.5 w-24">รหัสนิสิต</th>
+                                <th className="border-r border-slate-300 px-2 py-1.5">ชื่อ - นามสกุล</th>
+                                <th className="border-r border-slate-300 px-2 py-1.5 w-32">สาขาวิชา / ชั้นปี</th>
+                                <th className="border-r border-slate-300 px-2 py-1.5 w-20 text-center">สถานะ</th>
+                                <th className="px-2 py-1.5 w-28 text-center">ลายมือชื่อ / เช็คอิน</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {group.registrations.map((reg, idx) => {
+                                const isChecked = Boolean(reg.seatCheckinAt);
+                                const cat = detectParticipantStatus(reg.studentName, reg.role).category;
+                                const theme = STATUS_THEMES[cat];
+
+                                return (
+                                  <tr
+                                    key={reg.id || idx}
+                                    className={`border-b border-slate-200 ${idx % 2 === 1 ? 'bg-slate-50/60' : 'bg-white'}`}
+                                  >
+                                    <td className="border-r border-slate-300 px-2 py-1 text-center font-medium text-slate-500">
+                                      {idx + 1}
+                                    </td>
+                                    <td className="border-r border-slate-300 px-2 py-1 text-center font-black text-slate-900">
+                                      {reg.seatNumber || '—'}
+                                    </td>
+                                    <td className="border-r border-slate-300 px-2 py-1 text-center font-bold text-slate-800">
+                                      {reg.groupSpecificCode ||
+                                        (reg.groupNumber ? `กลุ่ม ${reg.groupNumber}` : '—')}
+                                    </td>
+                                    <td className="border-r border-slate-300 px-2 py-1 font-mono text-slate-700">
+                                      {reg.studentCode || '—'}
+                                    </td>
+                                    <td className="border-r border-slate-300 px-2 py-1 font-bold text-slate-900">
+                                      {reg.studentName}
+                                    </td>
+                                    <td className="border-r border-slate-300 px-2 py-1 text-slate-600 text-[11px]">
+                                      {reg.major || reg.department || '—'}{' '}
+                                      {reg.yearLevel ? `ปี ${reg.yearLevel}` : ''}
+                                    </td>
+                                    <td className="border-r border-slate-300 px-2 py-1 text-center">
+                                      <span
+                                        className={`inline-block px-1.5 py-0.5 rounded-xs text-[9px] font-bold ${
+                                          colorMode === 'COLOR' && theme
+                                            ? theme.badgeClass
+                                            : 'bg-slate-200 text-slate-800'
+                                        }`}
+                                      >
+                                        {theme ? theme.shortLabel : 'ผู้เข้าร่วม'}
+                                      </span>
+                                    </td>
+                                    <td className="px-2 py-1 text-center text-xs">
+                                      {isChecked ? (
+                                        <span className="text-emerald-700 font-bold">✓ เช็คอินแล้ว</span>
+                                      ) : (
+                                        <span className="text-slate-300 font-mono">[ &nbsp; &nbsp; &nbsp; &nbsp; ]</span>
+                                      )}
+                                    </td>
+                                  </tr>
+                                );
+                              })}
+
+                              {/* แถวสุดท้าย: ชื่ออาจารย์ดูแลกลุ่ม และ ช่องสำหรับลงลายมือชื่อ */}
+                              <tr className="border-t-2 border-slate-700 bg-slate-50 font-medium print:bg-white break-inside-avoid">
+                                <td
+                                  colSpan={5}
+                                  className="border-r border-slate-300 px-3 py-2.5 text-left text-xs text-slate-800 align-middle"
+                                >
+                                  <div className="flex items-center gap-2">
+                                    <span className="font-bold text-slate-900 shrink-0">
+                                      อาจารย์ดูแลกลุ่ม:
+                                    </span>
+                                    <span className="print:hidden flex-1">
+                                      <input
+                                        type="text"
+                                        value={
+                                          groupAdvisorOverrides[group.groupId] !== undefined
+                                            ? groupAdvisorOverrides[group.groupId]
+                                            : defaultAdvisor
+                                        }
+                                        onChange={(e) =>
+                                          setGroupAdvisorOverrides((prev) => ({
+                                            ...prev,
+                                            [group.groupId]: e.target.value,
+                                          }))
+                                        }
+                                        placeholder="ระบุชื่ออาจารย์ดูแลกลุ่ม หรือเว้นว่างเป็นจุดไข่ปลา..."
+                                        className="bg-transparent border-b border-dashed border-slate-300 hover:border-blue-400 focus:border-blue-500 focus:outline-hidden text-xs font-semibold text-slate-900 w-full max-w-[280px]"
+                                        title="คลิกเพื่อระบุ/แก้ไขชื่ออาจารย์ดูแลกลุ่ม"
+                                      />
+                                    </span>
+                                    <span className="hidden print:inline font-semibold text-slate-900">
+                                      {effectiveAdvisor.trim()
+                                        ? effectiveAdvisor
+                                        : '....................................................................................'}
+                                    </span>
+                                  </div>
+                                </td>
+                                <td
+                                  colSpan={3}
+                                  className="px-3 py-2.5 text-center text-xs text-slate-800 align-middle"
+                                >
+                                  <div className="flex items-center justify-center gap-2">
+                                    <span className="font-bold text-slate-900 shrink-0">ลงลายมือชื่อ:</span>
+                                    <span className="inline-block border-b border-dotted border-slate-600 w-36 text-transparent select-none">
+                                      ...................................
+                                    </span>
+                                  </div>
+                                </td>
+                              </tr>
+                            </tbody>
+                          </table>
+                        </div>
+
+                        {/* Footer */}
+                        <div className="border-t border-slate-300 pt-2.5 mt-2 flex items-center justify-between text-[11px] text-slate-500">
+                          <div>
+                            รวมนิสิตในกลุ่ม {group.registrations.length} รายการ • {groupDisplayName}
+                            {displayedGroupRosters.length > 1 && (
+                              <span className="ml-2 font-mono text-[10px]">
+                                (กลุ่มที่ {gIdx + 1}/{displayedGroupRosters.length})
+                              </span>
+                            )}
+                          </div>
+                          <div>ระบบสารสนเทศวิปัสสนากัมมัฏฐาน คณะพุทธศาสตร์ มหาวิทยาลัยมหาจุฬาลงกรณราชวิทยาลัย</div>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
               </div>
             )}
           </div>
