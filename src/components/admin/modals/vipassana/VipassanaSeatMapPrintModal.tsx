@@ -13,12 +13,14 @@ import {
   CheckCircle2,
   Users,
   Eye,
+  EyeOff,
   SlidersHorizontal,
   ChevronDown,
   Image as ImageIcon,
   Loader2,
   Download,
   RotateCcw,
+  Columns3,
 } from 'lucide-react';
 import type { StudentEvent, EventRegistration, EventSeatingConfig, SeatZone } from '@/types/event';
 import {
@@ -62,6 +64,52 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
   const [mounted, setMounted] = useState<boolean>(false);
   const [isExportingPng, setIsExportingPng] = useState<boolean>(false);
   const [pngProgress, setPngProgress] = useState<string | null>(null);
+
+  // Column Visibility for Mode 3 (ROSTER_TABLE) & Mode 4 (ROSTER_BY_GROUP)
+  const [visibleColumns, setVisibleColumns] = useState({
+    seatNumber: true,
+    groupSpecificCode: true,
+    studentCode: true,
+    major: true,
+    status: true,
+    signature: true,
+  });
+  const [showColumnDropdown, setShowColumnDropdown] = useState(false);
+
+  const visibleColCount = useMemo(() => {
+    return (
+      1 + // 'ที่'
+      (visibleColumns.seatNumber ? 1 : 0) +
+      (visibleColumns.groupSpecificCode ? 1 : 0) +
+      (visibleColumns.studentCode ? 1 : 0) +
+      1 + // 'ชื่อ - นามสกุล'
+      (visibleColumns.major ? 1 : 0) +
+      (visibleColumns.status ? 1 : 0) +
+      (visibleColumns.signature ? 1 : 0)
+    );
+  }, [visibleColumns]);
+
+  const toggleColumn = (key: keyof typeof visibleColumns) => {
+    setVisibleColumns((prev) => ({
+      ...prev,
+      [key]: !prev[key],
+    }));
+  };
+
+  const hasHiddenColumns = useMemo(() => {
+    return Object.values(visibleColumns).some((v) => !v);
+  }, [visibleColumns]);
+
+  const resetAllColumns = () => {
+    setVisibleColumns({
+      seatNumber: true,
+      groupSpecificCode: true,
+      studentCode: true,
+      major: true,
+      status: true,
+      signature: true,
+    });
+  };
 
   useEffect(() => {
     setMounted(true);
@@ -687,6 +735,134 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
 
           {/* Display & Styling Options */}
           <div className="flex items-center gap-3">
+            {/* Column Selector for ROSTER_TABLE & ROSTER_BY_GROUP */}
+            {(printMode === 'ROSTER_TABLE' || printMode === 'ROSTER_BY_GROUP') && (
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setShowColumnDropdown(!showColumnDropdown)}
+                  className={`px-2.5 py-1 rounded-lg border text-xs font-bold flex items-center gap-1.5 transition cursor-pointer shadow-2xs ${
+                    hasHiddenColumns
+                      ? 'bg-amber-50 border-amber-300 text-amber-800'
+                      : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                  }`}
+                  title="เลือกเปิด/ปิดคอลัมน์ที่ไม่ต้องการ เพื่อให้ตารางพอดีกับหน้ากระดาษแนวตั้ง"
+                >
+                  <Columns3 className="w-3.5 h-3.5 text-blue-600" />
+                  <span>เปิด/ปิดคอลัมน์ ({visibleColCount}/8)</span>
+                  {hasHiddenColumns && (
+                    <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
+                  )}
+                  <ChevronDown className="w-3 h-3 text-slate-400" />
+                </button>
+
+                {showColumnDropdown && (
+                  <div
+                    className="absolute right-0 mt-1 w-64 bg-white rounded-xl shadow-xl border border-slate-200 p-2.5 z-50 text-xs flex flex-col gap-2"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <div className="flex items-center justify-between border-b border-slate-100 pb-1.5 font-bold text-slate-800">
+                      <span className="flex items-center gap-1">
+                        <Columns3 className="w-3.5 h-3.5 text-blue-600" />
+                        <span>เปิด/ปิด คอลัมน์ที่แสดง</span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setShowColumnDropdown(false)}
+                        className="text-slate-400 hover:text-slate-600 cursor-pointer text-sm font-bold"
+                      >
+                        ×
+                      </button>
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="flex items-center justify-between px-2 py-1 rounded hover:bg-slate-50 cursor-pointer">
+                        <span className="text-slate-700">เลขที่นั่ง</span>
+                        <input
+                          type="checkbox"
+                          checked={visibleColumns.seatNumber}
+                          onChange={() => toggleColumn('seatNumber')}
+                          className="rounded text-blue-600 focus:ring-blue-500"
+                        />
+                      </label>
+                      <label className="flex items-center justify-between px-2 py-1 rounded hover:bg-slate-50 cursor-pointer">
+                        <span className="text-slate-700">รหัสกลุ่ม</span>
+                        <input
+                          type="checkbox"
+                          checked={visibleColumns.groupSpecificCode}
+                          onChange={() => toggleColumn('groupSpecificCode')}
+                          className="rounded text-blue-600 focus:ring-blue-500"
+                        />
+                      </label>
+                      <label className="flex items-center justify-between px-2 py-1 rounded hover:bg-slate-50 cursor-pointer">
+                        <span className="text-slate-700">รหัสนิสิต</span>
+                        <input
+                          type="checkbox"
+                          checked={visibleColumns.studentCode}
+                          onChange={() => toggleColumn('studentCode')}
+                          className="rounded text-blue-600 focus:ring-blue-500"
+                        />
+                      </label>
+                      <label className="flex items-center justify-between px-2 py-1 rounded hover:bg-slate-50 cursor-pointer">
+                        <span className="text-slate-700">สาขาวิชา / ชั้นปี</span>
+                        <input
+                          type="checkbox"
+                          checked={visibleColumns.major}
+                          onChange={() => toggleColumn('major')}
+                          className="rounded text-blue-600 focus:ring-blue-500"
+                        />
+                      </label>
+                      <label className="flex items-center justify-between px-2 py-1 rounded hover:bg-slate-50 cursor-pointer">
+                        <span className="text-slate-700">สถานะ (พระ/ฆราวาส)</span>
+                        <input
+                          type="checkbox"
+                          checked={visibleColumns.status}
+                          onChange={() => toggleColumn('status')}
+                          className="rounded text-blue-600 focus:ring-blue-500"
+                        />
+                      </label>
+                      <label className="flex items-center justify-between px-2 py-1 rounded hover:bg-slate-50 cursor-pointer">
+                        <span className="text-slate-700">ลายมือชื่อ / เช็คอิน</span>
+                        <input
+                          type="checkbox"
+                          checked={visibleColumns.signature}
+                          onChange={() => toggleColumn('signature')}
+                          className="rounded text-blue-600 focus:ring-blue-500"
+                        />
+                      </label>
+                    </div>
+
+                    <div className="border-t border-slate-100 pt-2 flex items-center justify-between text-[11px]">
+                      <button
+                        type="button"
+                        onClick={resetAllColumns}
+                        className="text-blue-600 hover:text-blue-800 font-medium cursor-pointer"
+                      >
+                        แสดงทั้งหมด
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setVisibleColumns({
+                            seatNumber: true,
+                            groupSpecificCode: true,
+                            studentCode: false,
+                            major: false,
+                            status: true,
+                            signature: true,
+                          });
+                        }}
+                        className="text-amber-700 hover:text-amber-900 font-medium cursor-pointer"
+                        title="ซ่อนรหัสนิสิตและสาขาวิชาเพื่อให้ตารางกระชับพอดีแนวตั้ง"
+                      >
+                        กะทัดรัดแนวตั้ง
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
             {/* Show Names */}
             {printMode !== 'ROSTER_TABLE' && printMode !== 'ROSTER_BY_GROUP' && (
               <label className="flex items-center gap-1.5 cursor-pointer select-none text-slate-700">
@@ -764,7 +940,9 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
           {/* WRAPPER ELEMENT TARGETED BY PRINT CSS */}
           <div
             id="vipassana-seatmap-print-wrapper"
-            className="w-full max-w-[1100px] flex flex-col gap-8 print:max-w-none print:w-full print:gap-0"
+            className={`w-full flex flex-col gap-8 print:max-w-none print:w-full print:gap-0 transition-all duration-200 ${
+              orientation === 'PORTRAIT' ? 'max-w-[820px]' : 'max-w-[1100px]'
+            }`}
           >
             {/* ========================================================================= */}
             {/* MODE 1: ALL ZONES OVERVIEW (1 A4 PAGE)                                   */}
@@ -1270,18 +1448,119 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
                   </div>
                 </div>
 
+                {/* Notice when columns are hidden */}
+                {hasHiddenColumns && (
+                  <div className="no-print flex items-center justify-between bg-amber-50 border border-amber-200 rounded-lg px-3 py-1.5 text-xs text-amber-800">
+                    <div className="flex items-center gap-1.5">
+                      <EyeOff className="w-3.5 h-3.5 text-amber-600" />
+                      <span>มีการซ่อนบางคอลัมน์ (แสดง {visibleColCount}/8 คอลัมน์) สามารถคลิกปุ่ม × ที่หัวตารางเพื่อซ่อน หรือกดเปิดจากเมนู</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={resetAllColumns}
+                      className="text-blue-600 hover:text-blue-800 font-bold cursor-pointer underline"
+                    >
+                      แสดงทุกคอลัมน์
+                    </button>
+                  </div>
+                )}
+
                 {/* Table */}
                 <table className="w-full border-collapse border border-slate-300 text-left text-xs">
                   <thead>
                     <tr className="bg-slate-100 border-b border-slate-300 font-bold text-slate-700">
                       <th className="border-r border-slate-300 px-2 py-1.5 w-10 text-center">ที่</th>
-                      <th className="border-r border-slate-300 px-2 py-1.5 w-20 text-center">เลขที่นั่ง</th>
-                      <th className="border-r border-slate-300 px-2 py-1.5 w-20 text-center">รหัสกลุ่ม</th>
-                      <th className="border-r border-slate-300 px-2 py-1.5 w-24">รหัสนิสิต</th>
+                      {visibleColumns.seatNumber && (
+                        <th className="border-r border-slate-300 px-2 py-1.5 w-16 text-center">
+                          <div className="flex items-center justify-center gap-1 group">
+                            <span>เลขที่นั่ง</span>
+                            <button
+                              type="button"
+                              onClick={() => toggleColumn('seatNumber')}
+                              className="no-print opacity-0 group-hover:opacity-100 text-slate-400 hover:text-red-500 transition cursor-pointer text-xs font-bold leading-none px-0.5"
+                              title="คลิกเพื่อซ่อนคอลัมน์นี้"
+                            >
+                              ×
+                            </button>
+                          </div>
+                        </th>
+                      )}
+                      {visibleColumns.groupSpecificCode && (
+                        <th className="border-r border-slate-300 px-2 py-1.5 w-16 text-center">
+                          <div className="flex items-center justify-center gap-1 group">
+                            <span>รหัสกลุ่ม</span>
+                            <button
+                              type="button"
+                              onClick={() => toggleColumn('groupSpecificCode')}
+                              className="no-print opacity-0 group-hover:opacity-100 text-slate-400 hover:text-red-500 transition cursor-pointer text-xs font-bold leading-none px-0.5"
+                              title="คลิกเพื่อซ่อนคอลัมน์นี้"
+                            >
+                              ×
+                            </button>
+                          </div>
+                        </th>
+                      )}
+                      {visibleColumns.studentCode && (
+                        <th className="border-r border-slate-300 px-2 py-1.5 w-24 text-center">
+                          <div className="flex items-center justify-center gap-1 group">
+                            <span>รหัสนิสิต</span>
+                            <button
+                              type="button"
+                              onClick={() => toggleColumn('studentCode')}
+                              className="no-print opacity-0 group-hover:opacity-100 text-slate-400 hover:text-red-500 transition cursor-pointer text-xs font-bold leading-none px-0.5"
+                              title="คลิกเพื่อซ่อนคอลัมน์นี้"
+                            >
+                              ×
+                            </button>
+                          </div>
+                        </th>
+                      )}
                       <th className="border-r border-slate-300 px-2 py-1.5">ชื่อ - นามสกุล</th>
-                      <th className="border-r border-slate-300 px-2 py-1.5 w-32">สาขาวิชา / ชั้นปี</th>
-                      <th className="border-r border-slate-300 px-2 py-1.5 w-20 text-center">สถานะ</th>
-                      <th className="px-2 py-1.5 w-28 text-center">ลายมือชื่อ / เช็คอิน</th>
+                      {visibleColumns.major && (
+                        <th className="border-r border-slate-300 px-2 py-1.5 text-center">
+                          <div className="flex items-center justify-center gap-1 group">
+                            <span className="whitespace-nowrap">สาขาวิชา / ชั้นปี</span>
+                            <button
+                              type="button"
+                              onClick={() => toggleColumn('major')}
+                              className="no-print opacity-0 group-hover:opacity-100 text-slate-400 hover:text-red-500 transition cursor-pointer text-xs font-bold leading-none px-0.5"
+                              title="คลิกเพื่อซ่อนคอลัมน์นี้"
+                            >
+                              ×
+                            </button>
+                          </div>
+                        </th>
+                      )}
+                      {visibleColumns.status && (
+                        <th className="border-r border-slate-300 px-2 py-1.5 w-16 text-center">
+                          <div className="flex items-center justify-center gap-1 group">
+                            <span>สถานะ</span>
+                            <button
+                              type="button"
+                              onClick={() => toggleColumn('status')}
+                              className="no-print opacity-0 group-hover:opacity-100 text-slate-400 hover:text-red-500 transition cursor-pointer text-xs font-bold leading-none px-0.5"
+                              title="คลิกเพื่อซ่อนคอลัมน์นี้"
+                            >
+                              ×
+                            </button>
+                          </div>
+                        </th>
+                      )}
+                      {visibleColumns.signature && (
+                        <th className="px-2 py-1.5 w-28 text-center">
+                          <div className="flex items-center justify-center gap-1 group">
+                            <span className="whitespace-nowrap">ลายมือชื่อ / เช็คอิน</span>
+                            <button
+                              type="button"
+                              onClick={() => toggleColumn('signature')}
+                              className="no-print opacity-0 group-hover:opacity-100 text-slate-400 hover:text-red-500 transition cursor-pointer text-xs font-bold leading-none px-0.5"
+                              title="คลิกเพื่อซ่อนคอลัมน์นี้"
+                            >
+                              ×
+                            </button>
+                          </div>
+                        </th>
+                      )}
                     </tr>
                   </thead>
                   <tbody>
@@ -1298,40 +1577,52 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
                           <td className="border-r border-slate-300 px-2 py-1 text-center font-medium text-slate-500">
                             {idx + 1}
                           </td>
-                          <td className="border-r border-slate-300 px-2 py-1 text-center font-black text-slate-900">
-                            {reg.seatNumber}
-                          </td>
-                          <td className="border-r border-slate-300 px-2 py-1 text-center font-bold text-slate-800">
-                            {reg.groupSpecificCode || (reg.groupNumber ? `กลุ่ม ${reg.groupNumber}` : '—')}
-                          </td>
-                          <td className="border-r border-slate-300 px-2 py-1 font-mono text-slate-700">
-                            {reg.studentCode || '—'}
-                          </td>
-                          <td className="border-r border-slate-300 px-2 py-1 font-bold text-slate-900">
+                          {visibleColumns.seatNumber && (
+                            <td className="border-r border-slate-300 px-2 py-1 text-center font-black text-slate-900 whitespace-nowrap">
+                              {reg.seatNumber}
+                            </td>
+                          )}
+                          {visibleColumns.groupSpecificCode && (
+                            <td className="border-r border-slate-300 px-2 py-1 text-center font-bold text-slate-800 whitespace-nowrap">
+                              {reg.groupSpecificCode || (reg.groupNumber ? `กลุ่ม ${reg.groupNumber}` : '—')}
+                            </td>
+                          )}
+                          {visibleColumns.studentCode && (
+                            <td className="border-r border-slate-300 px-2 py-1 font-mono text-slate-700 whitespace-nowrap text-center">
+                              {reg.studentCode || '—'}
+                            </td>
+                          )}
+                          <td className="border-r border-slate-300 px-2 py-1 font-bold text-slate-900 whitespace-nowrap text-xs">
                             {reg.studentName}
                           </td>
-                          <td className="border-r border-slate-300 px-2 py-1 text-slate-600 text-[11px]">
-                            {reg.major || reg.department || '—'}{' '}
-                            {reg.yearLevel ? `ปี ${reg.yearLevel}` : ''}
-                          </td>
-                          <td className="border-r border-slate-300 px-2 py-1 text-center">
-                            <span
-                              className={`inline-block px-1.5 py-0.5 rounded-xs text-[9px] font-bold ${
-                                colorMode === 'COLOR' && theme
-                                  ? theme.badgeClass
-                                  : 'bg-slate-200 text-slate-800'
-                              }`}
-                            >
-                              {theme ? theme.shortLabel : 'ผู้เข้าร่วม'}
-                            </span>
-                          </td>
-                          <td className="px-2 py-1 text-center text-xs">
-                            {isChecked ? (
-                              <span className="text-emerald-700 font-bold">✓ เช็คอินแล้ว</span>
-                            ) : (
-                              <span className="text-slate-300 font-mono">[ &nbsp; &nbsp; &nbsp; &nbsp; ]</span>
-                            )}
-                          </td>
+                          {visibleColumns.major && (
+                            <td className="border-r border-slate-300 px-2 py-1 text-slate-600 text-[10px] whitespace-nowrap leading-tight">
+                              {reg.major || reg.department || '—'}{' '}
+                              {reg.yearLevel ? `ปี ${reg.yearLevel}` : ''}
+                            </td>
+                          )}
+                          {visibleColumns.status && (
+                            <td className="border-r border-slate-300 px-2 py-1 text-center whitespace-nowrap">
+                              <span
+                                className={`inline-block px-1.5 py-0.5 rounded-xs text-[9px] font-bold ${
+                                  colorMode === 'COLOR' && theme
+                                    ? theme.badgeClass
+                                    : 'bg-slate-200 text-slate-800'
+                                }`}
+                              >
+                                {theme ? theme.shortLabel : 'ผู้เข้าร่วม'}
+                              </span>
+                            </td>
+                          )}
+                          {visibleColumns.signature && (
+                            <td className="px-2 py-1 text-center text-xs whitespace-nowrap">
+                              {isChecked ? (
+                                <span className="text-emerald-700 font-bold">✓ เช็คอินแล้ว</span>
+                              ) : (
+                                <span className="text-slate-300 font-mono">[ &nbsp; &nbsp; &nbsp; &nbsp; ]</span>
+                              )}
+                            </td>
+                          )}
                         </tr>
                       );
                     })}
@@ -1431,18 +1722,119 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
                             </div>
                           </div>
 
+                          {/* Notice when columns are hidden */}
+                          {hasHiddenColumns && (
+                            <div className="no-print my-2 flex items-center justify-between bg-amber-50 border border-amber-200 rounded-lg px-3 py-1.5 text-xs text-amber-800">
+                              <div className="flex items-center gap-1.5">
+                                <EyeOff className="w-3.5 h-3.5 text-amber-600" />
+                                <span>มีการซ่อนบางคอลัมน์ (แสดง {visibleColCount}/8 คอลัมน์) สามารถคลิกปุ่ม × ที่หัวตารางเพื่อซ่อน หรือกดเปิดจากเมนู</span>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={resetAllColumns}
+                                className="text-blue-600 hover:text-blue-800 font-bold cursor-pointer underline"
+                              >
+                                แสดงทุกคอลัมน์
+                              </button>
+                            </div>
+                          )}
+
                           {/* Table */}
                           <table className="w-full border-collapse border border-slate-300 text-left text-xs my-2.5">
                             <thead>
                               <tr className="bg-slate-100 border-b border-slate-300 font-bold text-slate-700">
                                 <th className="border-r border-slate-300 px-2 py-1.5 w-10 text-center">ที่</th>
-                                <th className="border-r border-slate-300 px-2 py-1.5 w-20 text-center">เลขที่นั่ง</th>
-                                <th className="border-r border-slate-300 px-2 py-1.5 w-20 text-center">รหัสกลุ่ม</th>
-                                <th className="border-r border-slate-300 px-2 py-1.5 w-24">รหัสนิสิต</th>
+                                {visibleColumns.seatNumber && (
+                                  <th className="border-r border-slate-300 px-2 py-1.5 w-16 text-center">
+                                    <div className="flex items-center justify-center gap-1 group">
+                                      <span>เลขที่นั่ง</span>
+                                      <button
+                                        type="button"
+                                        onClick={() => toggleColumn('seatNumber')}
+                                        className="no-print opacity-0 group-hover:opacity-100 text-slate-400 hover:text-red-500 transition cursor-pointer text-xs font-bold leading-none px-0.5"
+                                        title="คลิกเพื่อซ่อนคอลัมน์นี้"
+                                      >
+                                        ×
+                                      </button>
+                                    </div>
+                                  </th>
+                                )}
+                                {visibleColumns.groupSpecificCode && (
+                                  <th className="border-r border-slate-300 px-2 py-1.5 w-16 text-center">
+                                    <div className="flex items-center justify-center gap-1 group">
+                                      <span>รหัสกลุ่ม</span>
+                                      <button
+                                        type="button"
+                                        onClick={() => toggleColumn('groupSpecificCode')}
+                                        className="no-print opacity-0 group-hover:opacity-100 text-slate-400 hover:text-red-500 transition cursor-pointer text-xs font-bold leading-none px-0.5"
+                                        title="คลิกเพื่อซ่อนคอลัมน์นี้"
+                                      >
+                                        ×
+                                      </button>
+                                    </div>
+                                  </th>
+                                )}
+                                {visibleColumns.studentCode && (
+                                  <th className="border-r border-slate-300 px-2 py-1.5 w-24 text-center">
+                                    <div className="flex items-center justify-center gap-1 group">
+                                      <span>รหัสนิสิต</span>
+                                      <button
+                                        type="button"
+                                        onClick={() => toggleColumn('studentCode')}
+                                        className="no-print opacity-0 group-hover:opacity-100 text-slate-400 hover:text-red-500 transition cursor-pointer text-xs font-bold leading-none px-0.5"
+                                        title="คลิกเพื่อซ่อนคอลัมน์นี้"
+                                      >
+                                        ×
+                                      </button>
+                                    </div>
+                                  </th>
+                                )}
                                 <th className="border-r border-slate-300 px-2 py-1.5">ชื่อ - นามสกุล</th>
-                                <th className="border-r border-slate-300 px-2 py-1.5 w-32">สาขาวิชา / ชั้นปี</th>
-                                <th className="border-r border-slate-300 px-2 py-1.5 w-20 text-center">สถานะ</th>
-                                <th className="px-2 py-1.5 w-28 text-center">ลายมือชื่อ / เช็คอิน</th>
+                                {visibleColumns.major && (
+                                  <th className="border-r border-slate-300 px-2 py-1.5 text-center">
+                                    <div className="flex items-center justify-center gap-1 group">
+                                      <span className="whitespace-nowrap">สาขาวิชา / ชั้นปี</span>
+                                      <button
+                                        type="button"
+                                        onClick={() => toggleColumn('major')}
+                                        className="no-print opacity-0 group-hover:opacity-100 text-slate-400 hover:text-red-500 transition cursor-pointer text-xs font-bold leading-none px-0.5"
+                                        title="คลิกเพื่อซ่อนคอลัมน์นี้"
+                                      >
+                                        ×
+                                      </button>
+                                    </div>
+                                  </th>
+                                )}
+                                {visibleColumns.status && (
+                                  <th className="border-r border-slate-300 px-2 py-1.5 w-16 text-center">
+                                    <div className="flex items-center justify-center gap-1 group">
+                                      <span>สถานะ</span>
+                                      <button
+                                        type="button"
+                                        onClick={() => toggleColumn('status')}
+                                        className="no-print opacity-0 group-hover:opacity-100 text-slate-400 hover:text-red-500 transition cursor-pointer text-xs font-bold leading-none px-0.5"
+                                        title="คลิกเพื่อซ่อนคอลัมน์นี้"
+                                      >
+                                        ×
+                                      </button>
+                                    </div>
+                                  </th>
+                                )}
+                                {visibleColumns.signature && (
+                                  <th className="px-2 py-1.5 w-28 text-center">
+                                    <div className="flex items-center justify-center gap-1 group">
+                                      <span className="whitespace-nowrap">ลายมือชื่อ / เช็คอิน</span>
+                                      <button
+                                        type="button"
+                                        onClick={() => toggleColumn('signature')}
+                                        className="no-print opacity-0 group-hover:opacity-100 text-slate-400 hover:text-red-500 transition cursor-pointer text-xs font-bold leading-none px-0.5"
+                                        title="คลิกเพื่อซ่อนคอลัมน์นี้"
+                                      >
+                                        ×
+                                      </button>
+                                    </div>
+                                  </th>
+                                )}
                               </tr>
                             </thead>
                             <tbody>
@@ -1459,93 +1851,114 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
                                     <td className="border-r border-slate-300 px-2 py-1 text-center font-medium text-slate-500">
                                       {idx + 1}
                                     </td>
-                                    <td className="border-r border-slate-300 px-2 py-1 text-center font-black text-slate-900">
-                                      {reg.seatNumber || '—'}
-                                    </td>
-                                    <td className="border-r border-slate-300 px-2 py-1 text-center font-bold text-slate-800">
-                                      {reg.groupSpecificCode ||
-                                        (reg.groupNumber ? `กลุ่ม ${reg.groupNumber}` : '—')}
-                                    </td>
-                                    <td className="border-r border-slate-300 px-2 py-1 font-mono text-slate-700">
-                                      {reg.studentCode || '—'}
-                                    </td>
-                                    <td className="border-r border-slate-300 px-2 py-1 font-bold text-slate-900">
+                                    {visibleColumns.seatNumber && (
+                                      <td className="border-r border-slate-300 px-2 py-1 text-center font-black text-slate-900 whitespace-nowrap">
+                                        {reg.seatNumber || '—'}
+                                      </td>
+                                    )}
+                                    {visibleColumns.groupSpecificCode && (
+                                      <td className="border-r border-slate-300 px-2 py-1 text-center font-bold text-slate-800 whitespace-nowrap">
+                                        {reg.groupSpecificCode ||
+                                          (reg.groupNumber ? `กลุ่ม ${reg.groupNumber}` : '—')}
+                                      </td>
+                                    )}
+                                    {visibleColumns.studentCode && (
+                                      <td className="border-r border-slate-300 px-2 py-1 font-mono text-slate-700 whitespace-nowrap text-center">
+                                        {reg.studentCode || '—'}
+                                      </td>
+                                    )}
+                                    <td className="border-r border-slate-300 px-2 py-1 font-bold text-slate-900 whitespace-nowrap text-xs">
                                       {reg.studentName}
                                     </td>
-                                    <td className="border-r border-slate-300 px-2 py-1 text-slate-600 text-[11px]">
-                                      {reg.major || reg.department || '—'}{' '}
-                                      {reg.yearLevel ? `ปี ${reg.yearLevel}` : ''}
-                                    </td>
-                                    <td className="border-r border-slate-300 px-2 py-1 text-center">
-                                      <span
-                                        className={`inline-block px-1.5 py-0.5 rounded-xs text-[9px] font-bold ${
-                                          colorMode === 'COLOR' && theme
-                                            ? theme.badgeClass
-                                            : 'bg-slate-200 text-slate-800'
-                                        }`}
-                                      >
-                                        {theme ? theme.shortLabel : 'ผู้เข้าร่วม'}
-                                      </span>
-                                    </td>
-                                    <td className="px-2 py-1 text-center text-xs">
-                                      {isChecked ? (
-                                        <span className="text-emerald-700 font-bold">✓ เช็คอินแล้ว</span>
-                                      ) : (
-                                        <span className="text-slate-300 font-mono">[ &nbsp; &nbsp; &nbsp; &nbsp; ]</span>
-                                      )}
-                                    </td>
+                                    {visibleColumns.major && (
+                                      <td className="border-r border-slate-300 px-2 py-1 text-slate-600 text-[10px] whitespace-nowrap leading-tight">
+                                        {reg.major || reg.department || '—'}{' '}
+                                        {reg.yearLevel ? `ปี ${reg.yearLevel}` : ''}
+                                      </td>
+                                    )}
+                                    {visibleColumns.status && (
+                                      <td className="border-r border-slate-300 px-2 py-1 text-center whitespace-nowrap">
+                                        <span
+                                          className={`inline-block px-1.5 py-0.5 rounded-xs text-[9px] font-bold ${
+                                            colorMode === 'COLOR' && theme
+                                              ? theme.badgeClass
+                                              : 'bg-slate-200 text-slate-800'
+                                          }`}
+                                        >
+                                          {theme ? theme.shortLabel : 'ผู้เข้าร่วม'}
+                                        </span>
+                                      </td>
+                                    )}
+                                    {visibleColumns.signature && (
+                                      <td className="px-2 py-1 text-center text-xs whitespace-nowrap">
+                                        {isChecked ? (
+                                          <span className="text-emerald-700 font-bold">✓ เช็คอินแล้ว</span>
+                                        ) : (
+                                          <span className="text-slate-300 font-mono">[ &nbsp; &nbsp; &nbsp; &nbsp; ]</span>
+                                        )}
+                                      </td>
+                                    )}
                                   </tr>
                                 );
                               })}
 
-                              {/* แถวสุดท้าย: ชื่ออาจารย์ดูแลกลุ่ม และ ช่องสำหรับลงลายมือชื่อ */}
-                              <tr className="border-t-2 border-slate-700 bg-slate-50 font-medium print:bg-white break-inside-avoid">
-                                <td
-                                  colSpan={5}
-                                  className="border-r border-slate-300 px-3 py-2.5 text-left text-xs text-slate-800 align-middle"
-                                >
-                                  <div className="flex items-center gap-2">
-                                    <span className="font-bold text-slate-900 shrink-0">
-                                      อาจารย์ดูแลกลุ่ม:
-                                    </span>
-                                    <span className="print:hidden flex-1">
-                                      <input
-                                        type="text"
-                                        value={
-                                          groupAdvisorOverrides[group.groupId] !== undefined
-                                            ? groupAdvisorOverrides[group.groupId]
-                                            : defaultAdvisor
-                                        }
-                                        onChange={(e) =>
-                                          setGroupAdvisorOverrides((prev) => ({
-                                            ...prev,
-                                            [group.groupId]: e.target.value,
-                                          }))
-                                        }
-                                        placeholder="ระบุชื่ออาจารย์ดูแลกลุ่ม หรือเว้นว่างเป็นจุดไข่ปลา..."
-                                        className="bg-transparent border-b border-dashed border-slate-300 hover:border-blue-400 focus:border-blue-500 focus:outline-hidden text-xs font-semibold text-slate-900 w-full max-w-[280px]"
-                                        title="คลิกเพื่อระบุ/แก้ไขชื่ออาจารย์ดูแลกลุ่ม"
-                                      />
-                                    </span>
-                                    <span className="hidden print:inline font-semibold text-slate-900">
-                                      {effectiveAdvisor.trim()
-                                        ? effectiveAdvisor
-                                        : '....................................................................................'}
-                                    </span>
-                                  </div>
-                                </td>
-                                <td
-                                  colSpan={3}
-                                  className="px-3 py-2.5 text-center text-xs text-slate-800 align-middle"
-                                >
-                                  <div className="flex items-center justify-center gap-2">
-                                    <span className="font-bold text-slate-900 shrink-0">ลงลายมือชื่อ:</span>
-                                    <span className="inline-block border-b border-dotted border-slate-600 w-36 text-transparent select-none">
-                                      ...................................
-                                    </span>
-                                  </div>
-                                </td>
-                              </tr>
+                              {/* แถวสุดท้าย: ชื่ออาจารย์ดูแลกลุ่ม และ ช่องสำหรับลงลายมือชื่อ (colSpan ปรับตามคอลัมน์ที่เปิด) */}
+                              {(() => {
+                                const rightColSpan = visibleColumns.signature
+                                  ? Math.max(1, Math.min(3, Math.floor(visibleColCount / 2.5)))
+                                  : 1;
+                                const leftColSpan = Math.max(1, visibleColCount - rightColSpan);
+
+                                return (
+                                  <tr className="border-t-2 border-slate-700 bg-slate-50 font-medium print:bg-white break-inside-avoid">
+                                    <td
+                                      colSpan={leftColSpan}
+                                      className="border-r border-slate-300 px-3 py-2.5 text-left text-xs text-slate-800 align-middle"
+                                    >
+                                      <div className="flex items-center gap-2">
+                                        <span className="font-bold text-slate-900 shrink-0">
+                                          อาจารย์ดูแลกลุ่ม:
+                                        </span>
+                                        <span className="print:hidden flex-1">
+                                          <input
+                                            type="text"
+                                            value={
+                                              groupAdvisorOverrides[group.groupId] !== undefined
+                                                ? groupAdvisorOverrides[group.groupId]
+                                                : defaultAdvisor
+                                            }
+                                            onChange={(e) =>
+                                              setGroupAdvisorOverrides((prev) => ({
+                                                ...prev,
+                                                [group.groupId]: e.target.value,
+                                              }))
+                                            }
+                                            placeholder="ระบุชื่ออาจารย์ดูแลกลุ่ม หรือเว้นว่างเป็นจุดไข่ปลา..."
+                                            className="bg-transparent border-b border-dashed border-slate-300 hover:border-blue-400 focus:border-blue-500 focus:outline-hidden text-xs font-semibold text-slate-900 w-full max-w-[280px]"
+                                            title="คลิกเพื่อระบุ/แก้ไขชื่ออาจารย์ดูแลกลุ่ม"
+                                          />
+                                        </span>
+                                        <span className="hidden print:inline font-semibold text-slate-900">
+                                          {effectiveAdvisor.trim()
+                                            ? effectiveAdvisor
+                                            : '....................................................................................'}
+                                        </span>
+                                      </div>
+                                    </td>
+                                    <td
+                                      colSpan={rightColSpan}
+                                      className="px-3 py-2.5 text-center text-xs text-slate-800 align-middle"
+                                    >
+                                      <div className="flex items-center justify-center gap-2">
+                                        <span className="font-bold text-slate-900 shrink-0">ลงลายมือชื่อ:</span>
+                                        <span className="inline-block border-b border-dotted border-slate-600 w-32 text-transparent select-none">
+                                          ...................................
+                                        </span>
+                                      </div>
+                                    </td>
+                                  </tr>
+                                );
+                              })()}
                             </tbody>
                           </table>
                         </div>
