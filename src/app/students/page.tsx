@@ -39,9 +39,11 @@ import {
   ChevronDown,
   GraduationCap,
   Trash2,
-  AlertTriangle
+  AlertTriangle,
+  QrCode,
 } from 'lucide-react';
 import { getAuthUser, isAdminOrOfficer, saveAuthSession } from '@/lib/auth-client';
+import { StudentSelfServiceQrModal } from '@/components/admin/modals';
 import {
   Student,
   STUDY_STATUS_OPTIONS,
@@ -137,6 +139,7 @@ export default function StudentsPage() {
   const [importParsedList, setImportParsedList] = useState<Partial<Student>[]>([]);
   const [importMode, setImportMode] = useState<'UPDATE_ONLY' | 'UPSERT'>('UPDATE_ONLY');
   const [importSaving, setImportSaving] = useState(false);
+  const [isSelfServiceQrOpen, setIsSelfServiceQrOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Close export dropdown on outside click
@@ -537,6 +540,17 @@ export default function StudentsPage() {
             <span>🎓 เลื่อนชั้นปีการศึกษา (Bulk Promotion)</span>
           </Link>
 
+          {/* Student Profile QR Code Button */}
+          <button
+            type="button"
+            onClick={() => setIsSelfServiceQrOpen(true)}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-white bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 rounded-xl shadow-sm hover:shadow transition cursor-pointer"
+            title="สร้าง QR Code ประชาสัมพันธ์ให้นิสิตสแกนเข้าสู่ระบบเพื่อตรวจสอบและอัปเดตข้อมูลประวัติตนเอง"
+          >
+            <QrCode className="w-3.5 h-3.5" />
+            <span>📱 QR Code ให้นิสิตแก้ไขประวัติ</span>
+          </button>
+
           {/* Import Batch Button */}
           <button
             onClick={() => {
@@ -745,6 +759,12 @@ export default function StudentsPage() {
         students={students}
         onExecuteImport={handleExecuteBatchImport}
         importSaving={importSaving}
+      />
+
+      {/* 5. Student Self-Service Profile QR Code Modal */}
+      <StudentSelfServiceQrModal
+        isOpen={isSelfServiceQrOpen}
+        onClose={() => setIsSelfServiceQrOpen(false)}
       />
     </div>
   );

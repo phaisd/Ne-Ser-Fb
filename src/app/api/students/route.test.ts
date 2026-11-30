@@ -29,6 +29,7 @@ vi.mock('@/lib/data-store', () => ({
   })),
   getArchivedStudents: vi.fn(async () => [{ studentCode: '6600001', firstName: 'Archive', lastName: 'User' }]),
   restoreStudent: vi.fn(async (studentCode: string) => ({ studentCode, fullName: 'Archive User' })),
+  isInactiveStudyStatus: vi.fn(() => false),
 }));
 
 describe('/api/students RBAC & PDPA', () => {
@@ -110,5 +111,71 @@ describe('/api/students RBAC & PDPA', () => {
     );
     expect(delOk.status).toBe(200);
     expect(dataStore.deleteStudents).toHaveBeenCalledWith(['6701001'], 'Admin', undefined);
+  });
+
+  it('allows student self-service contact update and blocks locked identity fields', async () => {
+    const studentToken = createSignedSessionToken({
+      id: '6701001',
+      studentCode: '6701001',
+      name: 'สมชาย ใจดี',
+      email: '6701001@mcu.ac.th',
+      role: 'STUDENT',
+    });
+
+    // 1. Can view own unmasked contact data on GET
+    const ownGetRes = await GET(
+      new Request('http://localhost/api/students', {
+        headers: { cookie: `mcu_session_token=${encodeURIComponent(studentToken)}` },
+      })
+    );
+    expect(ownGetRes.status).toBe(200);
+    const ownGetJson = await ownGetRes.json();
+    expect(ownGetJson.data[0].phoneNumber).toBe('0812345678');
+
+    // 2. Can update own phoneNumber and address
+    const patchOk = await PATCH(
+      new Request('http://localhost/api/students', {
+        method: 'PATCH',
+        headers: { cookie: `mcu_session_token=${encodeURIComponent(studentToken)}` },
+        body: JSON.stringify({
+          studentCode: '6701001',
+          phoneNumber: '0899999999',
+          address: 'วัดมหาธาตุยุวราชรังสฤษฎิ์',
+        }),
+      })
+    );
+    expect(patchOk.status).toBe(200);
+    expect(dataStore.updateStudent).toHaveBeenCalledWith('6701001', {
+      phoneNumber: '0899999999',
+      address: 'วัดมหาธาตุยุวราชรังสฤษฎิ์',
+    });
+
+    // 3. Prohibits updating locked fields (firstName, englishName, major, studyStatus)
+    const patchLocked = await PATCH(
+      new Request('http://localhost/api/students', {
+        method: 'PATCH',
+        headers: { cookie: `mcu_session_token=${encodeURIComponent(studentToken)}` },
+        body: JSON.stringify({
+          studentCode: '6701001',
+          firstName: 'ปลอมตัว',
+          englishName: 'Fake Name',
+          major: 'พระพุทธศาสนา',
+        }),
+      })
+    );
+    expect(patchLocked.status).toBe(400);
+
+    // 4. Prohibits updating another student's record
+    const patchOther = await PATCH(
+      new Request('http://localhost/api/students', {
+        method: 'PATCH',
+        headers: { cookie: `mcu_session_token=${encodeURIComponent(studentToken)}` },
+        body: JSON.stringify({
+          studentCode: '6809999',
+          phoneNumber: '0811111111',
+        }),
+      })
+    );
+    expect(patchOther.status).toBe(403);
   });
 });

@@ -87,8 +87,19 @@ export async function GET(request: Request) {
     // Check authorization: Admin / Officer see full data; other users get PDPA-masked data
     const authUser = getAuthenticatedUserFromRequest(request);
     const isAdmin = isServerAdminOrOfficer(authUser);
+    const authStudentCode = (authUser?.studentCode || authUser?.id || '').trim().toLowerCase();
 
-    const safeList = isAdmin ? list : list.map((s) => maskSensitiveStudentData(s));
+    const safeList = isAdmin
+      ? list
+      : list.map((s) => {
+          // If the logged in student is viewing their own record, do not mask their own contact/address data (except password)
+          if (authStudentCode && String(s.studentCode || '').trim().toLowerCase() === authStudentCode) {
+            const selfCopy = { ...s };
+            delete (selfCopy as any).password;
+            return selfCopy;
+          }
+          return maskSensitiveStudentData(s);
+        });
 
     return NextResponse.json({ success: true, count: safeList.length, data: safeList });
   } catch (err: unknown) {
@@ -99,9 +110,24 @@ export async function GET(request: Request) {
 export async function PATCH(request: Request) {
   try {
     const authUser = getAuthenticatedUserFromRequest(request);
-    if (!isServerAdminOrOfficer(authUser)) {
+    const isAdmin = isServerAdminOrOfficer(authUser);
+    const isStudent = Boolean(
+      authUser &&
+      (authUser.role === 'STUDENT' ||
+       authUser.studentCode ||
+       (authUser.id && !authUser.email?.includes('phaisal.dis@mcu.ac.th') && /^\d{5,12}$/.test(authUser.id.trim())))
+    );
+
+    if (!authUser) {
       return NextResponse.json(
-        { success: false, error: 'สงวนสิทธิ์เฉพาะผู้ดูแลระบบและเจ้าหน้าที่เท่านั้น (Unauthorized)' },
+        { success: false, error: 'กรุณาเข้าสู่ระบบก่อนทำรายการ (Unauthorized)' },
+        { status: 401 }
+      );
+    }
+
+    if (!isAdmin && !isStudent) {
+      return NextResponse.json(
+        { success: false, error: 'สงวนสิทธิ์เฉพาะผู้ดูแลระบบ เจ้าหน้าที่ หรือนิสิตเจ้าของข้อมูลเท่านั้น (Forbidden)' },
         { status: 403 }
       );
     }
@@ -113,10 +139,64 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ success: false, error: 'กรุณาระบุรหัสนิสิต (studentCode)' }, { status: 400 });
     }
 
-    const updates = body.updates && typeof body.updates === 'object'
+    const authStudentCode = (authUser.studentCode || authUser.id || '').trim().toLowerCase();
+    const targetCode = String(studentCode).trim().toLowerCase();
+
+    // If Student role, ensure they are updating only their own profile
+    if (!isAdmin) {
+      if (!authStudentCode || authStudentCode !== targetCode) {
+        return NextResponse.json(
+          { success: false, error: 'ท่านไม่มีสิทธิ์แก้ไขข้อมูลของนิสิตท่านอื่น (Forbidden)' },
+          { status: 403 }
+        );
+      }
+    }
+
+    const rawUpdates = body.updates && typeof body.updates === 'object'
       ? { ...body.updates }
       : { ...body };
-    delete updates.studentCode;
+    delete rawUpdates.studentCode;
+
+    let updates: Partial<any> = {};
+    if (isAdmin) {
+      updates = rawUpdates;
+    } else {
+      // Student self-service: strictly whitelist contact fields
+      // PROHIBITED / LOCKED (Admin/Officer only):
+      // - studentCode, title, firstName, lastName, fullName
+      // - englishName, nameEn, englishTitle (ชื่อ-ฉายาภาษาอังกฤษ ห้ามแก้ไขเด็ดขาดเพื่อป้องกันการสวมรอย)
+      // - major, department, faculty, curriculumName, degree
+      // - yearLevel, studyStatus, programType
+      // - passportNo, passportExpireDate, visaType, visaExpireDate, citizenId
+      // - gpa, password, role, isActingOfficer, etc.
+      const allowedStudentFields = [
+        'phoneNumber',
+        'phone',
+        'email',
+        'address',
+        'subdistrict',
+        'district',
+        'province',
+        'postalCode',
+        'remarks',
+      ];
+
+      for (const field of allowedStudentFields) {
+        if (field in rawUpdates && rawUpdates[field] !== undefined) {
+          updates[field] = rawUpdates[field];
+        }
+      }
+
+      if (Object.keys(updates).length === 0) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: 'ไม่อนุญาตให้แก้ไขข้อมูลส่วนนี้ (ชื่อ-นามสกุล, ชื่อ-ฉายาภาษาอังกฤษ, รหัสนิสิต, สาขาวิชา และสถานะการศึกษา ถูกล็อกไว้เพื่อความปลอดภัยและป้องกันการสวมรอย หากต้องการแก้ไขโปรดติดต่อเจ้าหน้าที่)',
+          },
+          { status: 400 }
+        );
+      }
+    }
 
     const updated = await updateStudent(studentCode, updates);
     if (!updated) {

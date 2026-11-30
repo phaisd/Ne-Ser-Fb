@@ -16,6 +16,7 @@ import {
   ChevronDown,
   Check,
   Archive,
+  QrCode,
 } from 'lucide-react';
 import { Student, SystemSettings } from '@/types';
 import { maskPassport } from '@/lib/utils';
@@ -24,6 +25,7 @@ import {
   ArchivedStudentsModal,
   StudentAccessSlipModal,
   BatchStudentAccessSlipsModal,
+  StudentSelfServiceQrModal,
 } from '../modals';
 import { downloadStudentsCSV } from '@/components/students/studentCsvParser';
 
@@ -84,6 +86,7 @@ export const AdminStudentsTab: React.FC<AdminStudentsTabProps> = ({
   const [isSweepingInactive, setIsSweepingInactive] = useState(false);
   const [selectedStudentForSlip, setSelectedStudentForSlip] = useState<Student | null>(null);
   const [isBatchSlipsOpen, setIsBatchSlipsOpen] = useState(false);
+  const [isSelfServiceQrOpen, setIsSelfServiceQrOpen] = useState(false);
 
   const sourceList = allStudents.length > 0 ? allStudents : filteredStudents;
   const inactiveStudentsInRegistry = sourceList.filter((s) => {
@@ -241,6 +244,17 @@ export const AdminStudentsTab: React.FC<AdminStudentsTabProps> = ({
           >
             <span>🪪</span>
             <span>พิมพ์บัตรเข้าระบบ (ยกชั้นปี)</span>
+          </button>
+
+          {/* Student Self-Service Profile QR Code Button */}
+          <button
+            type="button"
+            onClick={() => setIsSelfServiceQrOpen(true)}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-xl text-xs font-bold shadow-md shadow-blue-600/20 transition cursor-pointer"
+            title="สร้าง QR Code ประชาสัมพันธ์ให้นิสิตสแกนเข้าสู่ระบบเพื่อตรวจสอบและอัปเดตข้อมูลประวัติตนเอง"
+          >
+            <QrCode className="w-3.5 h-3.5" />
+            <span>📱 QR Code ให้นิสิตแก้ไขประวัติ</span>
           </button>
 
           <button
@@ -593,6 +607,13 @@ export const AdminStudentsTab: React.FC<AdminStudentsTabProps> = ({
         onClose={() => setIsBatchSlipsOpen(false)}
         students={allStudents.length > 0 ? allStudents : filteredStudents}
         selectedStudentCodes={adminSelectedStudentCodes}
+        settings={settings}
+      />
+
+      {/* Student Self-Service Profile QR Code Modal */}
+      <StudentSelfServiceQrModal
+        isOpen={isSelfServiceQrOpen}
+        onClose={() => setIsSelfServiceQrOpen(false)}
         settings={settings}
       />
     </div>

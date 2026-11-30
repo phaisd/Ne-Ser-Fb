@@ -142,17 +142,28 @@ export const NavbarUserMenu: React.FC<NavbarUserMenuProps> = ({
                   </Link>
                 )}
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsUserMenuOpen(false);
-                    onOpenProfile('PROFILE');
-                  }}
-                  className="w-full px-3 py-2 text-left rounded-xl hover:bg-orange-50 hover:text-orange-900 flex items-center gap-2.5 transition cursor-pointer"
-                >
-                  <User className="w-4 h-4 text-orange-600" />
-                  <span>{isStudent ? 'แก้ไขโปรไฟล์นิสิต' : 'แก้ไขโปรไฟล์อาจารย์'}</span>
-                </button>
+                {isStudent ? (
+                  <Link
+                    href="/students/profile"
+                    onClick={() => setIsUserMenuOpen(false)}
+                    className="w-full px-3 py-2 text-left rounded-xl hover:bg-orange-50 hover:text-orange-900 flex items-center gap-2.5 transition cursor-pointer"
+                  >
+                    <User className="w-4 h-4 text-orange-600" />
+                    <span>ข้อมูลประวัตินิสิตของฉัน</span>
+                  </Link>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsUserMenuOpen(false);
+                      onOpenProfile('PROFILE');
+                    }}
+                    className="w-full px-3 py-2 text-left rounded-xl hover:bg-orange-50 hover:text-orange-900 flex items-center gap-2.5 transition cursor-pointer"
+                  >
+                    <User className="w-4 h-4 text-orange-600" />
+                    <span>แก้ไขโปรไฟล์อาจารย์</span>
+                  </button>
+                )}
 
                 <button
                   type="button"
