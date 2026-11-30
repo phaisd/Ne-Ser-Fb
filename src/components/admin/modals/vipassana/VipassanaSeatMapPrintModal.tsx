@@ -111,6 +111,77 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
     });
   };
 
+  // Document Language: AUTO (matches program of group), TH, or EN
+  const [docLanguage, setDocLanguage] = useState<'AUTO' | 'TH' | 'EN'>('AUTO');
+
+  // Helper to determine if a group should be displayed in English
+  const isGroupEnglish = (group: {
+    groupId: string;
+    groupNumber?: number;
+    groupName: string;
+    registrations: EventRegistration[];
+  }) => {
+    if (docLanguage === 'EN') return true;
+    if (docLanguage === 'TH') return false;
+    // AUTO mode:
+    const gNum = group.groupNumber || parseInt(group.groupId, 10);
+    const inGroup = group.registrations;
+    if (inGroup.length > 0) {
+      const englishCount = inGroup.filter((r) => {
+        const pt = String(r.programType || '').toUpperCase();
+        if (pt === 'ENGLISH' || pt === 'INTER' || pt.includes('ENG') || pt.includes('INTER')) return true;
+        if (r.groupSpecificCode && (/^[A-Z]?\d*E/i.test(r.groupSpecificCode) || /^I/i.test(r.groupSpecificCode))) return true;
+        const m = String(r.major || '').toLowerCase();
+        if (m.includes('buddhist studies') || m.includes('english') || m.includes('international') || m.includes('inter')) return true;
+        const name = String(r.studentName || '').trim();
+        if (name && !/[\u0E00-\u0E7F]/.test(name) && /[a-zA-Z]/.test(name)) return true;
+        return false;
+      }).length;
+      return englishCount >= inGroup.length / 2;
+    }
+    return gNum !== undefined && gNum >= 4 && gNum <= 12;
+  };
+
+  const getEnglishStatusLabel = (category: ParticipantStatusCategory) => {
+    switch (category) {
+      case 'MONK': return 'Monk';
+      case 'BHIKKHUNI': return 'Bhikkhuni';
+      case 'SAMANERA': return 'Novice';
+      case 'MAECHI': return 'Maechi';
+      case 'LAY_MALE': return 'Layman';
+      case 'LAY_FEMALE': return 'Laywoman';
+      default: return 'Participant';
+    }
+  };
+
+  const getVenueText = (isEn: boolean) => {
+    const raw = event.location || config.venueName || 'อาคารโพธิญาณมหาวิชชาลัย';
+    if (!isEn) return raw;
+    if (raw.includes('วิปัสสนาธุระ') || raw.includes('สมเด็จพระพุฒาจารย์')) {
+      return 'Vipassana Dhura Building (Somdej Phra Buddhacarya Building), MCU';
+    }
+    if (raw.includes('โพธิญาณมหาวิชชาลัย')) {
+      return 'Bodhinyana Mahavijjalaya Building, MCU';
+    }
+    return raw;
+  };
+
+  const getPeriodText = (isEn: boolean) => {
+    if (!event.startDate) return '';
+    if (!isEn) {
+      const s = new Date(event.startDate).toLocaleDateString('th-TH');
+      const e = event.endDate ? ` - ${new Date(event.endDate).toLocaleDateString('th-TH')}` : '';
+      return `${s}${e}`;
+    } else {
+      const dStart = new Date(event.startDate);
+      const s = dStart.toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' });
+      if (!event.endDate) return s;
+      const dEnd = new Date(event.endDate);
+      const e = dEnd.toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' });
+      return `${s} - ${e}`;
+    }
+  };
+
   useEffect(() => {
     setMounted(true);
   }, []);
@@ -638,7 +709,7 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
               }`}
             >
               <Users className="w-3.5 h-3.5" />
-              <span>4. บัญชีรายชื่อเรียงตามรหัสกลุ่ม</span>
+              <span>4. บัญชีรายชื่อนิสิตเข้าร่วมแบบรายวัน</span>
             </button>
           </div>
 
@@ -904,6 +975,43 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
                 />
                 <span>แสดงรหัสกลุ่ม/รหัสนิสิต</span>
               </label>
+            )}
+
+            {/* Document Language Selector (ROSTER_TABLE & ROSTER_BY_GROUP) */}
+            {(printMode === 'ROSTER_TABLE' || printMode === 'ROSTER_BY_GROUP') && (
+              <div className="flex items-center gap-1 bg-white p-0.5 rounded-lg border border-slate-200 shadow-2xs">
+                <span className="text-[11px] font-bold text-slate-500 pl-1.5 pr-0.5">ภาษา:</span>
+                <button
+                  type="button"
+                  onClick={() => setDocLanguage('AUTO')}
+                  className={`px-2 py-1 rounded text-[11px] font-bold cursor-pointer transition ${
+                    docLanguage === 'AUTO' ? 'bg-blue-600 text-white shadow-2xs' : 'text-slate-600 hover:bg-slate-100'
+                  }`}
+                  title="ตรวจจับภาษาอัตโนมัติตามหลักสูตร (กลุ่มไทยแสดงภาษาไทย, กลุ่ม English แสดงภาษาอังกฤษ)"
+                >
+                  อัตโนมัติ
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDocLanguage('TH')}
+                  className={`px-2 py-1 rounded text-[11px] font-bold cursor-pointer transition ${
+                    docLanguage === 'TH' ? 'bg-blue-600 text-white shadow-2xs' : 'text-slate-600 hover:bg-slate-100'
+                  }`}
+                  title="แสดงเป็นภาษาไทยทุกกลุ่ม"
+                >
+                  ไทย
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDocLanguage('EN')}
+                  className={`px-2 py-1 rounded text-[11px] font-bold cursor-pointer transition ${
+                    docLanguage === 'EN' ? 'bg-blue-600 text-white shadow-2xs' : 'text-slate-600 hover:bg-slate-100'
+                  }`}
+                  title="แสดงเป็นภาษาอังกฤษทุกกลุ่ม"
+                >
+                  English
+                </button>
+              </div>
             )}
 
             {/* Color vs Ink Saver */}
@@ -1486,12 +1594,12 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
                 <div className="w-full overflow-x-auto print:overflow-visible">
                   <table className="w-full border-collapse border border-slate-300 text-left text-xs">
                     <thead>
-                      <tr className="bg-slate-100 border-b border-slate-300 font-bold text-slate-700 text-[11px]">
+                      <tr className="bg-slate-100 border-b border-slate-300 font-bold text-slate-700 text-[10px]">
                         <th className="border-r border-slate-300 px-1 py-1.5 w-9 text-center whitespace-nowrap">ที่</th>
                         {visibleColumns.seatNumber && (
-                          <th className="border-r border-slate-300 px-1 py-1.5 w-14 text-center whitespace-nowrap">
+                          <th className="border-r border-slate-300 px-1 py-1.5 text-center whitespace-nowrap min-w-[56px]">
                             <div className="flex items-center justify-center gap-0.5 group">
-                              <span className="whitespace-nowrap">เลขที่นั่ง</span>
+                              <span className="whitespace-nowrap text-[10px] font-bold leading-none">เลขที่นั่ง</span>
                               <button
                                 type="button"
                                 onClick={() => toggleColumn('seatNumber')}
@@ -1504,9 +1612,9 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
                           </th>
                         )}
                         {visibleColumns.groupSpecificCode && (
-                          <th className="border-r border-slate-300 px-1 py-1.5 w-14 text-center whitespace-nowrap">
+                          <th className="border-r border-slate-300 px-1 py-1.5 text-center whitespace-nowrap min-w-[58px]">
                             <div className="flex items-center justify-center gap-0.5 group">
-                              <span className="whitespace-nowrap">รหัสกลุ่ม</span>
+                              <span className="whitespace-nowrap text-[10px] font-bold leading-none">รหัสกลุ่ม</span>
                               <button
                                 type="button"
                                 onClick={() => toggleColumn('groupSpecificCode')}
@@ -1521,7 +1629,7 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
                         {visibleColumns.studentCode && (
                           <th className="border-r border-slate-300 px-1 py-1.5 w-20 text-center whitespace-nowrap">
                             <div className="flex items-center justify-center gap-0.5 group">
-                              <span className="whitespace-nowrap">รหัสนิสิต</span>
+                              <span className="whitespace-nowrap text-[10px] font-bold leading-none">รหัสนิสิต</span>
                               <button
                                 type="button"
                                 onClick={() => toggleColumn('studentCode')}
@@ -1537,7 +1645,7 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
                         {visibleColumns.major && (
                           <th className="border-r border-slate-300 px-1.5 py-1.5 text-center whitespace-nowrap w-28">
                             <div className="flex items-center justify-center gap-0.5 group">
-                              <span className="whitespace-nowrap">สาขาวิชา / ชั้นปี</span>
+                              <span className="whitespace-nowrap text-[10px] font-bold leading-none">สาขาวิชา / ชั้นปี</span>
                               <button
                                 type="button"
                                 onClick={() => toggleColumn('major')}
@@ -1550,9 +1658,9 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
                           </th>
                         )}
                         {visibleColumns.status && (
-                          <th className="border-r border-slate-300 px-1 py-1.5 w-14 text-center whitespace-nowrap">
+                          <th className="border-r border-slate-300 px-1 py-1.5 text-center whitespace-nowrap min-w-[50px]">
                             <div className="flex items-center justify-center gap-0.5 group">
-                              <span className="whitespace-nowrap">สถานะ</span>
+                              <span className="whitespace-nowrap text-[10px] font-bold leading-none">สถานะ</span>
                               <button
                                 type="button"
                                 onClick={() => toggleColumn('status')}
@@ -1567,7 +1675,7 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
                         {visibleColumns.signature && (
                           <th className="px-1.5 py-1.5 w-24 text-center whitespace-nowrap">
                             <div className="flex items-center justify-center gap-0.5 group">
-                              <span className="whitespace-nowrap">ลายมือชื่อ / เช็คอิน</span>
+                              <span className="whitespace-nowrap text-[10px] font-bold leading-none">ลายมือชื่อ / เช็คอิน</span>
                               <button
                                 type="button"
                                 onClick={() => toggleColumn('signature')}
@@ -1676,6 +1784,7 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
                       group.registrations,
                       group.groupName
                     );
+                    const isEn = isGroupEnglish(group);
 
                     return (
                       <div
@@ -1686,16 +1795,18 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
                         {/* Header */}
                         <div>
                           <div className="border-b-2 border-slate-800 pb-2.5 flex flex-col gap-2">
-                            {/* Centered Document Title Block (กึ่งกลางหน้า และขนาดตัวอักษรขยายตามต้องการ) */}
+                            {/* Centered Document Title Block (ปรับภาษาตามหลักสูตร Thai/English) */}
                             <div className="text-center space-y-0.5">
                               {/* แถวที่ 1: คณะพุทธศาสตร์ มหาวิทยาลัยมหาจุฬาลงกรณราชวิทยาลัย */}
                               <div className="text-sm sm:text-base font-bold text-slate-800 tracking-wide">
-                                คณะพุทธศาสตร์ มหาวิทยาลัยมหาจุฬาลงกรณราชวิทยาลัย
+                                {isEn
+                                  ? 'Faculty of Buddhism, Mahachulalongkornrajavidyalaya University'
+                                  : 'คณะพุทธศาสตร์ มหาวิทยาลัยมหาจุฬาลงกรณราชวิทยาลัย'}
                               </div>
 
-                              {/* แถวที่ 2: บัญชีรายชื่อนิสิตเรียงตามรหัสกลุ่ม - {groupDisplayName} */}
+                              {/* แถวที่ 2: บัญชีรายชื่อนิสิตเข้าร่วมแบบรายวัน - {groupDisplayName} */}
                               <h2 className="text-base sm:text-lg font-black text-slate-900 tracking-tight flex items-center justify-center gap-2">
-                                <span>บัญชีรายชื่อนิสิตเรียงตามรหัสกลุ่ม</span>
+                                <span>{isEn ? 'Daily Student Attendance Roster' : 'บัญชีรายชื่อนิสิตเข้าร่วมแบบรายวัน'}</span>
                                 <span className="text-xs sm:text-sm font-bold px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-900 border border-blue-300 print:border-slate-400 print:bg-slate-100">
                                   {groupDisplayName}
                                 </span>
@@ -1703,37 +1814,51 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
 
                               {/* แถวที่ 3: โครงการปฏิบัติวิปัสสนากัมมัฏฐาน นิสิตคณะพุทธศาสตร์ */}
                               <div className="text-sm sm:text-base font-bold text-slate-900">
-                                {event.title}
+                                {isEn
+                                  ? 'Vipassana Meditation Practicum Project, Faculty of Buddhism'
+                                  : (event.title || 'โครงการปฏิบัติวิปัสสนากัมมัฏฐาน นิสิตคณะพุทธศาสตร์')}
                               </div>
                             </div>
 
-                            {/* แถวข้อมูลสถานที่ + ช่วงเวลา และฝั่งขวา: จำนวน + วันที่ (ย้ายตามลูกศรสีแดง) */}
+                            {/* แถวข้อมูลสถานที่ + ช่วงเวลา และฝั่งขวา: จำนวน + วันที่ */}
                             <div className="flex flex-col sm:flex-row items-end justify-between gap-2 pt-1 text-xs text-slate-700">
                               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 self-start sm:self-auto">
                                 <span>
-                                  • สถานที่: {event.location || config.venueName || 'อาคารโพธิญาณมหาวิชชาลัย'}
+                                  • {isEn ? 'Venue:' : 'สถานที่:'} {getVenueText(isEn)}
                                 </span>
                                 {event.startDate && (
                                   <span>
-                                    • ช่วงเวลา: {new Date(event.startDate).toLocaleDateString('th-TH')}
-                                    {event.endDate &&
-                                      ` - ${new Date(event.endDate).toLocaleDateString('th-TH')}`}
+                                    • {isEn ? 'Period:' : 'ช่วงเวลา:'} {getPeriodText(isEn)}
                                   </span>
                                 )}
                               </div>
 
-                              {/* ฝั่งขวาสุด: จำนวน: XX รูป/คน (ย้ายตามลูกศรสีแดงมาอยู่เหนือวันที่) */}
+                              {/* ฝั่งขวาสุด: จำนวน: XX รูป/คน และ วันที่ */}
                               <div className="text-right text-xs shrink-0 flex flex-col items-end self-end font-medium">
                                 <div className="font-bold text-slate-900">
-                                  จำนวน: {group.registrations.length} รูป/คน
+                                  {isEn
+                                    ? `Total: ${group.registrations.length} monks/persons`
+                                    : `จำนวน: ${group.registrations.length} รูป/คน`}
                                 </div>
                                 <div className="text-xs text-slate-800 mt-0.5">
                                   <input
                                     type="text"
-                                    value={customRosterDate}
+                                    value={
+                                      customRosterDate === 'วันที่.......เดือน .................... พ.ศ. ........' && isEn
+                                        ? 'Date: ...... Month: .................... B.E./A.D. ........'
+                                        : customRosterDate
+                                    }
                                     onChange={(e) => setCustomRosterDate(e.target.value)}
                                     className="text-right bg-transparent border-b border-dashed border-slate-300 hover:border-blue-400 focus:border-blue-500 focus:outline-hidden print:border-none print:p-0 text-xs text-slate-800 font-medium cursor-text"
-                                    style={{ width: `${Math.max(customRosterDate.length + 2, 32)}ch` }}
+                                    style={{
+                                      width: `${Math.max(
+                                        (customRosterDate === 'วันที่.......เดือน .................... พ.ศ. ........' && isEn
+                                          ? 'Date: ...... Month: .................... B.E./A.D. ........'
+                                          : customRosterDate
+                                        ).length + 2,
+                                        32
+                                      )}ch`,
+                                    }}
                                     title="คลิกเพื่อแก้ไขวันที่ เดือน ปี ได้โดยตรง"
                                   />
                                 </div>
@@ -1762,12 +1887,16 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
                           <div className="w-full overflow-x-auto print:overflow-visible my-2.5">
                             <table className="w-full border-collapse border border-slate-300 text-left text-xs">
                               <thead>
-                                <tr className="bg-slate-100 border-b border-slate-300 font-bold text-slate-700 text-[11px]">
-                                  <th className="border-r border-slate-300 px-1 py-1.5 w-9 text-center whitespace-nowrap">ที่</th>
+                                <tr className="bg-slate-100 border-b border-slate-300 font-bold text-slate-700 text-[10px]">
+                                  <th className="border-r border-slate-300 px-1 py-1.5 w-9 text-center whitespace-nowrap">
+                                    {isEn ? 'No.' : 'ที่'}
+                                  </th>
                                   {visibleColumns.seatNumber && (
-                                    <th className="border-r border-slate-300 px-1 py-1.5 w-14 text-center whitespace-nowrap">
+                                    <th className="border-r border-slate-300 px-1 py-1.5 text-center whitespace-nowrap min-w-[56px]">
                                       <div className="flex items-center justify-center gap-0.5 group">
-                                        <span className="whitespace-nowrap">เลขที่นั่ง</span>
+                                        <span className="whitespace-nowrap text-[10px] font-bold leading-none">
+                                          {isEn ? 'Seat No.' : 'เลขที่นั่ง'}
+                                        </span>
                                         <button
                                           type="button"
                                           onClick={() => toggleColumn('seatNumber')}
@@ -1780,9 +1909,11 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
                                     </th>
                                   )}
                                   {visibleColumns.groupSpecificCode && (
-                                    <th className="border-r border-slate-300 px-1 py-1.5 w-14 text-center whitespace-nowrap">
+                                    <th className="border-r border-slate-300 px-1 py-1.5 text-center whitespace-nowrap min-w-[58px]">
                                       <div className="flex items-center justify-center gap-0.5 group">
-                                        <span className="whitespace-nowrap">รหัสกลุ่ม</span>
+                                        <span className="whitespace-nowrap text-[10px] font-bold leading-none">
+                                          {isEn ? 'Group' : 'รหัสกลุ่ม'}
+                                        </span>
                                         <button
                                           type="button"
                                           onClick={() => toggleColumn('groupSpecificCode')}
@@ -1797,7 +1928,9 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
                                   {visibleColumns.studentCode && (
                                     <th className="border-r border-slate-300 px-1 py-1.5 w-20 text-center whitespace-nowrap">
                                       <div className="flex items-center justify-center gap-0.5 group">
-                                        <span className="whitespace-nowrap">รหัสนิสิต</span>
+                                        <span className="whitespace-nowrap text-[10px] font-bold leading-none">
+                                          {isEn ? 'Student ID' : 'รหัสนิสิต'}
+                                        </span>
                                         <button
                                           type="button"
                                           onClick={() => toggleColumn('studentCode')}
@@ -1809,11 +1942,15 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
                                       </div>
                                     </th>
                                   )}
-                                  <th className="border-r border-slate-300 px-2 py-1.5 whitespace-nowrap text-left min-w-[120px]">ชื่อ - นามสกุล</th>
+                                  <th className="border-r border-slate-300 px-2 py-1.5 whitespace-nowrap text-left min-w-[120px]">
+                                    {isEn ? 'Full Name' : 'ชื่อ - นามสกุล'}
+                                  </th>
                                   {visibleColumns.major && (
                                     <th className="border-r border-slate-300 px-1.5 py-1.5 text-center whitespace-nowrap w-28">
                                       <div className="flex items-center justify-center gap-0.5 group">
-                                        <span className="whitespace-nowrap">สาขาวิชา / ชั้นปี</span>
+                                        <span className="whitespace-nowrap text-[10px] font-bold leading-none">
+                                          {isEn ? 'Major / Year' : 'สาขาวิชา / ชั้นปี'}
+                                        </span>
                                         <button
                                           type="button"
                                           onClick={() => toggleColumn('major')}
@@ -1826,9 +1963,11 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
                                     </th>
                                   )}
                                   {visibleColumns.status && (
-                                    <th className="border-r border-slate-300 px-1 py-1.5 w-14 text-center whitespace-nowrap">
+                                    <th className="border-r border-slate-300 px-1 py-1.5 text-center whitespace-nowrap min-w-[50px]">
                                       <div className="flex items-center justify-center gap-0.5 group">
-                                        <span className="whitespace-nowrap">สถานะ</span>
+                                        <span className="whitespace-nowrap text-[10px] font-bold leading-none">
+                                          {isEn ? 'Status' : 'สถานะ'}
+                                        </span>
                                         <button
                                           type="button"
                                           onClick={() => toggleColumn('status')}
@@ -1843,7 +1982,9 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
                                   {visibleColumns.signature && (
                                     <th className="px-1.5 py-1.5 w-24 text-center whitespace-nowrap">
                                       <div className="flex items-center justify-center gap-0.5 group">
-                                        <span className="whitespace-nowrap">ลายมือชื่อ / เช็คอิน</span>
+                                        <span className="whitespace-nowrap text-[10px] font-bold leading-none">
+                                          {isEn ? 'Signature' : 'ลายมือชื่อ / เช็คอิน'}
+                                        </span>
                                         <button
                                           type="button"
                                           onClick={() => toggleColumn('signature')}
@@ -1879,7 +2020,7 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
                                       {visibleColumns.groupSpecificCode && (
                                         <td className="border-r border-slate-300 px-1 py-1 text-center font-bold text-slate-800 whitespace-nowrap text-[11px]">
                                           {reg.groupSpecificCode ||
-                                            (reg.groupNumber ? `กลุ่ม ${reg.groupNumber}` : '—')}
+                                            (reg.groupNumber ? (isEn ? `Grp ${reg.groupNumber}` : `กลุ่ม ${reg.groupNumber}`) : '—')}
                                         </td>
                                       )}
                                       {visibleColumns.studentCode && (
@@ -1893,7 +2034,7 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
                                       {visibleColumns.major && (
                                         <td className="border-r border-slate-300 px-1.5 py-1 text-slate-600 text-[9.5px] whitespace-nowrap leading-tight">
                                           {reg.major || reg.department || '—'}{' '}
-                                          {reg.yearLevel ? `ปี ${reg.yearLevel}` : ''}
+                                          {reg.yearLevel ? (isEn ? `Yr ${reg.yearLevel}` : `ปี ${reg.yearLevel}`) : ''}
                                         </td>
                                       )}
                                       {visibleColumns.status && (
@@ -1905,14 +2046,14 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
                                                 : 'bg-slate-200 text-slate-800'
                                             }`}
                                           >
-                                            {theme ? theme.shortLabel : 'ผู้เข้าร่วม'}
+                                            {isEn ? getEnglishStatusLabel(cat) : (theme ? theme.shortLabel : 'ผู้เข้าร่วม')}
                                           </span>
                                         </td>
                                       )}
                                       {visibleColumns.signature && (
                                         <td className="px-1.5 py-1 text-center text-xs whitespace-nowrap">
                                           {isChecked ? (
-                                            <span className="text-emerald-700 font-bold text-[10px]">✓ เช็คอินแล้ว</span>
+                                            <span className="text-emerald-700 font-bold text-[10px]">{isEn ? '✓ Checked' : '✓ เช็คอินแล้ว'}</span>
                                           ) : (
                                             <span className="text-slate-300 font-mono text-[10px]">[ &nbsp; &nbsp; &nbsp; &nbsp; ]</span>
                                           )}
@@ -1937,7 +2078,7 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
                                       >
                                         <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
                                           <span className="font-bold text-slate-900 shrink-0 text-xs">
-                                            อาจารย์ดูแลกลุ่ม:
+                                            {isEn ? 'Group Advisor / Instructor:' : 'อาจารย์ดูแลกลุ่ม:'}
                                           </span>
                                           <span className="print:hidden flex-1 min-w-[140px]">
                                             <input
@@ -1953,9 +2094,9 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
                                                   [group.groupId]: e.target.value,
                                                 }))
                                               }
-                                              placeholder="ระบุชื่ออาจารย์ดูแลกลุ่ม หรือเว้นว่างเป็นจุดไข่ปลา..."
+                                              placeholder={isEn ? 'Advisor name or leave dotted line...' : 'ระบุชื่ออาจารย์ดูแลกลุ่ม หรือเว้นว่างเป็นจุดไข่ปลา...'}
                                               className="bg-transparent border-b border-dashed border-slate-300 hover:border-blue-400 focus:border-blue-500 focus:outline-hidden text-xs font-semibold text-slate-900 w-full max-w-[240px]"
-                                              title="คลิกเพื่อระบุ/แก้ไขชื่ออาจารย์ดูแลกลุ่ม"
+                                              title={isEn ? 'Click to edit advisor name' : 'คลิกเพื่อระบุ/แก้ไขชื่ออาจารย์ดูแลกลุ่ม'}
                                             />
                                           </span>
                                           <span className="hidden print:inline font-semibold text-slate-900 text-xs">
@@ -1970,7 +2111,7 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
                                         className="px-2.5 py-2 text-center text-xs text-slate-800 align-middle"
                                       >
                                         <div className="flex items-center justify-center gap-1.5 whitespace-nowrap">
-                                          <span className="font-bold text-slate-900 shrink-0 text-xs">ลงลายมือชื่อ:</span>
+                                          <span className="font-bold text-slate-900 shrink-0 text-xs">{isEn ? 'Signature:' : 'ลงลายมือชื่อ:'}</span>
                                           <span className="inline-block border-b border-dotted border-slate-600 w-28 text-transparent select-none">
                                             ...................................
                                           </span>
@@ -1987,14 +2128,20 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
                         {/* Footer */}
                         <div className="border-t border-slate-300 pt-2.5 mt-2 flex items-center justify-between text-[11px] text-slate-500">
                           <div>
-                            รวมนิสิตในกลุ่ม {group.registrations.length} รูป/คน • {groupDisplayName}
+                            {isEn
+                              ? `Total in group: ${group.registrations.length} monks/persons • ${groupDisplayName}`
+                              : `รวมนิสิตในกลุ่ม ${group.registrations.length} รูป/คน • ${groupDisplayName}`}
                             {displayedGroupRosters.length > 1 && (
                               <span className="ml-2 font-mono text-[10px]">
-                                (กลุ่มที่ {gIdx + 1}/{displayedGroupRosters.length})
+                                ({isEn ? `Group ${gIdx + 1} of ${displayedGroupRosters.length}` : `กลุ่มที่ ${gIdx + 1}/${displayedGroupRosters.length}`})
                               </span>
                             )}
                           </div>
-                          <div>ระบบสารสนเทศวิปัสสนากัมมัฏฐาน คณะพุทธศาสตร์ มหาวิทยาลัยมหาจุฬาลงกรณราชวิทยาลัย</div>
+                          <div>
+                            {isEn
+                              ? 'Information System of Vipassana Practicum, Faculty of Buddhism, MCU'
+                              : 'ระบบสารสนเทศวิปัสสนากัมมัฏฐาน คณะพุทธศาสตร์ มหาวิทยาลัยมหาจุฬาลงกรณราชวิทยาลัย'}
+                          </div>
                         </div>
                       </div>
                     );
