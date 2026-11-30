@@ -1397,9 +1397,9 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
                               </div>
                             </div>
 
-                            {/* แถวข้อมูลสถานที่ + ช่วงเวลา (ย้ายช่วงเวลามาต่อจากท้ายแถวสถานที่) และจำนวน/วันที่ */}
-                            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 pt-1 text-xs text-slate-700">
-                              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                            {/* แถวข้อมูลสถานที่ + ช่วงเวลา และฝั่งขวา: จำนวน + วันที่ (ย้ายตามลูกศรสีแดง) */}
+                            <div className="flex flex-col sm:flex-row items-end justify-between gap-2 pt-1 text-xs text-slate-700">
+                              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 self-start sm:self-auto">
                                 <span>
                                   • สถานที่: {event.location || config.venueName || 'อาคารโพธิญาณมหาวิชชาลัย'}
                                 </span>
@@ -1412,12 +1412,12 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
                                 )}
                               </div>
 
-                              {/* ฝั่งขวา: จำนวนในกลุ่ม และ วันที่แก้ไขได้ (ไม่แสดงคำว่า "พิมพ์เมื่อ:") */}
-                              <div className="flex items-center gap-3 self-end sm:self-auto shrink-0 font-medium">
-                                <div className="font-bold text-slate-800">
-                                  จำนวนในกลุ่ม: {group.registrations.length} คน
+                              {/* ฝั่งขวาสุด: จำนวน: XX รูป/คน (ย้ายตามลูกศรสีแดงมาอยู่เหนือวันที่) */}
+                              <div className="text-right text-xs shrink-0 flex flex-col items-end self-end font-medium">
+                                <div className="font-bold text-slate-900">
+                                  จำนวน: {group.registrations.length} รูป/คน
                                 </div>
-                                <div className="text-xs text-slate-800">
+                                <div className="text-xs text-slate-800 mt-0.5">
                                   <input
                                     type="text"
                                     value={customRosterDate}
@@ -1553,7 +1553,7 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
                         {/* Footer */}
                         <div className="border-t border-slate-300 pt-2.5 mt-2 flex items-center justify-between text-[11px] text-slate-500">
                           <div>
-                            รวมนิสิตในกลุ่ม {group.registrations.length} รายการ • {groupDisplayName}
+                            รวมนิสิตในกลุ่ม {group.registrations.length} รูป/คน • {groupDisplayName}
                             {displayedGroupRosters.length > 1 && (
                               <span className="ml-2 font-mono text-[10px]">
                                 (กลุ่มที่ {gIdx + 1}/{displayedGroupRosters.length})
