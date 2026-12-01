@@ -9,7 +9,7 @@ export type BadgeLayoutMode =
 
 export type BadgeOrientation = 'VERTICAL' | 'HORIZONTAL';
 export type BadgeColorTheme = 'GOLD' | 'PURPLE' | 'NAVY' | 'CRIMSON' | 'CLASSIC_BLACK';
-export type BadgeFontSize = 'SMALL' | 'MEDIUM' | 'LARGE';
+export type BadgeFontSize = 'SMALL' | 'MEDIUM' | 'LARGE' | 'XLARGE' | 'XXLARGE';
 export type QrScaleMode = '1X' | '1.5X' | '2X' | '2.5X';
 
 export interface BadgeThemeStyles {
@@ -47,6 +47,7 @@ export interface BadgeNoQrCustomSettings {
   codeScale: number;   // e.g. 1.5, 2.0, 2.5, 3.0
   nameScale: number;   // e.g. 0.8, 1.0, 1.25, 1.5
   lineGap: number;     // px spacing between lines (2, 4, 6, 8, 10, 14)
+  groupCodeInline: boolean; // Place groupSpecificCode right after the group pill on the same row
 }
 
 export const DEFAULT_NO_QR_SETTINGS: BadgeNoQrCustomSettings = {
@@ -56,7 +57,77 @@ export const DEFAULT_NO_QR_SETTINGS: BadgeNoQrCustomSettings = {
   codeScale: 2.5,
   nameScale: 1.0,
   lineGap: 6,
+  groupCodeInline: true,
 };
+
+/**
+ * Typography scaling configuration for badge header & body across 5 size tiers.
+ */
+export function getBadgeFontScale(fontSize: BadgeFontSize): BadgeFontScale {
+  switch (fontSize) {
+    case 'XXLARGE':
+      return {
+        headerOrg: 'text-[14.5px] sm:text-[16.5px]',
+        headerUniv: 'text-[10px] sm:text-[11px]',
+        headerProject: 'text-[11.5px] sm:text-[13px]',
+        groupPill: 'text-[12.5px] sm:text-[14px] px-3 py-0.5',
+        degree: 'text-[13.5px] sm:text-[15px] font-extrabold',
+        major: 'text-[10.5px] sm:text-[12px]',
+        code: 'text-[15px] sm:text-[17px]',
+        name: 'text-[14.5px] sm:text-[16px]',
+        footer: 'text-[10px] sm:text-[11px]',
+      };
+    case 'XLARGE':
+      return {
+        headerOrg: 'text-[12.5px] sm:text-[14px]',
+        headerUniv: 'text-[9.5px] sm:text-[10.5px]',
+        headerProject: 'text-[10.5px] sm:text-[12px]',
+        groupPill: 'text-[12px] sm:text-[13px] px-2.5 py-0.5',
+        degree: 'text-[12.5px] sm:text-[14px] font-extrabold',
+        major: 'text-[9.5px] sm:text-[11px]',
+        code: 'text-[14px] sm:text-[15.5px]',
+        name: 'text-[13.5px] sm:text-[15px]',
+        footer: 'text-[9.5px] sm:text-[10.5px]',
+      };
+    case 'LARGE':
+      return {
+        headerOrg: 'text-[11px] sm:text-[12px]',
+        headerUniv: 'text-[8.5px] sm:text-[9.5px]',
+        headerProject: 'text-[9.5px] sm:text-[10.5px]',
+        groupPill: 'text-[11px] sm:text-[12px] px-2.5 py-0.5',
+        degree: 'text-[11.5px] sm:text-[12.5px] font-extrabold',
+        major: 'text-[8.5px] sm:text-[9.5px]',
+        code: 'text-[13px] sm:text-[14.5px]',
+        name: 'text-[12px] sm:text-[13.5px]',
+        footer: 'text-[9px] sm:text-[9.5px]',
+      };
+    case 'SMALL':
+      return {
+        headerOrg: 'text-[8.5px] sm:text-[9px]',
+        headerUniv: 'text-[7px] sm:text-[7.5px]',
+        headerProject: 'text-[7.5px] sm:text-[8px]',
+        groupPill: 'text-[9.5px] sm:text-[10px] px-2 py-0.5',
+        degree: 'text-[9.5px] sm:text-[10.5px] font-bold',
+        major: 'text-[7px] sm:text-[7.5px]',
+        code: 'text-[11px] sm:text-[12px]',
+        name: 'text-[10.5px] sm:text-[11px]',
+        footer: 'text-[7.5px] sm:text-[8px]',
+      };
+    case 'MEDIUM':
+    default:
+      return {
+        headerOrg: 'text-[9.5px] sm:text-[10px]',
+        headerUniv: 'text-[8px] sm:text-[8.5px]',
+        headerProject: 'text-[8.5px] sm:text-[9.2px]',
+        groupPill: 'text-[10px] sm:text-[11px] px-2.5 py-0.5',
+        degree: 'text-[10.5px] sm:text-[11.5px] font-extrabold',
+        major: 'text-[8px] sm:text-[8.5px]',
+        code: 'text-[12px] sm:text-[13px]',
+        name: 'text-[11.5px] sm:text-[12.5px]',
+        footer: 'text-[8px] sm:text-[8.5px]',
+      };
+  }
+}
 
 /**
  * Detect if practitioner is in an English or International program/group.

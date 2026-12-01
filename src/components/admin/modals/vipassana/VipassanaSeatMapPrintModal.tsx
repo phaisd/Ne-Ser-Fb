@@ -31,6 +31,7 @@ import {
 } from '@/services/events/seatingUtils';
 import { formatSeatCode } from './seat-map';
 import { formatGroupDisplay } from '@/lib/events/groupImport';
+import { captureElementToCanvas } from '@/lib/utils/dom-capture';
 
 interface VipassanaSeatMapPrintModalProps {
   isOpen: boolean;
@@ -395,7 +396,6 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
     setPngProgress('เตรียมบันทึกรูปภาพ...');
 
     try {
-      const html2canvas = (await import('html2canvas-pro')).default;
       const cleanEventTitle = event.title.replace(/[\/\\:*?"<>|]/g, '_').slice(0, 40);
       const today = new Date().toISOString().slice(0, 10);
 
@@ -407,17 +407,17 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
         el.style.boxShadow = 'none';
         el.style.borderRadius = '0';
 
-        const canvas = await html2canvas(el, {
-          scale: 2,
-          useCORS: true,
-          logging: false,
-          backgroundColor: '#ffffff',
-          windowWidth: el.scrollWidth,
-        });
-
-        el.style.border = origBorder;
-        el.style.boxShadow = origShadow;
-        el.style.borderRadius = origRadius;
+        let canvas: HTMLCanvasElement;
+        try {
+          canvas = await captureElementToCanvas(el, {
+            scale: 2,
+            backgroundColor: '#ffffff',
+          });
+        } finally {
+          el.style.border = origBorder;
+          el.style.boxShadow = origShadow;
+          el.style.borderRadius = origRadius;
+        }
 
         const imgData = canvas.toDataURL('image/png');
         const link = document.createElement('a');

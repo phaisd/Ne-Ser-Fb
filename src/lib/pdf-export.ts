@@ -1,7 +1,9 @@
 /**
  * Exports an HTML element directly to a standard A4 PDF file.
- * Loads html2canvas-pro and jsPDF dynamically on demand to minimize initial bundle size.
+ * Uses Thai/Pali-safe DOM capture (modern-screenshot with html2canvas-pro fallback) and jsPDF.
  */
+import { captureElementToCanvas } from './utils/dom-capture';
+
 export async function exportElementToPdf(
   elementId: string,
   filename: string = 'หนังสือรับรอง_มจร.pdf'
@@ -13,19 +15,12 @@ export async function exportElementToPdf(
   }
 
   try {
-    const [{ default: html2canvas }, { default: jsPDF }] = await Promise.all([
-      import('html2canvas-pro'),
-      import('jspdf'),
-    ]);
+    const { jsPDF } = await import('jspdf');
 
-    // Generate high resolution canvas
-    const canvas = await html2canvas(element, {
+    // Generate high resolution canvas with native browser Thai/Pali text shaping
+    const canvas = await captureElementToCanvas(element, {
       scale: 2,
-      useCORS: true,
-      logging: false,
       backgroundColor: '#ffffff',
-      windowWidth: element.scrollWidth,
-      windowHeight: element.scrollHeight,
     });
 
     const imgData = canvas.toDataURL('image/jpeg', 0.98);

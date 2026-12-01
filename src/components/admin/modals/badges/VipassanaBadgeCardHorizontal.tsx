@@ -28,6 +28,8 @@ interface VipassanaBadgeCardHorizontalProps {
   qrCodeUrl?: string;
   showScanPass: boolean;
   showStudentName?: boolean;
+  showStudentCode?: boolean;
+  showVasa?: boolean;
   showQrCode?: boolean;
   noQrSettings?: BadgeNoQrCustomSettings;
   footerLocationText?: string;
@@ -49,6 +51,8 @@ export const VipassanaBadgeCardHorizontal: React.FC<VipassanaBadgeCardHorizontal
   qrCodeUrl,
   showScanPass,
   showStudentName = true,
+  showStudentCode = false,
+  showVasa = false,
   showQrCode = true,
   noQrSettings = DEFAULT_NO_QR_SETTINGS,
   footerLocationText,
@@ -85,7 +89,7 @@ export const VipassanaBadgeCardHorizontal: React.FC<VipassanaBadgeCardHorizontal
 
       {/* Top: Header */}
       <div className={`text-center border-b ${themeConfig.headerBorder} pb-1 shrink-0 relative z-10`}>
-        <div className={`flex items-center justify-center gap-1.5 ${fontScale.headerOrg} font-extrabold uppercase tracking-wide ${themeConfig.headerOrg} leading-tight`}>
+        <div className={`flex items-center justify-center gap-1.5 ${fontScale.headerOrg} font-extrabold uppercase tracking-wide ${themeConfig.headerOrg} leading-[1.35]`}>
           {systemLogoUrl ? (
             <img
               src={systemLogoUrl}
@@ -98,7 +102,7 @@ export const VipassanaBadgeCardHorizontal: React.FC<VipassanaBadgeCardHorizontal
           )}
           <span>{isEnglish ? 'Faculty of Buddhism • MCU' : 'คณะพุทธศาสตร์ มจร'}</span>
         </div>
-        <div className={`${fontScale.headerProject} font-bold ${themeConfig.headerProject} leading-tight pt-0.5 break-words line-clamp-2`}>
+        <div className={`${fontScale.headerProject} font-bold ${themeConfig.headerProject} leading-[1.35] pt-0.5 break-words`}>
           {isEnglish ? 'Annual Vipassana Meditation' : `โครงการปฏิบัติวิปัสสนากัมมัฏฐาน ปี ${eventYearTh}`}
         </div>
       </div>
@@ -108,33 +112,37 @@ export const VipassanaBadgeCardHorizontal: React.FC<VipassanaBadgeCardHorizontal
         <div className="py-1 flex items-center justify-between gap-2 flex-1 my-auto relative z-10">
           <div className="flex-1 space-y-0.5 min-w-0">
             <div className="flex items-center gap-1.5 flex-wrap">
-              <span className={`px-2 py-0.2 rounded-full ${fontScale.groupPill} font-black border ${themeConfig.groupPill}`}>
+              <span className={`px-2 py-0.5 rounded-full ${fontScale.groupPill} font-black border leading-[1.35] ${themeConfig.groupPill}`}>
                 {formatBadgeGroupLabel(gNum, isEnglish)}
               </span>
               {reg.groupSpecificCode && (
-                <span className={`font-mono font-black ${fontScale.code} px-2 py-0.2 rounded ${themeConfig.participantCode} shadow-2xs`}>
+                <span className={`font-mono font-black ${fontScale.code} px-1.5 py-0.5 rounded leading-[1.2] ${themeConfig.participantCode} shadow-2xs`}>
                   {reg.groupSpecificCode}
                 </span>
               )}
             </div>
 
             {showStudentName && (
-              <div className={`font-extrabold ${fontScale.name} ${themeConfig.participantName} leading-snug line-clamp-2 break-words pt-0.5`}>
+              <div className={`font-extrabold ${fontScale.name} ${themeConfig.participantName} leading-[1.4] break-words pt-0.5`}>
                 {reg.studentName}
               </div>
             )}
 
-            <div className={`font-mono font-bold ${fontScale.code} ${themeConfig.participantCode}`}>
-              {reg.studentCode}
-            </div>
+            {showStudentCode && reg.studentCode && (
+              <div className={`font-mono font-bold ${fontScale.code} ${themeConfig.participantCode} leading-[1.25]`}>
+                {reg.studentCode}
+              </div>
+            )}
 
-            <div className="flex flex-wrap items-baseline gap-x-1.5 leading-tight pt-0.5">
+            <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 leading-[1.4] pt-0.5">
               <span className={`${fontScale.degree} font-extrabold ${themeConfig.degreeText}`}>
                 {formatBadgeDegree(reg.degreeLevel, isEnglish)}
               </span>
-              {reg.vasa && <span className="text-[8.5px] text-slate-500">({reg.vasa} พรรษา)</span>}
+              {showVasa && reg.vasa && (
+                <span className="text-[8.5px] text-slate-500">({reg.vasa} พรรษา)</span>
+              )}
               {cleanedMajor && (
-                <span className={`${fontScale.major} font-semibold ${themeConfig.majorText} truncate max-w-[130px]`} title={cleanedMajor}>
+                <span className={`${fontScale.major} font-semibold ${themeConfig.majorText} break-words`} title={cleanedMajor}>
                   {cleanedMajor}
                 </span>
               )}
@@ -172,14 +180,14 @@ export const VipassanaBadgeCardHorizontal: React.FC<VipassanaBadgeCardHorizontal
           </div>
         </div>
       ) : (
-        /* Middle: Centered 5-Line Text Layout when QR Code is Hidden */
+        /* Middle: Centered Text Layout when QR Code is Hidden (Thai-safe line-heights & no vowel clipping) */
         <div
-          className="flex flex-col items-center justify-center text-center my-auto px-2 py-1 w-full min-w-0 flex-1 relative z-10"
+          className="flex flex-col items-center justify-center text-center my-auto px-2 py-1 w-full min-w-0 flex-1 relative z-10 overflow-visible"
           style={{ gap: `${settings.lineGap}px` }}
         >
           {/* 1. ระดับ */}
           <div
-            className={`font-black ${themeConfig.degreeText} w-full truncate leading-tight tracking-tight`}
+            className={`font-black ${themeConfig.degreeText} w-full leading-[1.45] py-0.5 tracking-tight break-words overflow-visible`}
             style={{ fontSize: `${Math.round(11 * settings.degreeScale)}px` }}
             title={formatBadgeDegree(reg.degreeLevel, isEnglish)}
           >
@@ -189,7 +197,7 @@ export const VipassanaBadgeCardHorizontal: React.FC<VipassanaBadgeCardHorizontal
           {/* 2. สาขาวิชา */}
           {cleanedMajor && (
             <div
-              className={`font-bold ${themeConfig.majorText} w-full truncate leading-tight`}
+              className={`font-bold ${themeConfig.majorText} w-full leading-[1.45] py-0.5 break-words overflow-visible`}
               style={{ fontSize: `${Math.round(9 * settings.majorScale)}px` }}
               title={cleanedMajor}
             >
@@ -197,29 +205,47 @@ export const VipassanaBadgeCardHorizontal: React.FC<VipassanaBadgeCardHorizontal
             </div>
           )}
 
-          {/* 3. กลุ่ม (สีเขียว) */}
-          <div className="w-full flex justify-center py-0.5">
-            <span
-              className="inline-block font-black rounded-full px-4 py-0.5 border border-emerald-400 bg-emerald-50 text-emerald-900 shadow-2xs truncate max-w-full leading-normal"
-              style={{ fontSize: `${Math.round(10 * settings.groupScale)}px` }}
-            >
-              {formatBadgeGroupLabel(gNum, isEnglish)}
-            </span>
-          </div>
-
-          {/* 4. รหัส (สีน้ำเงิน) */}
-          <div
-            className="font-mono font-black text-blue-900 tracking-wider w-full truncate leading-tight py-0.5"
-            style={{ fontSize: `${Math.round(12 * settings.codeScale)}px` }}
-            title={reg.groupSpecificCode || reg.studentCode}
-          >
-            {reg.groupSpecificCode || reg.studentCode}
-          </div>
+          {/* 3 & 4. กลุ่ม (สีเขียว) + รหัสกลุ่ม (สีน้ำเงิน): Inline by default or stacked */}
+          {settings.groupCodeInline ? (
+            <div className="w-full flex items-center justify-center flex-wrap gap-x-2.5 gap-y-1 py-0.5 overflow-visible">
+              <span
+                className="inline-block font-black rounded-full px-3.5 py-0.5 border border-emerald-400 bg-emerald-50 text-emerald-900 shadow-2xs whitespace-nowrap leading-[1.4]"
+                style={{ fontSize: `${Math.round(10 * settings.groupScale)}px` }}
+              >
+                {formatBadgeGroupLabel(gNum, isEnglish)}
+              </span>
+              <span
+                className="font-mono font-black text-blue-900 tracking-wider whitespace-nowrap leading-[1.25] py-0.5"
+                style={{ fontSize: `${Math.round(12 * settings.codeScale)}px` }}
+                title={reg.groupSpecificCode || reg.studentCode}
+              >
+                {reg.groupSpecificCode || reg.studentCode}
+              </span>
+            </div>
+          ) : (
+            <>
+              <div className="w-full flex justify-center py-0.5 overflow-visible">
+                <span
+                  className="inline-block font-black rounded-full px-4 py-0.5 border border-emerald-400 bg-emerald-50 text-emerald-900 shadow-2xs whitespace-nowrap leading-[1.4]"
+                  style={{ fontSize: `${Math.round(10 * settings.groupScale)}px` }}
+                >
+                  {formatBadgeGroupLabel(gNum, isEnglish)}
+                </span>
+              </div>
+              <div
+                className="font-mono font-black text-blue-900 tracking-wider w-full leading-[1.25] py-0.5 break-words overflow-visible"
+                style={{ fontSize: `${Math.round(12 * settings.codeScale)}px` }}
+                title={reg.groupSpecificCode || reg.studentCode}
+              >
+                {reg.groupSpecificCode || reg.studentCode}
+              </div>
+            </>
+          )}
 
           {/* 5. ชื่อนิสิต (สีแดง) */}
           {showStudentName && (
             <div
-              className="font-extrabold text-rose-900 w-full truncate leading-tight"
+              className="font-extrabold text-rose-900 w-full leading-[1.5] py-0.5 break-words overflow-visible"
               style={{ fontSize: `${Math.round(12 * settings.nameScale)}px` }}
               title={reg.studentName}
             >
@@ -232,7 +258,7 @@ export const VipassanaBadgeCardHorizontal: React.FC<VipassanaBadgeCardHorizontal
       {/* Bottom Footer (Supports 1-2 lines) */}
       <div className={`border-t ${themeConfig.footerBorder} pt-0.5 text-[7.5px] sm:text-[8px] flex items-end justify-between gap-1 shrink-0 relative z-10 min-h-[16px]`}>
         <div
-          className={`${themeConfig.footerLabel} font-bold flex-1 min-w-0 line-clamp-2 break-words leading-[1.15] whitespace-pre-line text-left`}
+          className={`${themeConfig.footerLabel} font-bold flex-1 min-w-0 line-clamp-2 break-words leading-[1.35] whitespace-pre-line text-left`}
           title={formatBadgeFooterLocation(footerLocationText, isEnglish)}
         >
           {formatBadgeFooterLocation(footerLocationText, isEnglish)}

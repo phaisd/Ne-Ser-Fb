@@ -23,8 +23,15 @@ import {
   Sparkles,
   Info,
   Check,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import { TimetableItem, AuthUser } from '@/types';
+import {
+  PrintOrientation,
+  getQuickAccessPrintLayout,
+  buildQuickAccessPrintCss,
+} from './quickAccessPrintConfig';
 
 export interface AcademicYearQuickAccessModalProps {
   isOpen: boolean;
@@ -173,6 +180,38 @@ export const AcademicYearQuickAccessModal: React.FC<AcademicYearQuickAccessModal
   const [qrMap, setQrMap] = useState<Record<AccessMode, string>>({} as any);
   const [copyFeedback, setCopyFeedback] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'QR_VIEW' | 'ALL_COURSES_LIST'>('QR_VIEW');
+
+  // A4 Print / PDF Orientation & Preview State
+  const [printOrientation, setPrintOrientation] = useState<PrintOrientation>('PORTRAIT');
+  const [showPrintPreview, setShowPrintPreview] = useState<boolean>(false);
+
+  const printLayout = useMemo(
+    () => getQuickAccessPrintLayout(printOrientation, selectedModes.length),
+    [printOrientation, selectedModes.length]
+  );
+
+  // Sync dynamic @page print CSS at the end of document.head so it reliably overrides
+  // background tab @page rules (e.g., GradeSheetPrintView) and Dark Mode styles.
+  useEffect(() => {
+    if (!isOpen || typeof document === 'undefined') return;
+    const styleId = 'quick-access-print-style';
+    let styleEl = document.getElementById(styleId) as HTMLStyleElement | null;
+    if (!styleEl) {
+      styleEl = document.createElement('style');
+      styleEl.id = styleId;
+      document.head.appendChild(styleEl);
+    } else {
+      // Ensure it stays last in document.head for cascade precedence
+      document.head.appendChild(styleEl);
+    }
+    styleEl.setAttribute('data-orientation', printOrientation);
+    styleEl.textContent = buildQuickAccessPrintCss(printOrientation);
+
+    return () => {
+      const existing = document.getElementById(styleId);
+      if (existing) existing.remove();
+    };
+  }, [isOpen, printOrientation]);
 
   // Filter courses by selected academic year and semester
   const coursesInSemester = useMemo(() => {
@@ -365,70 +404,93 @@ export const AcademicYearQuickAccessModal: React.FC<AcademicYearQuickAccessModal
     a.click();
   };
 
-  // Print Card (A4 Formatted)
+  // Print Card (A4 Formatted in selected Portrait or Landscape orientation)
   const handlePrint = () => {
+    if (typeof document !== 'undefined') {
+      const styleId = 'quick-access-print-style';
+      let styleEl = document.getElementById(styleId) as HTMLStyleElement | null;
+      if (!styleEl) {
+        styleEl = document.createElement('style');
+        styleEl.id = styleId;
+      }
+      styleEl.setAttribute('data-orientation', printOrientation);
+      styleEl.textContent = buildQuickAccessPrintCss(printOrientation);
+      document.head.appendChild(styleEl);
+    }
     window.print();
   };
 
-  if (!isOpen) return null;
+  // Segmented control for A4 Portrait / Landscape selection
+  const renderOrientationToggle = () => (
+    <div
+      className="inline-flex items-center rounded-xl bg-white p-1 border border-indigo-200 shadow-2xs"
+      role="group"
+      aria-label="เลือกแนวกระดาษ A4"
+    >
+      <button
+        type="button"
+        onClick={() => setPrintOrientation('PORTRAIT')}
+        aria-pressed={printOrientation === 'PORTRAIT'}
+        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer ${
+          printOrientation === 'PORTRAIT'
+            ? 'bg-indigo-600 text-white shadow-xs'
+            : 'text-slate-600 hover:text-indigo-900 hover:bg-indigo-50/70'
+        }`}
+        title="พิมพ์กระดาษ A4 แนวตั้ง (210 × 297 มม.)"
+      >
+        <span
+          className={`inline-block w-2.5 h-3.5 rounded-[2px] border-[1.5px] shrink-0 ${
+            printOrientation === 'PORTRAIT' ? 'border-white bg-white/20' : 'border-current'
+          }`}
+          aria-hidden="true"
+        />
+        <span>แนวตั้ง</span>
+      </button>
+      <button
+        type="button"
+        onClick={() => setPrintOrientation('LANDSCAPE')}
+        aria-pressed={printOrientation === 'LANDSCAPE'}
+        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer ${
+          printOrientation === 'LANDSCAPE'
+            ? 'bg-indigo-600 text-white shadow-xs'
+            : 'text-slate-600 hover:text-indigo-900 hover:bg-indigo-50/70'
+        }`}
+        title="พิมพ์กระดาษ A4 แนวนอน (297 × 210 มม.)"
+      >
+        <span
+          className={`inline-block w-3.5 h-2.5 rounded-[2px] border-[1.5px] shrink-0 ${
+            printOrientation === 'LANDSCAPE' ? 'border-white bg-white/20' : 'border-current'
+          }`}
+          aria-hidden="true"
+        />
+        <span>แนวนอน</span>
+        {selectedModes.length >= 3 && (
+          <span
+            className={`px-1.5 py-0.2 rounded-full text-[9px] font-black leading-tight ${
+              printOrientation === 'LANDSCAPE'
+                ? 'bg-amber-300 text-slate-950'
+                : 'bg-amber-100 text-amber-800 border border-amber-300'
+            }`}
+          >
+            แนะนำ
+          </span>
+        )}
+      </button>
+    </div>
+  );
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/75 backdrop-blur-xs overflow-y-auto animate-in fade-in duration-200 quick-access-modal-overlay">
-      {/* Dynamic Print CSS to format clean single-page A4 output */}
-      <style>{`
-        @media print {
-          @page {
-            size: A4 portrait;
-            margin: 8mm 10mm;
-          }
-          body {
-            -webkit-print-color-adjust: exact !important;
-            print-color-adjust: exact !important;
-            background: white !important;
-          }
-          .quick-access-modal-overlay {
-            position: static !important;
-            display: block !important;
-            overflow: visible !important;
-            padding: 0 !important;
-            margin: 0 !important;
-            background: transparent !important;
-            backdrop-filter: none !important;
-            -webkit-backdrop-filter: none !important;
-            width: 100% !important;
-            height: auto !important;
-            max-height: none !important;
-          }
-          .quick-access-modal-dialog,
-          .quick-access-screen-only,
-          .quick-access-scrollable {
-            display: none !important;
-          }
-          .quick-access-print-container {
-            display: block !important;
-            width: 100% !important;
-            max-width: 100% !important;
-            margin: 0 auto !important;
-            background: white !important;
-            box-sizing: border-box !important;
-            page-break-inside: avoid !important;
-            break-inside: avoid-page !important;
-          }
-          #printable-grade-sheet {
-            display: none !important;
-          }
-        }
-      `}</style>
+  // Shared A4 Printable Sheet Renderer (used for both actual printing and on-screen A4 preview)
+  const renderPrintableSheet = () => {
+    const isLandscape = printOrientation === 'LANDSCAPE';
 
-      {/* ─────────────────────────────────────────────────────────────
-          PRINTABLE SHEET CONTAINER (VISIBLE ONLY DURING PRINT)
-         ───────────────────────────────────────────────────────────── */}
-      <div className="hidden print:block quick-access-print-container">
-        <div className="text-center pb-3 border-b-2 border-slate-800">
-          <div className="text-sm font-black text-slate-900 tracking-wide uppercase">
+    return (
+      <>
+        {/* Sheet Header */}
+        <div className={`text-center border-b-2 border-slate-800 ${isLandscape ? 'pb-2.5' : 'pb-3'}`}>
+          <div className="text-xs font-black text-slate-900 tracking-wide uppercase">
             มหาวิทยาลัยมหาจุฬาลงกรณราชวิทยาลัย • คณะพุทธศาสตร์
           </div>
-          <h2 className="text-lg font-black text-teal-900 mt-0.5">
+          <h2 className={`${isLandscape ? 'text-base' : 'text-lg'} font-black text-teal-900 mt-0.5`}>
             เอกสาร QR Code & ลิงก์ด่วนเข้าใช้งานระบบสำหรับอาจารย์ผู้สอน
           </h2>
           <div className="mt-1.5 flex flex-wrap items-center justify-center gap-2 text-xs font-semibold text-slate-700">
@@ -450,69 +512,131 @@ export const AcademicYearQuickAccessModal: React.FC<AcademicYearQuickAccessModal
           </div>
         </div>
 
-        {/* QR Code Cards Grid for Print */}
-        <div
-          className={`pt-4 pb-3 ${
-            selectedModes.length === 1
-              ? 'max-w-md mx-auto'
-              : selectedModes.length === 2
-              ? 'grid grid-cols-2 gap-4 max-w-2xl mx-auto'
-              : selectedModes.length === 3
-              ? 'grid grid-cols-3 gap-3 max-w-3xl mx-auto'
-              : 'grid grid-cols-2 gap-3.5 max-w-3xl mx-auto'
-          }`}
-        >
-          {selectedModes.map((mId) => {
-            const cfg = ACCESS_MODES.find((m) => m.id === mId);
-            if (!cfg) return null;
-            const qr = qrMap[mId];
-            const url = getUrlForMode(mId);
+        {/* Sheet Body: Orientation-aware QR Cards */}
+        <div className={`my-auto ${isLandscape ? 'py-3' : 'py-4'}`}>
+          {printLayout.isSingleHorizontalCard ? (
+            (() => {
+              const mId = selectedModes[0];
+              const cfg = ACCESS_MODES.find((m) => m.id === mId);
+              if (!cfg) return null;
+              const qr = qrMap[mId];
+              const url = getUrlForMode(mId);
 
-            return (
-              <div
-                key={mId}
-                className={`p-3.5 rounded-2xl border-2 ${cfg.borderColor} bg-white flex flex-col items-center justify-between text-center shadow-xs page-break-inside-avoid`}
-              >
-                <div className="w-full pb-1.5 mb-2 border-b border-slate-100 flex items-center justify-center gap-1.5">
-                  <cfg.icon className="w-4 h-4 text-slate-800" />
-                  <span className="font-black text-sm text-slate-900">{cfg.label}</span>
-                </div>
-
-                <div className="p-2 bg-white rounded-xl border border-slate-200 shadow-2xs my-1">
-                  {qr ? (
-                    <img
-                      src={qr}
-                      alt={cfg.label}
-                      className={
-                        selectedModes.length === 1
-                          ? 'w-48 h-48 object-contain'
-                          : selectedModes.length <= 2
-                          ? 'w-36 h-36 object-contain'
-                          : 'w-28 h-28 object-contain'
-                      }
-                    />
-                  ) : (
-                    <div className="w-28 h-28 flex items-center justify-center text-[10px] text-slate-400">
-                      กำลังสร้าง QR...
+              return (
+                <div
+                  className={`${printLayout.gridClass} ${printLayout.cardPaddingClass} rounded-2xl border-2 ${cfg.borderColor} bg-white quick-access-print-card shadow-xs page-break-inside-avoid grid grid-cols-12 gap-6 items-center`}
+                >
+                  {/* Left: Large QR */}
+                  <div className="col-span-5 flex flex-col items-center justify-center">
+                    <div className="p-2.5 bg-white rounded-2xl border-2 border-slate-200 shadow-2xs">
+                      {qr ? (
+                        <img
+                          src={qr}
+                          alt={cfg.label}
+                          className={`${printLayout.qrSizeClass} object-contain`}
+                        />
+                      ) : (
+                        <div className={`${printLayout.qrSizeClass} flex items-center justify-center text-xs text-slate-400`}>
+                          กำลังสร้าง QR...
+                        </div>
+                      )}
                     </div>
-                  )}
-                </div>
+                    <div className="mt-2 text-[11px] font-bold text-slate-600 flex items-center gap-1">
+                      <Smartphone className="w-3.5 h-3.5 text-teal-700" />
+                      <span>ใช้กล้องมือถือหรือแอป LINE สแกน</span>
+                    </div>
+                  </div>
 
-                <div className="text-[10px] text-slate-600 mt-1 line-clamp-1 max-w-[200px]">
-                  {cfg.description}
-                </div>
+                  {/* Right: Details & Direct URL */}
+                  <div className="col-span-7 text-left space-y-3">
+                    <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold border bg-slate-50 border-slate-200 text-slate-800">
+                      <cfg.icon className="w-4 h-4 text-slate-800" />
+                      <span>{cfg.shortLabel}</span>
+                    </div>
 
-                <div className="mt-1.5 pt-1 border-t border-slate-100 w-full text-[9px] font-mono text-slate-500 break-all truncate">
-                  {url}
+                    <div>
+                      <h3 className={`${printLayout.titleSizeClass} font-black text-slate-900`}>
+                        {cfg.label}
+                      </h3>
+                      <p className={`${printLayout.descSizeClass} text-slate-600 mt-1 leading-relaxed`}>
+                        {cfg.description}
+                      </p>
+                    </div>
+
+                    {selectedCourseItem && (
+                      <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-700 space-y-0.5">
+                        <div className="font-bold text-slate-900">
+                          {selectedCourseItem.courseCode} • {selectedCourseItem.courseName}
+                        </div>
+                        <div>
+                          เวลาเรียน: {selectedCourseItem.startTime || '-'} - {selectedCourseItem.endTime || '-'} น. • ห้อง {selectedCourseItem.room || '-'}
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="pt-2 border-t border-slate-200">
+                      <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wide mb-0.5">
+                        Direct Mobile Link
+                      </div>
+                      <div className={`${printLayout.urlSizeClass} font-mono text-slate-700 break-all bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-200`}>
+                        {url}
+                      </div>
+                    </div>
+                  </div>
                 </div>
-              </div>
-            );
-          })}
+              );
+            })()
+          ) : (
+            <div className={printLayout.gridClass}>
+              {selectedModes.map((mId) => {
+                const cfg = ACCESS_MODES.find((m) => m.id === mId);
+                if (!cfg) return null;
+                const qr = qrMap[mId];
+                const url = getUrlForMode(mId);
+
+                return (
+                  <div
+                    key={mId}
+                    className={`${printLayout.cardWidthClass} ${printLayout.cardPaddingClass} rounded-2xl border-2 ${cfg.borderColor} bg-white quick-access-print-card flex flex-col items-center justify-between text-center shadow-xs page-break-inside-avoid`}
+                  >
+                    <div className="w-full pb-1.5 mb-2 border-b border-slate-100 flex items-center justify-center gap-1.5">
+                      <cfg.icon className="w-4 h-4 text-slate-800 shrink-0" />
+                      <span className={`font-black ${printLayout.titleSizeClass} text-slate-900 leading-tight`}>
+                        {cfg.label}
+                      </span>
+                    </div>
+
+                    <div className="p-2 bg-white rounded-xl border border-slate-200 shadow-2xs my-1">
+                      {qr ? (
+                        <img
+                          src={qr}
+                          alt={cfg.label}
+                          className={`${printLayout.qrSizeClass} object-contain`}
+                        />
+                      ) : (
+                        <div className={`${printLayout.qrSizeClass} flex items-center justify-center text-[10px] text-slate-400`}>
+                          กำลังสร้าง QR...
+                        </div>
+                      )}
+                    </div>
+
+                    <div className={`${printLayout.descSizeClass} text-slate-600 mt-1 leading-snug line-clamp-2 max-w-[240px]`}>
+                      {cfg.description}
+                    </div>
+
+                    <div className={`mt-1.5 pt-1.5 border-t border-slate-100 w-full ${printLayout.urlSizeClass} font-mono text-slate-500 break-all line-clamp-2`}>
+                      {url}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
 
-        {/* Print Footer */}
-        <div className="pt-3 border-t border-slate-200 text-slate-600 flex items-center justify-between text-[10px]">
-          <div className="space-y-0.5">
+        {/* Sheet Footer */}
+        <div className="pt-2.5 border-t border-slate-200 text-slate-600 flex items-center justify-between gap-3 text-[10px]">
+          <div className="space-y-0.5 text-left">
             <div>
               <strong>คำแนะนำ:</strong> 1. ใช้กล้องมือถือหรือแอป LINE สแกนเพื่อเข้าใช้งานทันที
             </div>
@@ -520,10 +644,29 @@ export const AcademicYearQuickAccessModal: React.FC<AcademicYearQuickAccessModal
               2. กด &quot;เพิ่มไปยังหน้าจอโฮม&quot; (Add to Home Screen) ในมือถือ เพื่อเปิดใช้งานสะดวกรวดเร็ว
             </div>
           </div>
-          <div className="text-right text-purple-800 font-bold">
-            Dev. By สำนักงานคณบดีคณะพุทธศาสตร์ พ.ศ. 2569
+          <div className="text-right text-purple-800 font-bold shrink-0">
+            <div>Dev. By สำนักงานคณบดีคณะพุทธศาสตร์ พ.ศ. 2569</div>
+            <div className="text-[9px] text-slate-500 font-medium mt-0.5">
+              รูปแบบกระดาษ: {printLayout.labelTh}
+            </div>
           </div>
         </div>
+      </>
+    );
+  };
+
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/75 backdrop-blur-xs overflow-y-auto animate-in fade-in duration-200 quick-access-modal-overlay">
+      {/* ─────────────────────────────────────────────────────────────
+          PRINTABLE SHEET CONTAINER (VISIBLE ONLY DURING PRINT)
+         ───────────────────────────────────────────────────────────── */}
+      <div
+        className="hidden print:flex print:flex-col print:justify-between quick-access-print-container"
+        data-print-orientation={printOrientation}
+      >
+        {renderPrintableSheet()}
       </div>
 
       {/* ─────────────────────────────────────────────────────────────
@@ -799,48 +942,85 @@ export const AcademicYearQuickAccessModal: React.FC<AcademicYearQuickAccessModal
                       </div>
                     </div>
 
-                    {/* Primary Action Buttons */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {/* Primary Sharing & QR Download Buttons */}
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                       <button
                         type="button"
                         onClick={handleCopyLineMessage}
-                        className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md shadow-emerald-600/25 transition cursor-pointer"
+                        className="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md shadow-emerald-600/25 transition cursor-pointer"
                       >
-                        <Share2 className="w-4 h-4 shrink-0" />
-                        <span>คัดลอกส่งเข้า LINE</span>
+                        <Share2 className="w-3.5 h-3.5 shrink-0" />
+                        <span>คัดลอกส่ง LINE</span>
                       </button>
 
                       <button
                         type="button"
                         onClick={handleOpenLineShare}
-                        className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#06C755] hover:bg-[#05b04c] text-white font-bold text-xs shadow-md shadow-[#06C755]/25 transition cursor-pointer"
+                        className="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-[#06C755] hover:bg-[#05b04c] text-white font-bold text-xs shadow-md shadow-[#06C755]/25 transition cursor-pointer"
                       >
-                        <Share2 className="w-4 h-4 shrink-0" />
-                        <span>เปิดแชร์ LINE ทันที</span>
+                        <Share2 className="w-3.5 h-3.5 shrink-0" />
+                        <span>แชร์ LINE ทันที</span>
                       </button>
 
                       <button
                         type="button"
                         onClick={() => handleDownloadQr(selectedModes[0])}
-                        className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs transition cursor-pointer shadow-xs"
+                        className="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs transition cursor-pointer shadow-xs"
                       >
-                        <Download className="w-4 h-4 shrink-0" />
-                        <span>บันทึกภาพ QR (.png)</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={handlePrint}
-                        className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md shadow-indigo-600/25 transition cursor-pointer"
-                        title="พิมพ์ออกกระดาษ A4 หรือบันทึกเป็น PDF"
-                      >
-                        <Printer className="w-4 h-4 shrink-0" />
-                        <span>พิมพ์ออก A4 / บันทึก PDF</span>
+                        <Download className="w-3.5 h-3.5 shrink-0" />
+                        <span>บันทึก QR (.png)</span>
                       </button>
                     </div>
 
+                    {/* A4 Print / Save PDF Box with Portrait & Landscape Selector */}
+                    <div className="p-3 bg-indigo-50/80 border border-indigo-200 rounded-xl space-y-2.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="text-xs font-extrabold text-indigo-950 flex items-center gap-1.5">
+                          <Printer className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+                          <span>พิมพ์ออก A4 / บันทึก PDF</span>
+                        </div>
+                        {renderOrientationToggle()}
+                      </div>
+
+                      <div className="text-[11px] text-indigo-900/80 flex items-center justify-between gap-2 flex-wrap">
+                        <span>
+                          {printLayout.dimensionsLabel} • {printLayout.layoutHintTh}
+                        </span>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={handlePrint}
+                          className="flex-1 min-w-[180px] flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md shadow-indigo-600/25 transition cursor-pointer"
+                          title={`พิมพ์ออกกระดาษ ${printLayout.labelTh} หรือบันทึกเป็น PDF`}
+                        >
+                          <Printer className="w-4 h-4 shrink-0" />
+                          <span>พิมพ์ออก A4 ({printLayout.shortLabelTh}) / บันทึก PDF</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => setShowPrintPreview((prev) => !prev)}
+                          className={`inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl border font-bold text-xs transition cursor-pointer ${
+                            showPrintPreview
+                              ? 'bg-indigo-100 border-indigo-300 text-indigo-900'
+                              : 'bg-white hover:bg-indigo-50 border-indigo-200 text-indigo-700'
+                          }`}
+                          title="ดูตัวอย่างการจัดหน้ากระดาษ A4 ก่อนสั่งพิมพ์"
+                        >
+                          {showPrintPreview ? (
+                            <EyeOff className="w-3.5 h-3.5 shrink-0" />
+                          ) : (
+                            <Eye className="w-3.5 h-3.5 shrink-0" />
+                          )}
+                          <span>{showPrintPreview ? 'ซ่อนตัวอย่าง' : 'ตัวอย่าง A4'}</span>
+                        </button>
+                      </div>
+                    </div>
+
                     {/* Direct Open Button */}
-                    <div className="pt-1">
+                    <div className="pt-0.5">
                       <a
                         href={getUrlForMode(selectedModes[0])}
                         target="_blank"
@@ -859,46 +1039,79 @@ export const AcademicYearQuickAccessModal: React.FC<AcademicYearQuickAccessModal
               {selectedModes.length > 1 && (
                 <div className="space-y-4">
                   {/* Action Banner for Multi-Selection */}
-                  <div className="p-3.5 bg-gradient-to-r from-indigo-50 via-teal-50 to-purple-50 border border-indigo-200 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
-                    <div>
-                      <div className="font-extrabold text-xs text-indigo-950 flex items-center gap-1.5">
-                        <Sparkles className="w-4 h-4 text-indigo-600" />
-                        <span>รวม QR Code & ลิงก์ด่วนทั้ง {selectedModes.length} ระบบในแผ่นเดียว</span>
+                  <div className="p-3.5 bg-gradient-to-r from-indigo-50 via-teal-50 to-purple-50 border border-indigo-200 rounded-2xl space-y-3 shadow-xs">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                      <div>
+                        <div className="font-extrabold text-xs text-indigo-950 flex items-center gap-1.5">
+                          <Sparkles className="w-4 h-4 text-indigo-600" />
+                          <span>รวม QR Code & ลิงก์ด่วนทั้ง {selectedModes.length} ระบบในแผ่นเดียว</span>
+                        </div>
+                        <p className="text-[11px] text-slate-600 mt-0.5">
+                          เลือกแนวกระดาษ A4 (แนวตั้ง/แนวนอน) สำหรับพิมพ์หรือบันทึก PDF หรือกดส่งเข้า LINE ให้อาจารย์ได้ในครั้งเดียว
+                        </p>
                       </div>
-                      <p className="text-[11px] text-slate-600 mt-0.5">
-                        ท่านสามารถพิมพ์ออกกระดาษ A4 จัดกึ่งกลางพอดีแผ่น หรือกดคัดลอกส่งเข้า LINE ให้อาจารย์ได้ในครั้งเดียว
-                      </p>
+
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          onClick={handleCopyLineMessage}
+                          className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md shadow-emerald-600/25 transition cursor-pointer"
+                          title="คัดลอกข้อความรวมทุกลิงก์ส่งเข้า LINE"
+                        >
+                          <Share2 className="w-4 h-4" />
+                          <span>คัดลอกส่ง LINE รวม</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={handleOpenLineShare}
+                          className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#06C755] hover:bg-[#05b04c] text-white font-bold text-xs shadow-md shadow-[#06C755]/25 transition cursor-pointer"
+                          title="แชร์เข้า LINE ทันที"
+                        >
+                          <span>แชร์ LINE</span>
+                        </button>
+                      </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2 shrink-0">
-                      <button
-                        type="button"
-                        onClick={handlePrint}
-                        className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md shadow-indigo-600/25 transition cursor-pointer"
-                        title="พิมพ์เอกสาร A4 รวมทุกระบบที่เลือก หรือบันทึก PDF"
-                      >
-                        <Printer className="w-4 h-4" />
-                        <span>พิมพ์ออก A4 / บันทึก PDF</span>
-                      </button>
+                    {/* A4 Orientation & Print Control Bar */}
+                    <div className="pt-2.5 border-t border-indigo-200/70 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-[11px] font-bold text-indigo-950">แนวกระดาษ A4:</span>
+                        {renderOrientationToggle()}
+                        <span className="text-[11px] text-slate-600">
+                          {printLayout.layoutHintTh}
+                        </span>
+                      </div>
 
-                      <button
-                        type="button"
-                        onClick={handleCopyLineMessage}
-                        className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md shadow-emerald-600/25 transition cursor-pointer"
-                        title="คัดลอกข้อความรวมทุกลิงก์ส่งเข้า LINE"
-                      >
-                        <Share2 className="w-4 h-4" />
-                        <span>คัดลอกส่ง LINE รวม</span>
-                      </button>
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => setShowPrintPreview((prev) => !prev)}
+                          className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border font-bold text-xs transition cursor-pointer ${
+                            showPrintPreview
+                              ? 'bg-indigo-100 border-indigo-300 text-indigo-900'
+                              : 'bg-white hover:bg-indigo-50 border-indigo-200 text-indigo-700'
+                          }`}
+                          title="ดูตัวอย่างการจัดหน้ากระดาษ A4 ก่อนสั่งพิมพ์"
+                        >
+                          {showPrintPreview ? (
+                            <EyeOff className="w-3.5 h-3.5" />
+                          ) : (
+                            <Eye className="w-3.5 h-3.5" />
+                          )}
+                          <span>{showPrintPreview ? 'ซ่อนตัวอย่าง' : 'ตัวอย่าง A4'}</span>
+                        </button>
 
-                      <button
-                        type="button"
-                        onClick={handleOpenLineShare}
-                        className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#06C755] hover:bg-[#05b04c] text-white font-bold text-xs shadow-md shadow-[#06C755]/25 transition cursor-pointer"
-                        title="แชร์เข้า LINE ทันที"
-                      >
-                        <span>แชร์ LINE</span>
-                      </button>
+                        <button
+                          type="button"
+                          onClick={handlePrint}
+                          className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md shadow-indigo-600/25 transition cursor-pointer"
+                          title={`พิมพ์เอกสาร ${printLayout.labelTh} รวมทุกระบบที่เลือก หรือบันทึก PDF`}
+                        >
+                          <Printer className="w-4 h-4" />
+                          <span>พิมพ์ออก A4 ({printLayout.shortLabelTh}) / บันทึก PDF</span>
+                        </button>
+                      </div>
                     </div>
                   </div>
 
@@ -972,6 +1185,46 @@ export const AcademicYearQuickAccessModal: React.FC<AcademicYearQuickAccessModal
                         </div>
                       );
                     })}
+                  </div>
+                </div>
+              )}
+
+              {/* Live A4 Print Preview Panel (Portrait / Landscape) */}
+              {showPrintPreview && (
+                <div className="rounded-2xl border-2 border-indigo-200 bg-slate-100/90 overflow-hidden shadow-inner animate-in fade-in slide-in-from-top-1">
+                  <div className="px-4 py-2.5 bg-indigo-950 text-white flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div className="flex items-center gap-2">
+                      <Eye className="w-4 h-4 text-indigo-300 shrink-0" />
+                      <span className="font-bold">
+                        ตัวอย่างหน้าพิมพ์ {printLayout.labelTh}
+                      </span>
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/15 text-indigo-100">
+                        {printLayout.dimensionsLabel}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {renderOrientationToggle()}
+                      <button
+                        type="button"
+                        onClick={handlePrint}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-500 hover:bg-indigo-400 text-white font-bold text-[11px] transition cursor-pointer shadow-xs"
+                      >
+                        <Printer className="w-3.5 h-3.5" />
+                        <span>สั่งพิมพ์ / บันทึก PDF</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="p-4 sm:p-5 overflow-x-auto">
+                    <div
+                      className={`mx-auto bg-white text-slate-900 rounded-lg shadow-lg border border-slate-300 p-5 sm:p-6 flex flex-col justify-between transition-all duration-200 ${
+                        printOrientation === 'LANDSCAPE'
+                          ? 'min-w-[680px] max-w-[820px] min-h-[480px]'
+                          : 'max-w-[580px] min-h-[720px]'
+                      }`}
+                    >
+                      {renderPrintableSheet()}
+                    </div>
                   </div>
                 </div>
               )}

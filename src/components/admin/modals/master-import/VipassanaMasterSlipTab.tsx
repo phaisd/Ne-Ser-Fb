@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { UserAccount } from '@/types';
 import { exportMultiPagePdf } from '@/lib/utils/pdf-export';
+import { captureElementToCanvas } from '@/lib/utils/dom-capture';
 import { useWatermarkSettings } from '@/hooks/useWatermarkSettings';
 import { STANDARD_POSITIONS } from './types';
 
@@ -149,8 +150,6 @@ export function VipassanaMasterSlipTab({ currentMasters }: VipassanaMasterSlipTa
     setExportProgress('กำลังเตรียมรูปภาพ PNG...');
 
     try {
-      const html2canvas = (await import('html2canvas-pro')).default;
-
       for (let i = 0; i < slipsPages.length; i++) {
         setExportProgress(`กำลังบันทึกรูปภาพ PNG หน้าที่ ${i + 1} จากทั้งหมด ${slipsPages.length} หน้า...`);
         const pageEl = document.getElementById(`master-slip-page-${i}`);
@@ -166,18 +165,18 @@ export function VipassanaMasterSlipTab({ currentMasters }: VipassanaMasterSlipTa
         pageEl.style.boxShadow = 'none';
         pageEl.style.borderRadius = '0';
 
-        const canvas = await html2canvas(pageEl, {
-          scale: 2,
-          useCORS: true,
-          logging: false,
-          backgroundColor: '#ffffff',
-          windowWidth: pageEl.scrollWidth,
-        });
-
-        pageEl.style.border = origBorder;
-        pageEl.style.boxShadow = origShadow;
-        pageEl.style.borderRadius = origRadius;
-        screenHeaders.forEach((h) => ((h as HTMLElement).style.display = ''));
+        let canvas: HTMLCanvasElement;
+        try {
+          canvas = await captureElementToCanvas(pageEl, {
+            scale: 2,
+            backgroundColor: '#ffffff',
+          });
+        } finally {
+          pageEl.style.border = origBorder;
+          pageEl.style.boxShadow = origShadow;
+          pageEl.style.borderRadius = origRadius;
+          screenHeaders.forEach((h) => ((h as HTMLElement).style.display = ''));
+        }
 
         const imgData = canvas.toDataURL('image/png');
         const link = document.createElement('a');

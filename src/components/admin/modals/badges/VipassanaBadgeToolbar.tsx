@@ -62,6 +62,10 @@ interface VipassanaBadgeToolbarProps {
   setShowScanPass: (v: boolean) => void;
   showStudentName: boolean;
   setShowStudentName: (v: boolean) => void;
+  showStudentCode?: boolean;
+  setShowStudentCode?: (v: boolean) => void;
+  showVasa?: boolean;
+  setShowVasa?: (v: boolean) => void;
   showQrCode: boolean;
   setShowQrCode: (v: boolean) => void;
   noQrSettings: BadgeNoQrCustomSettings;
@@ -105,6 +109,10 @@ export const VipassanaBadgeToolbar: React.FC<VipassanaBadgeToolbarProps> = ({
   setShowScanPass,
   showStudentName,
   setShowStudentName,
+  showStudentCode = false,
+  setShowStudentCode,
+  showVasa = false,
+  setShowVasa,
   showQrCode,
   setShowQrCode,
   noQrSettings,
@@ -302,9 +310,11 @@ export const VipassanaBadgeToolbar: React.FC<VipassanaBadgeToolbarProps> = ({
                 onChange={(e) => setFontSize(e.target.value as BadgeFontSize)}
                 className="px-2 py-1 bg-white rounded-lg border border-slate-300 text-xs font-bold text-slate-800 focus:outline-none cursor-pointer"
               >
+                <option value="SMALL">กะทัดรัด (สำหรับชื่อยาว)</option>
                 <option value="MEDIUM">ปกติ (พอดีสัดส่วน)</option>
                 <option value="LARGE">ใหญ่ (เห็นชัดจากระยะไกล)</option>
-                <option value="SMALL">กะทัดรัด (สำหรับชื่อยาว)</option>
+                <option value="XLARGE">ใหญ่พิเศษ (หัวข้อและข้อความใหญ่ขึ้น)</option>
+                <option value="XXLARGE">ใหญ่พิเศษมาก (เด่นชัดสูงสุด)</option>
               </select>
             </div>
 
@@ -328,6 +338,51 @@ export const VipassanaBadgeToolbar: React.FC<VipassanaBadgeToolbarProps> = ({
                 {showStudentName ? 'เปิดแสดง' : 'ปิดซ่อน'}
               </span>
             </button>
+
+            {/* Toggle Student Code & Vasa On/Off (Horizontal card with QR - default hidden) */}
+            {orientation === 'HORIZONTAL' && showQrCode && setShowStudentCode && (
+              <button
+                type="button"
+                onClick={() => setShowStudentCode(!showStudentCode)}
+                className={`flex items-center gap-1.5 text-xs font-bold cursor-pointer px-2.5 py-1.5 rounded-lg border shadow-2xs transition ${
+                  showStudentCode
+                    ? 'bg-sky-50 border-sky-300 text-sky-900'
+                    : 'bg-slate-100 border-slate-300 text-slate-600'
+                }`}
+                title="เปิดหรือปิดการแสดงรหัสนิสิต (10 หลัก) บนการ์ดแนวนอน"
+              >
+                <span>รหัสนิสิต:</span>
+                <span
+                  className={`px-1.5 py-0.2 rounded text-[10px] font-extrabold ${
+                    showStudentCode ? 'bg-sky-600 text-white' : 'bg-slate-300 text-slate-700'
+                  }`}
+                >
+                  {showStudentCode ? 'เปิดแสดง' : 'ปิดซ่อน'}
+                </span>
+              </button>
+            )}
+
+            {orientation === 'HORIZONTAL' && showQrCode && setShowVasa && (
+              <button
+                type="button"
+                onClick={() => setShowVasa(!showVasa)}
+                className={`flex items-center gap-1.5 text-xs font-bold cursor-pointer px-2.5 py-1.5 rounded-lg border shadow-2xs transition ${
+                  showVasa
+                    ? 'bg-sky-50 border-sky-300 text-sky-900'
+                    : 'bg-slate-100 border-slate-300 text-slate-600'
+                }`}
+                title="เปิดหรือปิดการแสดงพรรษาบนการ์ดแนวนอน"
+              >
+                <span>พรรษา:</span>
+                <span
+                  className={`px-1.5 py-0.2 rounded text-[10px] font-extrabold ${
+                    showVasa ? 'bg-sky-600 text-white' : 'bg-slate-300 text-slate-700'
+                  }`}
+                >
+                  {showVasa ? 'เปิดแสดง' : 'ปิดซ่อน'}
+                </span>
+              </button>
+            )}
 
             {/* Toggle SCAN PASS (Only when showQrCode is true) */}
             {showQrCode && (
@@ -426,14 +481,42 @@ export const VipassanaBadgeToolbar: React.FC<VipassanaBadgeToolbarProps> = ({
         )}
       </div>
 
-      {/* Dedicated 5-Row Custom Sizing & Spacing Toolbar when QR Code is Hidden */}
+      {/* Dedicated Custom Sizing & Spacing Toolbar when QR Code is Hidden */}
       {!isToolbarCollapsed && !showQrCode && (
         <div className="w-full mt-2 p-2.5 bg-gradient-to-r from-amber-50/90 via-orange-50/80 to-amber-50/90 border border-amber-300 rounded-xl flex flex-wrap items-center justify-between gap-2.5 shadow-2xs animate-in fade-in duration-200">
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-extrabold text-amber-950 flex items-center gap-1.5 whitespace-nowrap">
               <SlidersHorizontal className="w-4 h-4 text-amber-600" />
-              ปรับขนาดฟอนต์ 5 แถว:
+              ปรับขนาดฟอนต์โหมดไม่มี QR:
             </span>
+
+            {/* Toggle Group + Code Inline vs Stacked */}
+            <button
+              type="button"
+              onClick={() =>
+                setNoQrSettings((prev) => ({
+                  ...prev,
+                  groupCodeInline: !prev.groupCodeInline,
+                }))
+              }
+              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-bold transition cursor-pointer shadow-2xs ${
+                noQrSettings.groupCodeInline
+                  ? 'bg-indigo-50 border-indigo-300 text-indigo-900'
+                  : 'bg-white border-slate-300 text-slate-700'
+              }`}
+              title="เลือกวางรหัสกลุ่มต่อท้ายชื่อกลุ่มในบรรทัดเดียวกัน หรือแยกเป็นคนละบรรทัด"
+            >
+              <span>รหัสกลุ่ม:</span>
+              <span
+                className={`px-1.5 py-0.2 rounded text-[10px] font-extrabold ${
+                  noQrSettings.groupCodeInline
+                    ? 'bg-indigo-600 text-white'
+                    : 'bg-slate-300 text-slate-700'
+                }`}
+              >
+                {noQrSettings.groupCodeInline ? 'ต่อท้ายกลุ่ม (แนะนำ)' : 'แยกบรรทัด'}
+              </span>
+            </button>
 
             {/* 1. ระดับ */}
             <div className="flex items-center gap-1 bg-white px-2 py-1 rounded-lg border border-amber-200 shadow-2xs">

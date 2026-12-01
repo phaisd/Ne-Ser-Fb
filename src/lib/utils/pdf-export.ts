@@ -1,6 +1,7 @@
 /**
- * Unified Multi-page A4 PDF Exporter using html2canvas-pro and jsPDF
+ * Unified Multi-page A4 PDF Exporter using Thai/Pali-safe DOM capture (modern-screenshot) and jsPDF
  */
+import { captureElementToCanvas } from './dom-capture';
 
 export interface MultiPagePdfExportOptions {
   pageElements?: HTMLElement[] | HTMLElement;
@@ -40,7 +41,6 @@ export async function exportMultiPagePdf({
 
   if (elements.length === 0) return;
 
-  const html2canvas = (await import('html2canvas-pro')).default;
   const { jsPDF } = await import('jspdf');
 
   const pdf = new jsPDF({
@@ -73,12 +73,9 @@ export async function exportMultiPagePdf({
     pageEl.style.borderRadius = '0';
 
     try {
-      const canvas = await html2canvas(pageEl, {
+      const canvas = await captureElementToCanvas(pageEl, {
         scale,
-        useCORS: true,
-        logging: false,
         backgroundColor: '#ffffff',
-        windowWidth: pageEl.scrollWidth,
       });
 
       const imgData = canvas.toDataURL('image/jpeg', 0.95);

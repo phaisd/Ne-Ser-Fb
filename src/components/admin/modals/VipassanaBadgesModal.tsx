@@ -17,6 +17,7 @@ import type { StudentEvent, EventRegistration } from '@/types/event';
 import { useWatermarkSettings } from '@/hooks/useWatermarkSettings';
 import { downloadCsvFile } from '@/lib/utils/csv-helpers';
 import { exportMultiPagePdf } from '@/lib/utils/pdf-export';
+import { captureElementToCanvas } from '@/lib/utils/dom-capture';
 import { extractThaiYear } from '@/lib/utils/thai-formatters';
 
 import {
@@ -29,6 +30,7 @@ import {
   type BadgeFontScale,
   type BadgeNoQrCustomSettings,
   DEFAULT_NO_QR_SETTINGS,
+  getBadgeFontScale,
   isPractitionerEnglish,
 } from './badges/types';
 import { VipassanaBadgeToolbar } from './badges/VipassanaBadgeToolbar';
@@ -67,6 +69,8 @@ export function VipassanaBadgesModal({
   const [qrScale, setQrScale] = useState<QrScaleMode>('2X');
   const [showScanPass, setShowScanPass] = useState(false);
   const [showStudentName, setShowStudentName] = useState(true);
+  const [showStudentCode, setShowStudentCode] = useState(false);
+  const [showVasa, setShowVasa] = useState(false);
   const [showQrCode, setShowQrCode] = useState(true);
   const [noQrSettings, setNoQrSettings] = useState<BadgeNoQrCustomSettings>(DEFAULT_NO_QR_SETTINGS);
   const [isToolbarCollapsed, setIsToolbarCollapsed] = useState(false);
@@ -315,48 +319,8 @@ export function VipassanaBadgesModal({
     }
   }, [colorTheme]);
 
-  // Typography Scaling Configuration (degree enlarged by +1.5 to +2 pt)
-  const fontScale: BadgeFontScale = useMemo(() => {
-    switch (fontSize) {
-      case 'LARGE':
-        return {
-          headerOrg: 'text-[10.5px] sm:text-[11.5px]',
-          headerUniv: 'text-[8.5px] sm:text-[9.5px]',
-          headerProject: 'text-[9.5px] sm:text-[10.5px]',
-          groupPill: 'text-[11px] sm:text-[12px] px-2.5 py-0.5',
-          degree: 'text-[11.5px] sm:text-[12.5px] font-extrabold',
-          major: 'text-[8.5px] sm:text-[9.5px]',
-          code: 'text-[13px] sm:text-[14.5px]',
-          name: 'text-[12px] sm:text-[13.5px]',
-          footer: 'text-[9px] sm:text-[9.5px]',
-        };
-      case 'SMALL':
-        return {
-          headerOrg: 'text-[8.5px] sm:text-[9px]',
-          headerUniv: 'text-[7px] sm:text-[7.5px]',
-          headerProject: 'text-[7.5px] sm:text-[8px]',
-          groupPill: 'text-[9.5px] sm:text-[10px] px-2 py-0.5',
-          degree: 'text-[9.5px] sm:text-[10.5px] font-bold',
-          major: 'text-[7px] sm:text-[7.5px]',
-          code: 'text-[11px] sm:text-[12px]',
-          name: 'text-[10.5px] sm:text-[11px]',
-          footer: 'text-[7.5px] sm:text-[8px]',
-        };
-      case 'MEDIUM':
-      default:
-        return {
-          headerOrg: 'text-[9.5px] sm:text-[10px]',
-          headerUniv: 'text-[8px] sm:text-[8.5px]',
-          headerProject: 'text-[8.5px] sm:text-[9.2px]',
-          groupPill: 'text-[10px] sm:text-[11px] px-2.5 py-0.5',
-          degree: 'text-[10.5px] sm:text-[11.5px] font-extrabold',
-          major: 'text-[8px] sm:text-[8.5px]',
-          code: 'text-[12px] sm:text-[13px]',
-          name: 'text-[11.5px] sm:text-[12.5px]',
-          footer: 'text-[8px] sm:text-[8.5px]',
-        };
-    }
-  }, [fontSize]);
+  // Typography Scaling Configuration (supports SMALL, MEDIUM, LARGE, XLARGE, XXLARGE)
+  const fontScale: BadgeFontScale = useMemo(() => getBadgeFontScale(fontSize), [fontSize]);
 
   // Thai Buddhist Year representation for header
   const eventYearTh = useMemo(() => {
@@ -457,7 +421,6 @@ export function VipassanaBadgesModal({
     setExportProgress('กำลังเตรียมรูปภาพ PNG...');
 
     try {
-      const html2canvas = (await import('html2canvas-pro')).default;
       const cleanTitle = (event.title || 'vipassana').replace(/[\s/\\:*?"<>|]+/g, '_');
 
       for (let i = 0; i < pages.length; i++) {
@@ -475,18 +438,18 @@ export function VipassanaBadgesModal({
         pageEl.style.boxShadow = 'none';
         pageEl.style.borderRadius = '0';
 
-        const canvas = await html2canvas(pageEl, {
-          scale: 2,
-          useCORS: true,
-          logging: false,
-          backgroundColor: '#ffffff',
-          windowWidth: pageEl.scrollWidth,
-        });
-
-        pageEl.style.border = origBorder;
-        pageEl.style.boxShadow = origShadow;
-        pageEl.style.borderRadius = origRadius;
-        headers.forEach((h) => ((h as HTMLElement).style.display = ''));
+        let canvas: HTMLCanvasElement;
+        try {
+          canvas = await captureElementToCanvas(pageEl, {
+            scale: 2,
+            backgroundColor: '#ffffff',
+          });
+        } finally {
+          pageEl.style.border = origBorder;
+          pageEl.style.boxShadow = origShadow;
+          pageEl.style.borderRadius = origRadius;
+          headers.forEach((h) => ((h as HTMLElement).style.display = ''));
+        }
 
         const imgData = canvas.toDataURL('image/png');
         const link = document.createElement('a');
@@ -656,6 +619,10 @@ export function VipassanaBadgesModal({
           setShowScanPass={setShowScanPass}
           showStudentName={showStudentName}
           setShowStudentName={setShowStudentName}
+          showStudentCode={showStudentCode}
+          setShowStudentCode={setShowStudentCode}
+          showVasa={showVasa}
+          setShowVasa={setShowVasa}
           showQrCode={showQrCode}
           setShowQrCode={setShowQrCode}
           noQrSettings={noQrSettings}
@@ -880,6 +847,8 @@ export function VipassanaBadgesModal({
                           qrCodeUrl={qrCodeUrls[reg.id]}
                           showScanPass={showScanPass}
                           showStudentName={showStudentName}
+                          showStudentCode={showStudentCode}
+                          showVasa={showVasa}
                           showQrCode={showQrCode}
                           noQrSettings={noQrSettings}
                           footerLocationText={footerLocationText}

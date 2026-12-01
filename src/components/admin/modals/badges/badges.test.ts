@@ -5,6 +5,7 @@ import {
   formatBadgeDegree,
   formatBadgeFooterLocation,
   DEFAULT_NO_QR_SETTINGS,
+  getBadgeFontScale,
 } from './types';
 
 describe('Vipassana Badges Formatting Helpers', () => {
@@ -128,13 +129,37 @@ describe('Vipassana Badges Formatting Helpers', () => {
   });
 
   describe('DEFAULT_NO_QR_SETTINGS', () => {
-    it('provides recommended font multipliers and spacing', () => {
+    it('provides recommended font multipliers, spacing, and inline group code default', () => {
       expect(DEFAULT_NO_QR_SETTINGS.degreeScale).toBe(2.0);
       expect(DEFAULT_NO_QR_SETTINGS.majorScale).toBe(2.0);
       expect(DEFAULT_NO_QR_SETTINGS.groupScale).toBe(2.0);
       expect(DEFAULT_NO_QR_SETTINGS.codeScale).toBe(2.5);
       expect(DEFAULT_NO_QR_SETTINGS.nameScale).toBe(1.0);
       expect(DEFAULT_NO_QR_SETTINGS.lineGap).toBe(6);
+      expect(DEFAULT_NO_QR_SETTINGS.groupCodeInline).toBe(true);
+    });
+  });
+
+  describe('getBadgeFontScale', () => {
+    it('supports XLARGE and XXLARGE tiers larger than LARGE for headerOrg and body text', () => {
+      const parseFirstPx = (cls: string) => {
+        const m = cls.match(/text-\[(\d+(?:\.\d+)?)px\]/);
+        return m ? parseFloat(m[1]) : 0;
+      };
+
+      const small = getBadgeFontScale('SMALL');
+      const medium = getBadgeFontScale('MEDIUM');
+      const large = getBadgeFontScale('LARGE');
+      const xlarge = getBadgeFontScale('XLARGE');
+      const xxlarge = getBadgeFontScale('XXLARGE');
+
+      expect(parseFirstPx(small.headerOrg)).toBeLessThan(parseFirstPx(medium.headerOrg));
+      expect(parseFirstPx(medium.headerOrg)).toBeLessThan(parseFirstPx(large.headerOrg));
+      expect(parseFirstPx(large.headerOrg)).toBeLessThan(parseFirstPx(xlarge.headerOrg));
+      expect(parseFirstPx(xlarge.headerOrg)).toBeLessThan(parseFirstPx(xxlarge.headerOrg));
+
+      expect(parseFirstPx(large.name)).toBeLessThan(parseFirstPx(xlarge.name));
+      expect(parseFirstPx(xlarge.name)).toBeLessThan(parseFirstPx(xxlarge.name));
     });
   });
 });
