@@ -446,8 +446,12 @@ export default function Navbar() {
           {/* User Auth & Portal Switcher & Language Toggle (shrink-0, compact on mobile) */}
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             {/* Day / Night Mode Toggle: Compact icon on mobile, full pill on sm+ */}
-            <ThemeModeToggle variant="icon" className="sm:hidden" />
-            <ThemeModeToggle variant="pill" className="hidden sm:inline-flex" />
+            <span className="sm:hidden inline-flex">
+              <ThemeModeToggle variant="icon" />
+            </span>
+            <span className="hidden sm:inline-flex">
+              <ThemeModeToggle variant="pill" />
+            </span>
 
             {/* Language Switcher Pill + Dropdown (Hidden on very small screens < 400px since it's in the Mobile Drawer, compact on sm+) */}
             <div className="relative hidden xs:block sm:block">

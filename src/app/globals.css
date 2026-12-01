@@ -129,7 +129,9 @@
   background-color: rgba(245, 158, 11, 0.15) !important;
 }
 .dark .bg-emerald-50,
-.dark [class*="bg-emerald-50"] {
+.dark [class*="bg-emerald-50/"],
+.dark .bg-teal-50,
+.dark [class*="bg-teal-50/"] {
   background-color: rgba(16, 185, 129, 0.15) !important;
 }
 .dark .bg-indigo-50,
@@ -179,8 +181,16 @@
 }
 .dark .bg-emerald-100,
 .dark .bg-emerald-200,
-.dark [class*="bg-emerald-200"] {
+.dark [class*="bg-emerald-200"],
+.dark .bg-teal-100,
+.dark .bg-teal-200,
+.dark [class*="bg-teal-200"] {
   background-color: rgba(16, 185, 129, 0.25) !important;
+}
+.dark .bg-indigo-100,
+.dark .bg-indigo-200,
+.dark [class*="bg-indigo-200"] {
+  background-color: rgba(99, 102, 241, 0.25) !important;
 }
 .dark .bg-purple-100,
 .dark .bg-purple-200,
@@ -243,11 +253,15 @@
 }
 
 .dark .text-emerald-950,
-.dark .text-emerald-900 {
+.dark .text-emerald-900,
+.dark .text-teal-950,
+.dark .text-teal-900 {
   color: #a7f3d0 !important;
 }
 .dark .text-emerald-800,
-.dark .text-emerald-700 {
+.dark .text-emerald-700,
+.dark .text-teal-800,
+.dark .text-teal-700 {
   color: #6ee7b7 !important;
 }
 
@@ -300,9 +314,35 @@
   color: #fca5a5 !important;
 }
 
-/* Neutralize light gradients in Dark Mode so they never wash out text */
-.dark [class*="via-white"],
-.dark [class*="to-white"] {
+/* Neutralize light/pastel gradients in Dark Mode so light text always has high contrast */
+.dark .from-white:not(.dark-custom-surface),
+.dark .via-white:not(.dark-custom-surface),
+.dark .to-white:not(.dark-custom-surface),
+.dark .from-slate-50:not(.dark-custom-surface),
+.dark .from-gray-50:not(.dark-custom-surface),
+.dark .from-stone-50:not(.dark-custom-surface),
+.dark .from-amber-50:not(.dark-custom-surface),
+.dark .from-orange-50:not(.dark-custom-surface),
+.dark .from-yellow-50:not(.dark-custom-surface),
+.dark .from-emerald-50:not(.dark-custom-surface),
+.dark .from-teal-50:not(.dark-custom-surface),
+.dark .from-sky-50:not(.dark-custom-surface),
+.dark .from-blue-50:not(.dark-custom-surface),
+.dark .from-indigo-50:not(.dark-custom-surface),
+.dark .from-purple-50:not(.dark-custom-surface),
+.dark .from-rose-50:not(.dark-custom-surface),
+.dark .from-pink-50:not(.dark-custom-surface),
+.dark .from-red-50:not(.dark-custom-surface),
+.dark [class*="from-amber-50/"]:not(.dark-custom-surface),
+.dark [class*="from-orange-50/"]:not(.dark-custom-surface),
+.dark [class*="from-emerald-50/"]:not(.dark-custom-surface),
+.dark [class*="from-teal-50/"]:not(.dark-custom-surface),
+.dark [class*="from-sky-50/"]:not(.dark-custom-surface),
+.dark [class*="from-blue-50/"]:not(.dark-custom-surface),
+.dark [class*="from-indigo-50/"]:not(.dark-custom-surface),
+.dark [class*="from-purple-50/"]:not(.dark-custom-surface),
+.dark [class*="from-rose-50/"]:not(.dark-custom-surface),
+.dark [class*="from-slate-50/"]:not(.dark-custom-surface) {
   background-image: none !important;
   background-color: #131d31 !important;
 }

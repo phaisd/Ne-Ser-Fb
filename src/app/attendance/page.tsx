@@ -508,23 +508,23 @@ export default function AttendancePage() {
             )}
           </div>
         ) : (
-          <div className="bg-gradient-to-br from-amber-50 to-orange-50 border-2 border-amber-300/80 rounded-3xl p-6 sm:p-8 shadow-sm space-y-6">
+          <div className="dark-custom-surface bg-gradient-to-br from-amber-50 to-orange-50 dark:from-slate-900 dark:via-slate-900 dark:to-amber-950/40 border-2 border-amber-300/80 dark:border-amber-500/40 rounded-3xl p-5 sm:p-8 shadow-sm dark:shadow-lg space-y-5 sm:space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5">
-              <div className="flex items-start gap-4">
-                <div className="w-12 h-12 rounded-2xl bg-amber-500/20 border border-amber-500/30 flex items-center justify-center text-amber-700 shrink-0 shadow-inner">
-                  <Lock className="w-6 h-6 text-amber-700" />
+              <div className="flex items-start gap-3.5 sm:gap-4">
+                <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-amber-500/20 dark:bg-amber-500/20 border border-amber-500/30 dark:border-amber-400/40 flex items-center justify-center text-amber-700 dark:text-amber-300 shrink-0 shadow-inner">
+                  <Lock className="w-5 h-5 sm:w-6 sm:h-6 text-amber-700 dark:text-amber-300" />
                 </div>
-                <div className="space-y-1">
+                <div className="space-y-1.5">
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-200 text-amber-900 border border-amber-300">
+                    <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-200 text-amber-950 border border-amber-300 dark:bg-amber-500/25 dark:text-amber-200 dark:border-amber-400/50">
                       ระบบจำกัดสิทธิ์เฉพาะอาจารย์ผู้สอน
                     </span>
                   </div>
-                  <h2 className="text-lg sm:text-xl font-extrabold text-slate-900">
+                  <h2 className="text-base sm:text-xl font-extrabold text-slate-900 dark:text-white leading-snug">
                     กรุณาเข้าสู่ระบบอาจารย์ผู้สอนเพื่อดำเนินการเช็คชื่อและสรุปสิทธิ์สอบ
                   </h2>
-                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed max-w-2xl">
-                    ตามนโยบายของคณะพุทธศาสตร์ อาจารย์ผู้สอนแต่ละท่านสามารถตรวจเช็คชื่อเข้าชั้นเรียนและประเมินสิทธิ์สอบได้<strong>เฉพาะรายวิชาที่ตนเองรับผิดชอบบรรยายเท่านั้น</strong>
+                  <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-200 leading-relaxed max-w-2xl">
+                    ตามนโยบายของคณะพุทธศาสตร์ อาจารย์ผู้สอนแต่ละท่านสามารถตรวจเช็คชื่อเข้าชั้นเรียนและประเมินสิทธิ์สอบได้<strong className="text-slate-950 dark:text-amber-200 font-bold">เฉพาะรายวิชาที่ตนเองรับผิดชอบบรรยายเท่านั้น</strong>
                   </p>
                 </div>
               </div>
