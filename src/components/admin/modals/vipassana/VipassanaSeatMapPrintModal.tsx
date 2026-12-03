@@ -60,6 +60,7 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
   const [orientation, setOrientation] = useState<'LANDSCAPE' | 'PORTRAIT'>('LANDSCAPE');
   const [showNames, setShowNames] = useState<boolean>(true);
   const [showGroupCode, setShowGroupCode] = useState<boolean>(true);
+  const [showMajor, setShowMajor] = useState<boolean>(false);
   const [colorMode, setColorMode] = useState<'COLOR' | 'INK_SAVER'>('COLOR');
   const [isPrinting, setIsPrinting] = useState<boolean>(false);
   const [mounted, setMounted] = useState<boolean>(false);
@@ -977,6 +978,19 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
               </label>
             )}
 
+            {/* Show Major (Hidden by default in BY_ZONE so full student code fits cleanly) */}
+            {printMode === 'BY_ZONE' && (
+              <label className="flex items-center gap-1.5 cursor-pointer select-none text-slate-700">
+                <input
+                  type="checkbox"
+                  checked={showMajor}
+                  onChange={(e) => setShowMajor(e.target.checked)}
+                  className="rounded text-blue-600 focus:ring-blue-500"
+                />
+                <span>แสดงสาขาวิชา</span>
+              </label>
+            )}
+
             {/* Document Language Selector (ROSTER_TABLE & ROSTER_BY_GROUP) */}
             {(printMode === 'ROSTER_TABLE' || printMode === 'ROSTER_BY_GROUP') && (
               <div className="flex items-center gap-1 bg-white p-0.5 rounded-lg border border-slate-200 shadow-2xs">
@@ -1474,19 +1488,27 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
                                                 {occupant.studentName}
                                               </div>
                                             )}
-                                            {showGroupCode && (
-                                              <div className="text-[8.5px] font-extrabold opacity-90 truncate mt-0.5">
-                                                {occupant.groupSpecificCode ? (
-                                                  <span className="underline">{occupant.groupSpecificCode}</span>
-                                                ) : occupant.groupNumber ? (
-                                                  <span>กลุ่ม {occupant.groupNumber}</span>
-                                                ) : null}
-                                                {occupant.studentCode && ` (${occupant.studentCode})`}
+                                            {showGroupCode &&
+                                              (occupant.groupSpecificCode || occupant.groupNumber) && (
+                                                <div className="text-[8.5px] font-extrabold opacity-95 truncate mt-0.5">
+                                                  {occupant.groupSpecificCode ? (
+                                                    <span className="underline">
+                                                      {occupant.groupSpecificCode}
+                                                    </span>
+                                                  ) : (
+                                                    <span>กลุ่ม {occupant.groupNumber}</span>
+                                                  )}
+                                                </div>
+                                              )}
+                                            {showGroupCode && occupant.studentCode && (
+                                              <div className="text-[7.5px] sm:text-[8px] font-mono font-bold tracking-tighter whitespace-nowrap opacity-90 mt-0.5">
+                                                {occupant.studentCode}
                                               </div>
                                             )}
-                                            {occupant.major && (
-                                              <div className="text-[7.5px] opacity-80 truncate">
-                                                {occupant.major} {occupant.yearLevel ? `ปี ${occupant.yearLevel}` : ''}
+                                            {showMajor && occupant.major && (
+                                              <div className="text-[7px] opacity-80 truncate">
+                                                {occupant.major}{' '}
+                                                {occupant.yearLevel ? `ปี ${occupant.yearLevel}` : ''}
                                               </div>
                                             )}
                                           </div>

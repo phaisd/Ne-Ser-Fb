@@ -13,9 +13,9 @@ import {
   Globe,
   FileText,
   Layers,
-  CheckSquare,
-  Square,
   LayoutGrid,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import type { CertDocumentLanguage, CertIssueLanguage } from '@/types';
 import {
@@ -49,6 +49,8 @@ interface CertificateTypesQrModalProps {
   initialCert?: QrCertTypeItem | null;
   initialMode?: 'SINGLE' | 'BOARD';
 }
+
+const HIDDEN_QR_STORAGE_KEY = 'mcu_cert_qr_hidden_keys';
 
 async function generateQrCardPngDataUrl(params: {
   qrUrl: string;
@@ -114,24 +116,50 @@ async function generateQrCardPngDataUrl(params: {
   ctx.font = 'bold 22px monospace';
   ctx.fillText(`${params.code}  •  ${params.audienceBadge}`, canvas.width / 2, 192);
 
-  // Wrapped Title
-  ctx.fillStyle = '#0f172a';
-  ctx.font = 'bold 26px "Sarabun", sans-serif';
-  const words = params.title.split(' ');
-  const lines: string[] = [];
-  let currentLine = '';
-  for (const w of words) {
-    const test = currentLine ? `${currentLine} ${w}` : w;
-    if (ctx.measureText(test).width > 640 && currentLine) {
-      lines.push(currentLine);
-      currentLine = w;
+  // Wrapped Title (supports Thai word wrapping without spaces + auto-shrink font to fit cleanly)
+  const wrapTextLines = (
+    context: CanvasRenderingContext2D,
+    text: string,
+    maxWidth: number
+  ): string[] => {
+    const tokens: string[] = [];
+    if (typeof Intl !== 'undefined' && 'Segmenter' in Intl) {
+      const seg = new Intl.Segmenter('th', { granularity: 'word' });
+      for (const part of seg.segment(text)) {
+        tokens.push(part.segment);
+      }
     } else {
-      currentLine = test;
+      tokens.push(...text.split(/(\s+)/));
     }
+
+    const wrapped: string[] = [];
+    let current = '';
+    for (const token of tokens) {
+      const test = current + token;
+      if (context.measureText(test).width > maxWidth && current.trim()) {
+        wrapped.push(current.trim());
+        current = token.trimStart();
+      } else {
+        current = test;
+      }
+    }
+    if (current.trim()) wrapped.push(current.trim());
+    return wrapped;
+  };
+
+  ctx.fillStyle = '#0f172a';
+  let pngTitleSize = 26;
+  ctx.font = `bold ${pngTitleSize}px "Sarabun", sans-serif`;
+  let lines = wrapTextLines(ctx, params.title, 650);
+  while (lines.length > 3 && pngTitleSize > 18) {
+    pngTitleSize -= 2;
+    ctx.font = `bold ${pngTitleSize}px "Sarabun", sans-serif`;
+    lines = wrapTextLines(ctx, params.title, 650);
   }
-  if (currentLine) lines.push(currentLine);
-  lines.slice(0, 3).forEach((ln, i) => {
-    ctx.fillText(ln, canvas.width / 2, 248 + i * 36);
+  const lineGap = Math.round(pngTitleSize * 1.38);
+  const startY = lines.length >= 3 ? 240 : 254;
+  lines.slice(0, 4).forEach((ln, i) => {
+    ctx.fillText(ln, canvas.width / 2, startY + i * lineGap);
   });
 
   // Draw QR Image
@@ -182,18 +210,47 @@ export function CertificateTypesQrModal({
   const [boardAudience, setBoardAudience] = useState<string>('ALL');
   const [orientation, setOrientation] = useState<'portrait' | 'landscape'>('portrait');
   const [gridCols, setGridCols] = useState<2 | 3 | 4>(3);
+  const [cardFontSize, setCardFontSize] = useState<number>(11);
+  const [showSecondaryTitle, setShowSecondaryTitle] = useState<boolean>(true);
   const [includePortalQr, setIncludePortalQr] = useState<boolean>(false);
-  const [excludedIds, setExcludedIds] = useState<Set<string>>(new Set());
+  const [hideDisabledOnScreen, setHideDisabledOnScreen] = useState<boolean>(false);
+  const [hiddenQrKeys, setHiddenQrKeys] = useState<Set<string>>(new Set());
   const [originUrl, setOriginUrl] = useState<string>('');
   const [qrCache, setQrCache] = useState<Record<string, string>>({});
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [isExportingPdf, setIsExportingPdf] = useState<boolean>(false);
 
+  // Load persisted QR visibility toggles
   useEffect(() => {
     if (typeof window !== 'undefined') {
       setOriginUrl(window.location.origin);
+      try {
+        const saved = localStorage.getItem(HIDDEN_QR_STORAGE_KEY);
+        if (saved) {
+          const arr = JSON.parse(saved);
+          if (Array.isArray(arr)) {
+            setHiddenQrKeys(new Set(arr.filter((v): v is string => typeof v === 'string')));
+          }
+        }
+      } catch {
+        // ignore storage errors
+      }
     }
   }, []);
+
+  const updateHiddenQrKeys = (updater: (prev: Set<string>) => Set<string>) => {
+    setHiddenQrKeys((prev) => {
+      const next = updater(prev);
+      if (typeof window !== 'undefined') {
+        try {
+          localStorage.setItem(HIDDEN_QR_STORAGE_KEY, JSON.stringify(Array.from(next)));
+        } catch {
+          // ignore storage quota errors
+        }
+      }
+      return next;
+    });
+  };
 
   useEffect(() => {
     if (!isOpen) return;
@@ -206,7 +263,6 @@ export function CertificateTypesQrModal({
         setSelectedCertId(certTypes[0].id);
       }
     }
-    setExcludedIds(new Set());
   }, [isOpen, initialCert, initialMode, certTypes]);
 
   const activeCertTypes = useMemo(
@@ -234,9 +290,29 @@ export function CertificateTypesQrModal({
     return base.filter((c) => c.targetAudience === boardAudience);
   }, [boardLanguage, boardAudience, thaiSupportedTypes, englishSupportedTypes]);
 
-  const boardPrintableTypes = useMemo(
-    () => boardFilteredTypes.filter((c) => !excludedIds.has(c.id)),
-    [boardFilteredTypes, excludedIds]
+  const isQrVisible = (certId: string, lang: CertDocumentLanguage) =>
+    !hiddenQrKeys.has(`${certId}:${lang}`);
+
+  const toggleQrVisibility = (certId: string, lang: CertDocumentLanguage) => {
+    const key = `${certId}:${lang}`;
+    updateHiddenQrKeys((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  };
+
+  const boardVisibleTypes = useMemo(
+    () => boardFilteredTypes.filter((c) => isQrVisible(c.id, boardLanguage)),
+    [boardFilteredTypes, boardLanguage, hiddenQrKeys]
+  );
+
+  const boardDisabledCount = boardFilteredTypes.length - boardVisibleTypes.length;
+
+  const boardDisplayTypes = useMemo(
+    () => (hideDisabledOnScreen ? boardVisibleTypes : boardFilteredTypes),
+    [hideDisabledOnScreen, boardVisibleTypes, boardFilteredTypes]
   );
 
   // Generate QR data URLs on demand for all visible items + portal QR
@@ -328,7 +404,8 @@ export function CertificateTypesQrModal({
   const handleDownloadSinglePng = async (cert: QrCertTypeItem, lang: CertDocumentLanguage) => {
     const url = buildCertificateQrUrl(originUrl, cert, lang);
     const title = lang === 'EN' ? cert.nameEn || cert.name : cert.name;
-    const subtitle = lang === 'EN' ? cert.descriptionEn || cert.description || '' : cert.description || '';
+    const subtitle =
+      lang === 'EN' ? cert.descriptionEn || cert.description || '' : cert.description || '';
     const pngUrl = await generateQrCardPngDataUrl({
       qrUrl: url,
       code: cert.code || 'CERT',
@@ -347,38 +424,42 @@ export function CertificateTypesQrModal({
     document.body.removeChild(a);
   };
 
-  const handleDownloadBoardPdf = async () => {
+  const handleDownloadPdf = async (fileLabel: string) => {
     setIsExportingPdf(true);
     try {
-      const langSuffix = boardLanguage === 'TH' ? 'THAI' : 'ENGLISH';
       await exportMultiPagePdf({
         elementId: 'cert-types-qr-print-area',
-        filename: `QR_Certificate_Forms_${langSuffix}_${new Date().toISOString().slice(0, 10)}.pdf`,
+        filename: `${fileLabel}_${new Date().toISOString().slice(0, 10)}.pdf`,
         orientation,
         hideSelector: '.no-print',
       });
     } catch (err) {
-      console.error('Export QR Board PDF error:', err);
+      console.error('Export QR PDF error:', err);
       alert('ไม่สามารถส่งออก PDF ได้ กรุณาใช้ปุ่ม สั่งพิมพ์ A4 (Print to PDF)');
     } finally {
       setIsExportingPdf(false);
     }
   };
 
-  const toggleIncludeInBoard = (id: string) => {
-    setExcludedIds((prev) => {
+  const showAllInBoard = () => {
+    updateHiddenQrKeys((prev) => {
       const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
+      boardFilteredTypes.forEach((c) => next.delete(`${c.id}:${boardLanguage}`));
       return next;
     });
   };
 
-  const selectAllInBoard = () => setExcludedIds(new Set());
-  const clearAllInBoard = () => setExcludedIds(new Set(boardFilteredTypes.map((c) => c.id)));
+  const hideAllInBoard = () => {
+    updateHiddenQrKeys((prev) => {
+      const next = new Set(prev);
+      boardFilteredTypes.forEach((c) => next.add(`${c.id}:${boardLanguage}`));
+      return next;
+    });
+  };
 
   const renderSingleQrCard = (cert: QrCertTypeItem, lang: CertDocumentLanguage) => {
     const key = `${cert.id}:${lang}`;
+    const visible = isQrVisible(cert.id, lang);
     const url = buildCertificateQrUrl(originUrl, cert, lang);
     const qrSrc = qrCache[key];
     const isEn = lang === 'EN';
@@ -388,12 +469,44 @@ export function CertificateTypesQrModal({
     return (
       <div
         key={key}
-        className={`rounded-2xl border-2 p-5 flex flex-col justify-between space-y-4 ${
-          isEn
+        className={`rounded-2xl border-2 p-5 flex flex-col justify-between space-y-4 transition-all ${
+          !visible
+            ? 'no-print border-dashed border-slate-300 bg-slate-100/80 opacity-65 print:hidden'
+            : isEn
             ? 'border-indigo-200 bg-gradient-to-b from-indigo-50/60 to-white'
             : 'border-blue-200 bg-gradient-to-b from-blue-50/60 to-white'
         }`}
       >
+        {/* Top visibility toggle bar (hidden when printing / exporting PDF) */}
+        <div className="no-print flex items-center justify-between gap-2 pb-2 border-b border-slate-200/70 print:hidden">
+          <span
+            className={`text-[11px] font-bold flex items-center gap-1 ${
+              visible ? 'text-emerald-700' : 'text-slate-500'
+            }`}
+          >
+            {visible ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+            <span>{visible ? 'เปิดแสดงผล QR นี้' : 'ปิดแสดงผล (ไม่พิมพ์/ไม่ส่งออก)'}</span>
+          </span>
+
+          <button
+            type="button"
+            onClick={() => toggleQrVisibility(cert.id, lang)}
+            role="switch"
+            aria-checked={visible}
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold transition cursor-pointer border ${
+              visible
+                ? 'bg-emerald-600 text-white border-emerald-600 hover:bg-emerald-700 shadow-2xs'
+                : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50'
+            }`}
+            title={visible ? 'คลิกเพื่อปิดการแสดงผล QR Code นี้' : 'คลิกเพื่อเปิดการแสดงผล QR Code นี้'}
+          >
+            <span
+              className={`w-2 h-2 rounded-full ${visible ? 'bg-white' : 'bg-slate-400'}`}
+            />
+            <span>{visible ? 'เปิด' : 'ปิด'}</span>
+          </button>
+        </div>
+
         <div className="space-y-2 text-center">
           <div className="flex items-center justify-center gap-1.5 flex-wrap">
             <span
@@ -412,12 +525,23 @@ export function CertificateTypesQrModal({
         </div>
 
         <div className="flex flex-col items-center">
-          <div className="p-3 bg-white rounded-2xl border border-slate-200 shadow-sm">
+          <div className="relative p-3 bg-white rounded-2xl border border-slate-200 shadow-sm">
             {qrSrc ? (
-              <img src={qrSrc} alt={`QR ${cert.code} ${lang}`} className="w-48 h-48 object-contain" />
+              <img
+                src={qrSrc}
+                alt={`QR ${cert.code} ${lang}`}
+                className={`w-48 h-48 object-contain transition ${!visible ? 'grayscale opacity-35' : ''}`}
+              />
             ) : (
               <div className="w-48 h-48 flex items-center justify-center text-xs text-slate-400">
                 กำลังสร้าง QR...
+              </div>
+            )}
+            {!visible && (
+              <div className="no-print absolute inset-0 flex items-center justify-center p-2">
+                <span className="px-2.5 py-1 rounded-xl bg-slate-900/85 text-white text-[11px] font-bold shadow">
+                  ปิดการแสดงผลอยู่
+                </span>
               </div>
             )}
           </div>
@@ -426,7 +550,7 @@ export function CertificateTypesQrModal({
           </p>
         </div>
 
-        <div className="grid grid-cols-3 gap-1.5 pt-2 border-t border-slate-100 print:hidden">
+        <div className="no-print grid grid-cols-3 gap-1.5 pt-2 border-t border-slate-100 print:hidden">
           <button
             type="button"
             onClick={() => handleCopy(key, url)}
@@ -476,6 +600,11 @@ export function CertificateTypesQrModal({
     ? normalizeIssueLanguage(selectedCert.issueLanguage, selectedCert)
     : 'TH';
 
+  const singleVisibleCount = selectedCert
+    ? (supportsCertLanguage(selectedCert, 'TH') && isQrVisible(selectedCert.id, 'TH') ? 1 : 0) +
+      (supportsCertLanguage(selectedCert, 'EN') && isQrVisible(selectedCert.id, 'EN') ? 1 : 0)
+    : 0;
+
   return (
     <div className="fixed inset-0 z-[70] flex items-center justify-center p-2 sm:p-4 bg-slate-950/70 backdrop-blur-xs">
       <style jsx global>{`
@@ -490,6 +619,9 @@ export function CertificateTypesQrModal({
           #cert-types-qr-print-area,
           #cert-types-qr-print-area * {
             visibility: visible !important;
+          }
+          #cert-types-qr-print-area .no-print {
+            display: none !important;
           }
           #cert-types-qr-print-area {
             position: absolute !important;
@@ -517,7 +649,7 @@ export function CertificateTypesQrModal({
                 QR Code แบบฟอร์มหนังสือรับรอง (แยกภาษาไทย / ภาษาอังกฤษ)
               </h2>
               <p className="text-xs text-slate-500">
-                สร้าง QR Code แยกรายเรื่องพร้อมลิงก์ตรงเข้าแบบฟอร์ม และพิมพ์บอร์ดรวม A4 แยกชุดภาษาไทย–อังกฤษ
+                สร้าง QR Code แยกรายเรื่องพร้อมปุ่มเปิด/ปิดการแสดงผลแต่ละ QR และพิมพ์บอร์ดรวม A4 แยกชุดภาษาไทย–อังกฤษ
               </p>
             </div>
           </div>
@@ -565,61 +697,145 @@ export function CertificateTypesQrModal({
         {/* SINGLE MODE */}
         {mode === 'SINGLE' && selectedCert && (
           <div className="flex-1 overflow-y-auto p-5 space-y-5">
-            {/* Certificate Selector */}
-            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 print:hidden">
-              <div className="flex-1">
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  เลือกประเภทหนังสือรับรองที่ต้องการสร้าง QR Code:
-                </label>
-                <select
-                  value={selectedCert.id}
-                  onChange={(e) => setSelectedCertId(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-                >
-                  {certTypes.map((c) => {
-                    const lang = normalizeIssueLanguage(c.issueLanguage, c);
-                    const langMeta = CERT_ISSUE_LANGUAGE_META[lang];
-                    return (
-                      <option key={c.id} value={c.id}>
-                        [{c.code}] {c.name} — ({langMeta.shortLabel})
-                      </option>
-                    );
-                  })}
-                </select>
+            {/* Certificate Selector + Visibility Controls */}
+            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3 print:hidden">
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+                <div className="flex-1">
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    เลือกประเภทหนังสือรับรองที่ต้องการสร้าง QR Code:
+                  </label>
+                  <select
+                    value={selectedCert.id}
+                    onChange={(e) => setSelectedCertId(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                  >
+                    {certTypes.map((c) => {
+                      const lang = normalizeIssueLanguage(c.issueLanguage, c);
+                      const langMeta = CERT_ISSUE_LANGUAGE_META[lang];
+                      return (
+                        <option key={c.id} value={c.id}>
+                          [{c.code}] {c.name} — ({langMeta.shortLabel})
+                        </option>
+                      );
+                    })}
+                  </select>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <span
+                    className={`px-3 py-2 rounded-xl border text-xs font-bold ${CERT_ISSUE_LANGUAGE_META[selectedLangNormalized].badgeClass}`}
+                  >
+                    {CERT_ISSUE_LANGUAGE_META[selectedLangNormalized].labelTh}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleDownloadPdf(
+                        `QR_${(selectedCert.code || selectedCert.id).replace(/[^a-zA-Z0-9_-]/g, '_')}`
+                      )
+                    }
+                    disabled={isExportingPdf || singleVisibleCount === 0}
+                    className="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>{isExportingPdf ? 'กำลังสร้าง PDF...' : 'ดาวน์โหลด PDF'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => window.print()}
+                    disabled={singleVisibleCount === 0}
+                    className="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  >
+                    <Printer className="w-3.5 h-3.5" />
+                    <span>สั่งพิมพ์หน้านี้</span>
+                  </button>
+                </div>
               </div>
 
-              <div className="flex items-center gap-2 self-end">
-                <span
-                  className={`px-3 py-1.5 rounded-xl border text-xs font-bold ${CERT_ISSUE_LANGUAGE_META[selectedLangNormalized].badgeClass}`}
-                >
-                  {CERT_ISSUE_LANGUAGE_META[selectedLangNormalized].labelTh}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => window.print()}
-                  className="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Printer className="w-3.5 h-3.5" />
-                  <span>สั่งพิมพ์หน้านี้</span>
-                </button>
+              {/* Per-QR Toggle Quick Bar for Single Cert */}
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200/80 text-xs">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-bold text-slate-600">เปิด/ปิดแสดงผล QR:</span>
+                  {supportsCertLanguage(selectedCert, 'TH') && (
+                    <button
+                      type="button"
+                      onClick={() => toggleQrVisibility(selectedCert.id, 'TH')}
+                      className={`px-3 py-1 rounded-lg border font-bold flex items-center gap-1.5 cursor-pointer transition ${
+                        isQrVisible(selectedCert.id, 'TH')
+                          ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
+                          : 'bg-white border-slate-300 text-slate-500'
+                      }`}
+                    >
+                      {isQrVisible(selectedCert.id, 'TH') ? (
+                        <Eye className="w-3.5 h-3.5 text-emerald-600" />
+                      ) : (
+                        <EyeOff className="w-3.5 h-3.5 text-slate-400" />
+                      )}
+                      <span>
+                        🇹🇭 QR ภาษาไทย: {isQrVisible(selectedCert.id, 'TH') ? 'เปิดแสดง' : 'ปิดอยู่'}
+                      </span>
+                    </button>
+                  )}
+                  {supportsCertLanguage(selectedCert, 'EN') && (
+                    <button
+                      type="button"
+                      onClick={() => toggleQrVisibility(selectedCert.id, 'EN')}
+                      className={`px-3 py-1 rounded-lg border font-bold flex items-center gap-1.5 cursor-pointer transition ${
+                        isQrVisible(selectedCert.id, 'EN')
+                          ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
+                          : 'bg-white border-slate-300 text-slate-500'
+                      }`}
+                    >
+                      {isQrVisible(selectedCert.id, 'EN') ? (
+                        <Eye className="w-3.5 h-3.5 text-emerald-600" />
+                      ) : (
+                        <EyeOff className="w-3.5 h-3.5 text-slate-400" />
+                      )}
+                      <span>
+                        🌐 QR ภาษาอังกฤษ: {isQrVisible(selectedCert.id, 'EN') ? 'เปิดแสดง' : 'ปิดอยู่'}
+                      </span>
+                    </button>
+                  )}
+                </div>
+
+                <label className="flex items-center gap-1.5 cursor-pointer text-[11px] font-semibold text-slate-600">
+                  <input
+                    type="checkbox"
+                    checked={hideDisabledOnScreen}
+                    onChange={(e) => setHideDisabledOnScreen(e.target.checked)}
+                    className="rounded text-indigo-600"
+                  />
+                  <span>ซ่อน QR ที่ปิดอยู่บนหน้าจอ (ดูตัวอย่างก่อนพิมพ์)</span>
+                </label>
               </div>
             </div>
 
             {/* Printable Area for Single Cert */}
             <div id="cert-types-qr-print-area" className="bg-white rounded-2xl p-2 sm:p-4 space-y-4">
-              <div
-                className={`grid gap-5 ${
-                  selectedLangNormalized === 'BOTH'
-                    ? 'grid-cols-1 md:grid-cols-2'
-                    : 'grid-cols-1 max-w-md mx-auto'
-                }`}
-              >
-                {supportsCertLanguage(selectedCert, 'TH') && renderSingleQrCard(selectedCert, 'TH')}
-                {supportsCertLanguage(selectedCert, 'EN') && renderSingleQrCard(selectedCert, 'EN')}
-              </div>
+              {hideDisabledOnScreen && singleVisibleCount === 0 ? (
+                <div className="py-12 text-center text-slate-400 text-sm">
+                  QR Code ทั้งหมดของรายการนี้ถูกปิดแสดงผลอยู่ กดปุ่มด้านบนเพื่อเปิดแสดงผล
+                </div>
+              ) : (
+                <div
+                  className={`grid gap-5 ${
+                    selectedLangNormalized === 'BOTH' &&
+                    (!hideDisabledOnScreen || singleVisibleCount === 2)
+                      ? 'grid-cols-1 md:grid-cols-2'
+                      : 'grid-cols-1 max-w-md mx-auto'
+                  }`}
+                >
+                  {supportsCertLanguage(selectedCert, 'TH') &&
+                    (!hideDisabledOnScreen || isQrVisible(selectedCert.id, 'TH')) &&
+                    renderSingleQrCard(selectedCert, 'TH')}
+                  {supportsCertLanguage(selectedCert, 'EN') &&
+                    (!hideDisabledOnScreen || isQrVisible(selectedCert.id, 'EN')) &&
+                    renderSingleQrCard(selectedCert, 'EN')}
+                </div>
+              )}
 
               {selectedLangNormalized !== 'BOTH' && (
-                <div className="text-center text-xs text-slate-500 bg-slate-50 border border-slate-200 rounded-xl p-3 max-w-lg mx-auto print:hidden">
+                <div className="no-print text-center text-xs text-slate-500 bg-slate-50 border border-slate-200 rounded-xl p-3 max-w-lg mx-auto print:hidden">
                   ประเภทหนังสือ <strong>{selectedCert.code}</strong> ถูกกำหนดไว้เป็น{' '}
                   <strong>{CERT_ISSUE_LANGUAGE_META[selectedLangNormalized].labelTh}</strong> หากต้องการออก QR Code เพิ่มอีกภาษา สามารถแก้ไขฟิลด์ &ldquo;ภาษาที่ออกได้&rdquo; เป็น &ldquo;ออกได้ทั้ง 2 ภาษา&rdquo; ในคลังประเภทหนังสือรับรองได้ครับ
                 </div>
@@ -639,10 +855,7 @@ export function CertificateTypesQrModal({
                   <span className="font-bold text-slate-600">เลือกชุดภาษาที่จะพิมพ์:</span>
                   <button
                     type="button"
-                    onClick={() => {
-                      setBoardLanguage('TH');
-                      setExcludedIds(new Set());
-                    }}
+                    onClick={() => setBoardLanguage('TH')}
                     className={`px-3.5 py-1.5 rounded-xl font-bold flex items-center gap-1.5 transition cursor-pointer ${
                       boardLanguage === 'TH'
                         ? 'bg-blue-600 text-white shadow-sm'
@@ -654,10 +867,7 @@ export function CertificateTypesQrModal({
                   </button>
                   <button
                     type="button"
-                    onClick={() => {
-                      setBoardLanguage('EN');
-                      setExcludedIds(new Set());
-                    }}
+                    onClick={() => setBoardLanguage('EN')}
                     className={`px-3.5 py-1.5 rounded-xl font-bold flex items-center gap-1.5 transition cursor-pointer ${
                       boardLanguage === 'EN'
                         ? 'bg-indigo-600 text-white shadow-sm'
@@ -673,8 +883,12 @@ export function CertificateTypesQrModal({
                 <div className="flex flex-wrap items-center gap-1.5">
                   <button
                     type="button"
-                    onClick={handleDownloadBoardPdf}
-                    disabled={isExportingPdf || boardPrintableTypes.length === 0}
+                    onClick={() =>
+                      handleDownloadPdf(
+                        `QR_Certificate_Forms_${boardLanguage === 'TH' ? 'THAI' : 'ENGLISH'}`
+                      )
+                    }
+                    disabled={isExportingPdf || boardVisibleTypes.length === 0}
                     className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                   >
                     <Download className="w-3.5 h-3.5" />
@@ -683,7 +897,7 @@ export function CertificateTypesQrModal({
                   <button
                     type="button"
                     onClick={() => window.print()}
-                    disabled={boardPrintableTypes.length === 0}
+                    disabled={boardVisibleTypes.length === 0}
                     className="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                   >
                     <Printer className="w-3.5 h-3.5" />
@@ -692,15 +906,12 @@ export function CertificateTypesQrModal({
                 </div>
               </div>
 
-              {/* Layout, Audience & Selection Controls */}
+              {/* Layout, Audience & Visibility Controls */}
               <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200/70">
                 <div className="flex flex-wrap items-center gap-2">
                   <select
                     value={boardAudience}
-                    onChange={(e) => {
-                      setBoardAudience(e.target.value);
-                      setExcludedIds(new Set());
-                    }}
+                    onChange={(e) => setBoardAudience(e.target.value)}
                     className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white font-semibold text-slate-700"
                   >
                     <option value="ALL">ทุกกลุ่มเป้าหมาย</option>
@@ -741,15 +952,56 @@ export function CertificateTypesQrModal({
                       <button
                         key={n}
                         type="button"
-                        onClick={() => setGridCols(n)}
+                        onClick={() => {
+                          setGridCols(n);
+                          setCardFontSize(n === 4 ? 9.5 : n === 3 ? 11 : 12.5);
+                        }}
                         className={`w-6 h-5 rounded text-[11px] font-bold cursor-pointer ${
-                          gridCols === n ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-100'
+                          gridCols === n
+                            ? 'bg-indigo-600 text-white'
+                            : 'text-slate-600 hover:bg-slate-100'
                         }`}
                       >
                         {n}
                       </button>
                     ))}
                   </div>
+
+                  <div
+                    className="flex items-center gap-1 bg-white border border-slate-200 rounded-lg px-2 py-1"
+                    title="ปรับขนาดตัวอักษรชื่อหนังสือรับรองบนการ์ด QR"
+                  >
+                    <span className="text-slate-500">อักษร:</span>
+                    <button
+                      type="button"
+                      onClick={() => setCardFontSize((s) => Math.max(8, Number((s - 0.5).toFixed(1))))}
+                      className="w-5 h-5 rounded bg-slate-100 hover:bg-slate-200 font-bold text-slate-700 cursor-pointer"
+                      title="ย่อขนาดอักษร"
+                    >
+                      -
+                    </button>
+                    <span className="min-w-[34px] text-center font-mono font-bold text-indigo-800 text-[11px]">
+                      {cardFontSize}px
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setCardFontSize((s) => Math.min(15, Number((s + 0.5).toFixed(1))))}
+                      className="w-5 h-5 rounded bg-slate-100 hover:bg-slate-200 font-bold text-slate-700 cursor-pointer"
+                      title="ขยายขนาดอักษร"
+                    >
+                      +
+                    </button>
+                  </div>
+
+                  <label className="flex items-center gap-1.5 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={showSecondaryTitle}
+                      onChange={(e) => setShowSecondaryTitle(e.target.checked)}
+                      className="rounded text-indigo-600"
+                    />
+                    <span className="font-semibold text-slate-700">แสดงชื่อภาษาที่ 2</span>
+                  </label>
 
                   <label className="flex items-center gap-1.5 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 cursor-pointer">
                     <input
@@ -758,28 +1010,45 @@ export function CertificateTypesQrModal({
                       onChange={(e) => setIncludePortalQr(e.target.checked)}
                       className="rounded text-indigo-600"
                     />
-                    <span className="font-semibold text-slate-700">แนบ QR หน้ารวมภาษานี้ด้วย</span>
+                    <span className="font-semibold text-slate-700">แนบ QR หน้ารวมภาษานี้</span>
+                  </label>
+
+                  <label className="flex items-center gap-1.5 bg-white border border-indigo-200 rounded-lg px-2.5 py-1.5 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={hideDisabledOnScreen}
+                      onChange={(e) => setHideDisabledOnScreen(e.target.checked)}
+                      className="rounded text-indigo-600"
+                    />
+                    <span className="font-semibold text-indigo-800">
+                      ดูตัวอย่างก่อนพิมพ์ (ซ่อนที่ปิดอยู่)
+                    </span>
                   </label>
                 </div>
 
-                <div className="flex items-center gap-2 text-[11px]">
-                  <span className="text-slate-500">
-                    เลือกพิมพ์ <strong>{boardPrintableTypes.length}</strong> / {boardFilteredTypes.length} เรื่อง
+                <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                  <span className="px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold">
+                    เปิดแสดง {boardVisibleTypes.length} / {boardFilteredTypes.length}
                   </span>
+                  {boardDisabledCount > 0 && (
+                    <span className="px-2 py-0.5 rounded-md bg-slate-200/80 text-slate-700 font-bold">
+                      ปิดอยู่ {boardDisabledCount}
+                    </span>
+                  )}
                   <button
                     type="button"
-                    onClick={selectAllInBoard}
-                    className="text-indigo-700 font-bold hover:underline cursor-pointer"
+                    onClick={showAllInBoard}
+                    className="text-emerald-700 font-bold hover:underline cursor-pointer"
                   >
-                    เลือกทั้งหมด
+                    เปิดแสดงทั้งหมด
                   </button>
                   <span className="text-slate-300">|</span>
                   <button
                     type="button"
-                    onClick={clearAllInBoard}
+                    onClick={hideAllInBoard}
                     className="text-slate-500 font-semibold hover:underline cursor-pointer"
                   >
-                    ล้างที่เลือก
+                    ปิดทั้งหมด
                   </button>
                 </div>
               </div>
@@ -787,36 +1056,43 @@ export function CertificateTypesQrModal({
 
             {/* Board Scroll Content */}
             <div className="flex-1 overflow-y-auto p-4 sm:p-6 bg-slate-100/80">
-              {/* Interactive Selector Strip (Screen Only) */}
+              {/* Interactive Quick Toggle Strip (Screen Only) */}
               {boardFilteredTypes.length > 0 && (
                 <div className="mb-4 p-3 bg-white rounded-2xl border border-slate-200 print:hidden">
                   <div className="text-[11px] font-bold text-slate-600 mb-2 flex items-center gap-1.5">
                     <Layers className="w-3.5 h-3.5 text-indigo-600" />
-                    <span>คลิกเพื่อเลือก/ซ่อนรายการหนังสือบนบอร์ดพิมพ์ A4:</span>
+                    <span>
+                      ปุ่มเปิด/ปิดการแสดงผล QR แต่ละเรื่อง (กดได้ที่แถบนี้ หรือกดสวิตช์บนการ์ดแต่ละใบได้ทันที — รายการที่ปิดจะไม่ถูกพิมพ์/ส่งออก PDF):
+                    </span>
                   </div>
                   <div className="flex flex-wrap gap-1.5">
                     {boardFilteredTypes.map((c) => {
-                      const included = !excludedIds.has(c.id);
+                      const visible = isQrVisible(c.id, boardLanguage);
                       return (
                         <button
                           key={c.id}
                           type="button"
-                          onClick={() => toggleIncludeInBoard(c.id)}
-                          className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border flex items-center gap-1 cursor-pointer transition ${
-                            included
+                          onClick={() => toggleQrVisibility(c.id, boardLanguage)}
+                          className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border flex items-center gap-1.5 cursor-pointer transition ${
+                            visible
                               ? boardLanguage === 'EN'
                                 ? 'bg-indigo-50 border-indigo-300 text-indigo-900'
                                 : 'bg-blue-50 border-blue-300 text-blue-900'
-                              : 'bg-slate-50 border-slate-200 text-slate-400 line-through'
+                              : 'bg-slate-100 border-slate-200 text-slate-400 line-through'
                           }`}
+                          title={
+                            visible
+                              ? 'กำลังเปิดแสดงผล (คลิกเพื่อปิด)'
+                              : 'กำลังปิดแสดงผล (คลิกเพื่อเปิด)'
+                          }
                         >
-                          {included ? (
-                            <CheckSquare className="w-3 h-3 shrink-0" />
+                          {visible ? (
+                            <Eye className="w-3 h-3 text-emerald-600 shrink-0" />
                           ) : (
-                            <Square className="w-3 h-3 shrink-0" />
+                            <EyeOff className="w-3 h-3 text-slate-400 shrink-0" />
                           )}
                           <span className="font-mono font-bold">{c.code}</span>
-                          <span className="max-w-[160px] truncate">
+                          <span className="max-w-[150px] truncate">
                             {boardLanguage === 'EN' ? c.nameEn || c.name : c.name}
                           </span>
                         </button>
@@ -858,7 +1134,7 @@ export function CertificateTypesQrModal({
                     </p>
                   </div>
                   <div className="px-3 py-1.5 rounded-xl bg-white/15 border border-white/25 text-xs font-bold text-center shrink-0">
-                    {boardPrintableTypes.length} {boardLanguage === 'EN' ? 'Forms' : 'แบบฟอร์ม'}
+                    {boardVisibleTypes.length} {boardLanguage === 'EN' ? 'Forms' : 'แบบฟอร์ม'}
                   </div>
                 </div>
 
@@ -889,9 +1165,11 @@ export function CertificateTypesQrModal({
                 )}
 
                 {/* Per-Certificate QR Grid */}
-                {boardPrintableTypes.length === 0 ? (
+                {boardDisplayTypes.length === 0 ? (
                   <div className="py-12 text-center text-slate-400 text-sm">
-                    ไม่พบประเภทหนังสือรับรองที่รองรับ{boardLanguage === 'EN' ? 'ภาษาอังกฤษ' : 'ภาษาไทย'}ตามเงื่อนไขที่เลือก
+                    {boardFilteredTypes.length > 0
+                      ? 'รายการ QR Code ทั้งหมดถูกปิดแสดงผลอยู่ กด "เปิดแสดงทั้งหมด" ด้านบนเพื่อแสดงผล'
+                      : `ไม่พบประเภทหนังสือรับรองที่รองรับ${boardLanguage === 'EN' ? 'ภาษาอังกฤษ' : 'ภาษาไทย'}ตามเงื่อนไขที่เลือก`}
                   </div>
                 ) : (
                   <div
@@ -903,8 +1181,9 @@ export function CertificateTypesQrModal({
                         : 'grid-cols-2 sm:grid-cols-3'
                     }`}
                   >
-                    {boardPrintableTypes.map((cert) => {
+                    {boardDisplayTypes.map((cert) => {
                       const key = `${cert.id}:${boardLanguage}`;
+                      const visible = isQrVisible(cert.id, boardLanguage);
                       const url = buildCertificateQrUrl(originUrl, cert, boardLanguage);
                       const qrSrc = qrCache[key];
                       const title = boardLanguage === 'EN' ? cert.nameEn || cert.name : cert.name;
@@ -918,9 +1197,54 @@ export function CertificateTypesQrModal({
                       return (
                         <div
                           key={key}
-                          className="p-3 rounded-2xl border border-slate-200 bg-white flex flex-col items-center text-center justify-between space-y-2 break-inside-avoid"
+                          className={`${
+                            gridCols === 4 ? 'p-2.5' : 'p-3'
+                          } rounded-2xl border flex flex-col items-center text-center justify-between gap-2 break-inside-avoid transition-all ${
+                            visible
+                              ? 'border-slate-200 bg-white'
+                              : 'no-print border-dashed border-slate-300 bg-slate-100/80 opacity-60 print:hidden'
+                          }`}
                         >
-                          <div className="w-full space-y-1">
+                          {/* Per-Card On/Off Visibility Switch (screen only) */}
+                          <div className="no-print w-full flex items-center justify-between gap-1 pb-1.5 border-b border-slate-100 print:hidden">
+                            <span
+                              className={`text-[10px] font-bold flex items-center gap-1 ${
+                                visible ? 'text-emerald-700' : 'text-slate-500'
+                              }`}
+                            >
+                              {visible ? (
+                                <Eye className="w-3 h-3" />
+                              ) : (
+                                <EyeOff className="w-3 h-3" />
+                              )}
+                              <span>{visible ? 'แสดงผล' : 'ปิดอยู่'}</span>
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => toggleQrVisibility(cert.id, boardLanguage)}
+                              role="switch"
+                              aria-checked={visible}
+                              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border transition cursor-pointer ${
+                                visible
+                                  ? 'bg-emerald-600 text-white border-emerald-600 hover:bg-emerald-700'
+                                  : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50'
+                              }`}
+                              title={
+                                visible
+                                  ? 'คลิกเพื่อปิดการแสดงผล QR เรื่องนี้ (จะไม่พิมพ์/ส่งออก)'
+                                  : 'คลิกเพื่อเปิดการแสดงผล QR เรื่องนี้'
+                              }
+                            >
+                              <span
+                                className={`w-1.5 h-1.5 rounded-full ${
+                                  visible ? 'bg-white' : 'bg-slate-400'
+                                }`}
+                              />
+                              <span>{visible ? 'เปิด' : 'ปิด'}</span>
+                            </button>
+                          </div>
+
+                          <div className="w-full space-y-1 flex-1 flex flex-col justify-start">
                             <div className="flex items-center justify-center gap-1 flex-wrap">
                               <span
                                 className={`px-2 py-0.5 rounded font-mono font-extrabold text-[10px] ${
@@ -931,30 +1255,57 @@ export function CertificateTypesQrModal({
                               >
                                 {cert.code}
                               </span>
-                              <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[9.5px] font-semibold">
+                              <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[9px] font-semibold leading-tight">
                                 {cert.badge || cert.targetAudience}
                               </span>
                             </div>
-                            <div className="text-[11.5px] font-bold text-slate-900 leading-snug line-clamp-2 min-h-[2.2rem]">
+                            <div
+                              className="font-bold text-slate-900 break-words px-0.5 pt-0.5"
+                              style={{
+                                fontSize: `${cardFontSize}px`,
+                                lineHeight: 1.45,
+                              }}
+                            >
                               {title}
                             </div>
-                            {secondaryTitle && (
-                              <div className="text-[9.5px] text-slate-400 line-clamp-1">
+                            {showSecondaryTitle && secondaryTitle && (
+                              <div
+                                className="text-slate-400 break-words px-0.5"
+                                style={{
+                                  fontSize: `${Math.max(8, Number((cardFontSize - 1.5).toFixed(1)))}px`,
+                                  lineHeight: 1.35,
+                                }}
+                              >
                                 {secondaryTitle}
                               </div>
                             )}
                           </div>
 
-                          <div className="p-1.5 bg-white rounded-xl border border-slate-200">
+                          <div className="relative p-1.5 bg-white rounded-xl border border-slate-200 shrink-0">
                             {qrSrc ? (
                               <img
                                 src={qrSrc}
                                 alt={`QR ${cert.code}`}
-                                className="w-28 h-28 object-contain"
+                                className={`${
+                                  gridCols === 4 ? 'w-24 h-24' : gridCols === 2 ? 'w-36 h-36' : 'w-28 h-28'
+                                } object-contain transition ${
+                                  !visible ? 'grayscale opacity-35' : ''
+                                }`}
                               />
                             ) : (
-                              <div className="w-28 h-28 flex items-center justify-center text-[10px] text-slate-400">
+                              <div
+                                className={`${
+                                  gridCols === 4 ? 'w-24 h-24' : gridCols === 2 ? 'w-36 h-36' : 'w-28 h-28'
+                                } flex items-center justify-center text-[10px] text-slate-400`}
+                              >
                                 ...
+                              </div>
+                            )}
+                            {!visible && (
+                              <div className="no-print absolute inset-0 flex items-center justify-center p-1">
+                                <span className="px-1.5 py-0.5 rounded-md bg-slate-900/85 text-white text-[9.5px] font-bold shadow">
+                                  ปิดแสดงผล
+                                </span>
                               </div>
                             )}
                           </div>
