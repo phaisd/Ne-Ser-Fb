@@ -520,36 +520,53 @@ export async function batchImportSeatingFromRows(
 
   const localList: any[] = await loadAndHydrateRegistrations();
   const eventRegs = localList.filter((r) => r.eventId === targetId);
+  const changedRegs = new Set<EventRegistration>();
+  const nowIso = new Date().toISOString();
 
-  // If resetExistingSeats is enabled (recommended), clear existing seats first
+  // If resetExistingSeats is enabled, clear all existing seats in this event first
   if (options?.resetExistingSeats) {
     eventRegs.forEach((r) => {
       r.seatNumber = undefined;
       r.seatZone = undefined;
       r.seatCheckinAt = undefined;
       r.seatCheckinBy = undefined;
+      r.updatedAt = nowIso;
+      changedRegs.add(r);
     });
   }
 
+  const cleanCodeKey = (v: unknown) =>
+    String(v ?? '')
+      .replace(/[\u00A0\u200B\uFEFF]+/g, ' ')
+      .trim()
+      .toLowerCase();
+
   const regMap = new Map<string, any>();
   eventRegs.forEach((r) => {
-    if (r.studentCode) regMap.set(r.studentCode.trim().toLowerCase(), r);
-    if (r.groupSpecificCode) regMap.set(r.groupSpecificCode.trim().toLowerCase(), r);
-    if (r.id) regMap.set(r.id.trim().toLowerCase(), r);
+    if (r.studentCode) regMap.set(cleanCodeKey(r.studentCode), r);
+    if (r.groupSpecificCode) regMap.set(cleanCodeKey(r.groupSpecificCode), r);
+    if (r.id) regMap.set(cleanCodeKey(r.id), r);
   });
 
   let matchedCount = 0;
   let unmatchedCount = 0;
   const unmatchedCodes: string[] = [];
+  const reassignedIds = new Set<string>();
+  const newlyAssignedSeats = new Map<string, string>(); // normalizedSeat -> target.id
 
   rows.forEach((row) => {
-    const cleanCode = (row.studentCode || '').trim().toLowerCase();
+    const cleanCode = cleanCodeKey(row.studentCode);
     if (!cleanCode) return;
 
     const target = regMap.get(cleanCode);
     if (target) {
       if (row.seatNumber !== undefined) {
-        target.seatNumber = row.seatNumber ? normalizeSeatCode(row.seatNumber) : undefined;
+        const nextSeat = row.seatNumber ? normalizeSeatCode(row.seatNumber) : undefined;
+        target.seatNumber = nextSeat;
+        reassignedIds.add(target.id);
+        if (nextSeat) {
+          newlyAssignedSeats.set(nextSeat.toUpperCase(), target.id);
+        }
       }
       if (row.seatZone !== undefined) {
         target.seatZone = row.seatZone ? row.seatZone.trim() : target.seatZone;
@@ -563,7 +580,7 @@ export async function batchImportSeatingFromRows(
       }
       if (row.seatCheckedIn !== undefined) {
         if (row.seatCheckedIn) {
-          target.seatCheckinAt = target.seatCheckinAt || new Date().toISOString();
+          target.seatCheckinAt = target.seatCheckinAt || nowIso;
           target.seatCheckinBy = row.seatCheckinBy || target.seatCheckinBy || 'Import File';
           if (target.status !== 'ATTENDED') target.status = 'ATTENDED';
         } else {
@@ -571,7 +588,8 @@ export async function batchImportSeatingFromRows(
           target.seatCheckinBy = undefined;
         }
       }
-      target.updatedAt = new Date().toISOString();
+      target.updatedAt = nowIso;
+      changedRegs.add(target);
       matchedCount++;
     } else {
       unmatchedCount++;
@@ -579,8 +597,26 @@ export async function batchImportSeatingFromRows(
     }
   });
 
+  // Prevent seat collisions in partial update mode:
+  // If an imported row takes a seat previously occupied by someone NOT in this import batch,
+  // unassign that displaced participant's seat cleanly so no two people share the same seat.
+  if (!options?.resetExistingSeats && newlyAssignedSeats.size > 0) {
+    eventRegs.forEach((r) => {
+      if (reassignedIds.has(r.id) || !r.seatNumber) return;
+      const existingSeatKey = normalizeSeatCode(r.seatNumber).toUpperCase();
+      const newOwnerId = newlyAssignedSeats.get(existingSeatKey);
+      if (newOwnerId && newOwnerId !== r.id) {
+        r.seatNumber = undefined;
+        r.seatZone = undefined;
+        r.updatedAt = nowIso;
+        changedRegs.add(r);
+      }
+    });
+  }
+
   writeLocalJson('event_registrations.json', localList);
-  await syncUpdatedRegistrationsToSheets(eventRegs);
+  const regsToSync = options?.resetExistingSeats ? eventRegs : Array.from(changedRegs);
+  await syncUpdatedRegistrationsToSheets(regsToSync);
 
   return {
     totalProcessed: rows.length,

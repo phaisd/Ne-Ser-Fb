@@ -13,6 +13,7 @@ import {
   assignSeatsAuto,
   updateParticipantSeat,
   recordSeatCheckin,
+  batchImportSeatingFromRows,
 } from './eventService';
 import * as storageHelper from './storageHelper';
 
@@ -535,5 +536,79 @@ describe('eventService unit tests', () => {
     const colUCheckin = JSON.parse(checkinBatchArg[0].values[0][16]);
     expect(colUCheckin.seatCheckinAt).toBeTruthy();
     expect(colUCheckin.seatCheckinBy).toBe('พระวิปัสสนาจารย์');
+  });
+
+  it('supports partial seating import (resetExistingSeats=false) without wiping other seats and prevents seat collisions', async () => {
+    const mockBatchUpdateValues = vi.fn(async (_data: Array<{ range: string; values: any[][] }>) => ({}));
+    const mockGetValues = vi.fn(async (range: string) => {
+      if (range.startsWith('EventRegistrations!A2:C')) {
+        return [
+          ['reg-p1', 'ev-part', '6801401001'],
+          ['reg-p2', 'ev-part', '6801401002'],
+          ['reg-p3', 'ev-part', '6801401003'],
+        ];
+      }
+      if (range.startsWith('EventRegistrations!')) {
+        return [
+          [
+            'reg-p1', 'ev-part', '6801401001', 'พระ ก', 'REGISTERED', 'พระภิกษุ',
+            'บาลี', '4', '', 'กลุ่มที่ 1', '2026-11-29', '1', 'B01T01', 'ปริญญาตรี', 'THAI',
+            '', '', '{}', '{}', '[]', JSON.stringify({ seatNumber: 'A-01', seatZone: 'โซน 1' }),
+          ],
+          [
+            'reg-p2', 'ev-part', '6801401002', 'พระ ข', 'REGISTERED', 'พระภิกษุ',
+            'บาลี', '4', '', 'กลุ่มที่ 1', '2026-11-29', '1', 'B01T02', 'ปริญญาตรี', 'THAI',
+            '', '', '{}', '{}', '[]', JSON.stringify({ seatNumber: 'A-02', seatZone: 'โซน 1' }),
+          ],
+          [
+            'reg-p3', 'ev-part', '6801401003', 'พระ ค', 'REGISTERED', 'พระภิกษุ',
+            'บาลี', '4', '', 'กลุ่มที่ 2', '2026-11-29', '2', 'B02T01', 'ปริญญาตรี', 'THAI',
+            '', '', '{}', '{}', '[]', JSON.stringify({ seatNumber: 'A-03', seatZone: 'โซน 1' }),
+          ],
+        ];
+      }
+      return [];
+    });
+
+    vi.mocked(storageHelper.getSheetsClient).mockReturnValue({
+      getValues: mockGetValues,
+      batchUpdateValues: mockBatchUpdateValues,
+      updateValues: vi.fn(),
+      appendValues: vi.fn(),
+    } as any);
+
+    let savedRegs: any[] = [];
+    vi.mocked(storageHelper.readLocalJson).mockImplementation((file) => {
+      if (file === 'events.json') return [{ id: 'ev-part', title: 'วิปัสสนา 2569' }];
+      if (file === 'event_registrations.json') return savedRegs;
+      return [];
+    });
+    vi.mocked(storageHelper.writeLocalJson).mockImplementation((file, data: any) => {
+      if (file === 'event_registrations.json') savedRegs = data;
+    });
+
+    // Move only B01T01 onto A-02 (which was occupied by B01T02); B02T01 on A-03 is NOT in the file
+    const res = await batchImportSeatingFromRows(
+      'ev-part',
+      [{ studentCode: 'B01T01', seatNumber: 'A-02', seatZone: 'โซน 1' }],
+      { resetExistingSeats: false }
+    );
+
+    expect(res.matchedCount).toBe(1);
+    const p1 = savedRegs.find((r) => r.id === 'reg-p1');
+    const p2 = savedRegs.find((r) => r.id === 'reg-p2');
+    const p3 = savedRegs.find((r) => r.id === 'reg-p3');
+
+    // B01T01 moved to A-02
+    expect(p1.seatNumber).toBe('A-02');
+    // B01T02 displaced cleanly (no duplicate A-02!)
+    expect(p2.seatNumber).toBeUndefined();
+    // B02T01 untouched on A-03
+    expect(p3.seatNumber).toBe('A-03');
+
+    // Only the 2 changed rows (p1 + displaced p2) synced to Google Sheets!
+    expect(mockBatchUpdateValues).toHaveBeenCalledTimes(1);
+    const batchPayload = mockBatchUpdateValues.mock.calls[0][0];
+    expect(batchPayload).toHaveLength(2);
   });
 });

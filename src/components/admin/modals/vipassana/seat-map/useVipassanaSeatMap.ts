@@ -113,7 +113,7 @@ export function useVipassanaSeatMap({
     }>
   >([]);
   const [isImporting, setIsImporting] = useState(false);
-  const [resetExistingSeats, setResetExistingSeats] = useState<boolean>(true);
+  const [resetExistingSeats, setResetExistingSeats] = useState<boolean>(false);
 
   // Batch Seat Selection State (โหมดเลือกหลายที่นั่ง / จัดการกลุ่มทางเดินและเสา)
   const [isBatchMode, setIsBatchMode] = useState<boolean>(false);

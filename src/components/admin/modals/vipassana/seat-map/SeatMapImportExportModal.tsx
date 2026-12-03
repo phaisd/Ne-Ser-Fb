@@ -141,11 +141,14 @@ export const SeatMapImportExportModal: React.FC<SeatMapImportExportModalProps> =
         <div className="p-5 flex-1 overflow-y-auto space-y-4 text-xs">
           {importExportTab === 'EXPORT' ? (
             <div className="space-y-4">
-              <div className="p-3.5 bg-indigo-50/70 rounded-xl border border-indigo-200 text-indigo-900 space-y-1">
+              <div className="p-3.5 bg-indigo-50/70 rounded-xl border border-indigo-200 text-indigo-900 space-y-1.5">
                 <div className="font-bold">คำแนะนำการส่งออก:</div>
                 <p className="text-[11px] text-indigo-800 leading-relaxed">
-                  ไฟล์ที่ส่งออกจะรวบรวมรายชื่อผู้เข้าร่วมโครงการทั้งหมด ({registrationsCount} ท่าน) พร้อมสถานภาพ (พระภิกษุ/สามเณร/แม่ชี/ฆราวาส), พรรษา (เฉพาะพระภิกษุ), หลักสูตรภาษา (ไทย/Inter), กลุ่ม, หมายเลขที่นั่ง, โซน, และสถานะตรวจเช็คผู้เข้าที่นั่ง (วันเวลาเช็คอิน, ผู้ตรวจเช็ค) ท่านสามารถนำไปกำหนดเลขที่นั่งหรือบันทึกเช็คอินในโปรแกรม Excel ได้อย่างอิสระ แล้วนำกลับมาอัปโหลดในแท็บ &quot;นำเข้า&quot;
+                  ไฟล์ที่ส่งออกจะรวบรวมรายชื่อผู้เข้าร่วมโครงการทั้งหมด ({registrationsCount} ท่าน) พร้อมสถานภาพ (พระภิกษุ/สามเณร/แม่ชี/ฆราวาส), พรรษา (เฉพาะพระภิกษุ), หลักสูตรภาษา (ไทย/Inter), กลุ่ม, หมายเลขที่นั่ง, โซน, และสถานะตรวจเช็คผู้เข้าที่นั่ง ท่านสามารถนำไปกำหนดเลขที่นั่งหรือบันทึกเช็คอินในโปรแกรม Excel ได้อย่างอิสระ แล้วนำกลับมาอัปโหลดในแท็บ &quot;นำเข้า&quot;
                 </p>
+                <div className="pt-1.5 border-t border-indigo-200/70 text-[11px] text-emerald-900 bg-emerald-50/80 px-2.5 py-2 rounded-lg border border-emerald-200">
+                  <strong>💡 กรณีเปลี่ยนที่นั่งเฉพาะกลุ่ม หรือเฉพาะบางท่าน:</strong> สามารถส่งออกไฟล์แล้ว <strong>ลบแถวของคนอื่นออกให้เหลือเฉพาะกลุ่ม/ท่านที่ต้องการเปลี่ยนที่นั่ง</strong> (หรือคัดลอกเฉพาะ 2 คอลัมน์: <code className="px-1 bg-white rounded border border-emerald-200 font-mono">รหัสนิสิต/เลขเฉพาะกลุ่ม</code> + <code className="px-1 bg-white rounded border border-emerald-200 font-mono">หมายเลขที่นั่งใหม่</code>) แล้วไปอัปโหลดในแท็บ &quot;นำเข้า&quot; โดยเลือกโหมด <strong>&quot;อัปเดตเฉพาะรายชื่อในไฟล์&quot;</strong> ได้ทันที ที่นั่งของคนอื่นจะไม่ถูกล้างครับ
+                </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
@@ -237,27 +240,91 @@ export const SeatMapImportExportModal: React.FC<SeatMapImportExportModalProps> =
                 />
               </div>
 
-              {/* Reset Option Before Import */}
-              <div className="p-3 bg-amber-50/90 border border-amber-300 rounded-xl flex items-start gap-2.5">
-                <input
-                  type="checkbox"
-                  id="resetExistingSeatsCheck"
-                  checked={resetExistingSeats}
-                  onChange={(e) => setResetExistingSeats(e.target.checked)}
-                  className="mt-0.5 rounded text-amber-600 focus:ring-amber-500 cursor-pointer w-4 h-4 shrink-0"
-                />
-                <label
-                  htmlFor="resetExistingSeatsCheck"
-                  className="text-xs text-amber-950 cursor-pointer select-none"
-                >
-                  <span className="font-bold text-amber-900 flex items-center gap-1.5">
-                    <RotateCcw className="w-3.5 h-3.5 text-amber-700" />
-                    <span>รีเซ็ตผังที่นั่งเดิมทั้งหมดก่อนนำเข้า (แนะนำ)</span>
-                  </span>
-                  <p className="text-[11px] text-amber-800 mt-0.5 leading-snug">
-                    ล้างผังที่นั่งเดิมในระบบออกทั้งหมดก่อนนำเข้า เพื่อป้องกันที่นั่งค้างหรือซ้ำซ้อน และอัปเดตเฉพาะนิสิตในทะเบียนกลุ่ม ({registrationsCount} คน)
-                  </p>
-                </label>
+              {/* Import Mode Selector: Partial Update vs Full Reset */}
+              <div className="space-y-2">
+                <div className="text-[11px] font-extrabold text-slate-800">
+                  เลือกรูปแบบการนำเข้าผังที่นั่ง:
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  {/* Mode 1: Partial update (Default & Safest) */}
+                  <button
+                    type="button"
+                    onClick={() => setResetExistingSeats(false)}
+                    className={`p-3 rounded-xl border-2 text-left transition cursor-pointer space-y-1 ${
+                      !resetExistingSeats
+                        ? 'border-emerald-500 bg-emerald-50/90 shadow-xs'
+                        : 'border-slate-200 bg-white hover:bg-slate-50'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-extrabold text-xs text-emerald-950 flex items-center gap-1.5">
+                        <Check className={`w-3.5 h-3.5 ${!resetExistingSeats ? 'text-emerald-600' : 'text-slate-300'}`} />
+                        <span>1. อัปเดตเฉพาะรายชื่อในไฟล์ (แนะนำ)</span>
+                      </span>
+                      {!resetExistingSeats && (
+                        <span className="text-[9.5px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-600 text-white shrink-0">
+                          ใช้งานอยู่
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-[10.5px] text-emerald-900/90 leading-snug">
+                      เหมาะสำหรับ<strong>เปลี่ยนที่นั่งเฉพาะกลุ่ม หรือบางท่าน</strong> ระบบจะอัปเดตเฉพาะคนที่มีในไฟล์นี้ ส่วนอีกคนอื่นที่ไม่ได้อยู่ในไฟล์จะ<strong>คงที่นั่งเดิมไว้ครบถ้วน</strong> และป้องกันที่นั่งชนกันให้อัตโนมัติ
+                    </p>
+                  </button>
+
+                  {/* Mode 2: Full Reset */}
+                  <button
+                    type="button"
+                    onClick={() => setResetExistingSeats(true)}
+                    className={`p-3 rounded-xl border-2 text-left transition cursor-pointer space-y-1 ${
+                      resetExistingSeats
+                        ? 'border-amber-500 bg-amber-50/90 shadow-xs'
+                        : 'border-slate-200 bg-white hover:bg-slate-50'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-extrabold text-xs text-amber-950 flex items-center gap-1.5">
+                        <RotateCcw className={`w-3.5 h-3.5 ${resetExistingSeats ? 'text-amber-700' : 'text-slate-400'}`} />
+                        <span>2. ล้างผังเดิมทั้งหมด แล้วจัดใหม่</span>
+                      </span>
+                      {resetExistingSeats && (
+                        <span className="text-[9.5px] font-bold px-1.5 py-0.5 rounded-full bg-amber-600 text-white shrink-0">
+                          ใช้งานอยู่
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-[10.5px] text-amber-900/90 leading-snug">
+                      เหมาะเมื่อไฟล์มีรายชื่อ<strong>ครบทั้งโครงการ ({registrationsCount} คน)</strong> เท่านั้น ระบบจะล้างผังที่นั่งเดิมออกทั้งหมดก่อนแล้ววางใหม่ตามไฟล์นี้
+                    </p>
+                  </button>
+                </div>
+
+                {/* Practical Guide for Partial Group / Individual Seat Updates */}
+                {!resetExistingSeats && (
+                  <div className="p-2.5 rounded-xl bg-indigo-50/70 border border-indigo-200 text-[11px] text-indigo-950 leading-relaxed space-y-1">
+                    <div className="font-bold text-indigo-900">
+                      📌 วิธีเปลี่ยนที่นั่งเฉพาะกลุ่ม หรือเฉพาะบางท่าน (ทำได้ทันที):
+                    </div>
+                    <ul className="list-disc pl-4 space-y-0.5 text-[10.5px] text-indigo-900/90">
+                      <li>
+                        ใส่เฉพาะแถวของนิสิตที่ต้องการย้าย/เปลี่ยนที่นั่ง (จะใส่ 1 คน, 5 คน หรือ 1 กลุ่มก็ได้) โดยใช้ <strong>รหัสนิสิต</strong> หรือ <strong>เลขเฉพาะกลุ่ม</strong> (เช่น <code className="px-1 bg-white rounded border border-indigo-200 font-mono">T15D01</code>) คู่กับ <strong>หมายเลขที่นั่งใหม่</strong> (เช่น <code className="px-1 bg-white rounded border border-indigo-200 font-mono">B-05</code>)
+                      </li>
+                      <li>
+                        หากที่นั่งปลายทางมีท่านอื่นนั่งอยู่เดิม ระบบจะเคลียร์ที่นั่งของท่านเดิมให้อัตโนมัติเพื่อไม่ให้ที่นั่งซ้ำซ้อน และบันทึกซิงก์ขึ้น Google Sheets ทันที
+                      </li>
+                    </ul>
+                  </div>
+                )}
+
+                {/* Safety Warning if Full Reset is selected on a partial file */}
+                {resetExistingSeats && importPreviewRows.length > 0 && validCount < registrationsCount && (
+                  <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-300 text-[11px] text-rose-900 flex items-start gap-2">
+                    <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                    <div className="leading-snug">
+                      <strong>คำเตือน:</strong> ไฟล์นี้มีรายชื่อที่ตรงกับระบบเพียง <strong>{validCount} คน</strong> จากทั้งหมด <strong>{registrationsCount} คน</strong> หากกดยืนยันในโหมด &quot;ล้างผังเดิมทั้งหมด&quot; ที่นั่งของอีก <strong>{Math.max(0, registrationsCount - validCount)} คน</strong> จะถูกล้างออกทั้งหมด! หากต้องการเปลี่ยนเฉพาะกลุ่ม/บางท่าน กรุณากดสลับไปเลือก <strong>โหมด 1 (อัปเดตเฉพาะรายชื่อในไฟล์)</strong>
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Preview Table & Unmatched Summary */}
@@ -515,7 +582,9 @@ export const SeatMapImportExportModal: React.FC<SeatMapImportExportModalProps> =
               <span>
                 {isImporting
                   ? 'กำลังบันทึกข้อมูล...'
-                  : `ยืนยันบันทึกผังที่นั่ง (${importPreviewRows.filter((r) => r.status !== 'NOT_FOUND').length} คน)`}
+                  : resetExistingSeats
+                  ? `ล้างผังเดิมและบันทึกใหม่ (${importPreviewRows.filter((r) => r.status !== 'NOT_FOUND').length} คน)`
+                  : `อัปเดตเฉพาะรายชื่อในไฟล์ (${importPreviewRows.filter((r) => r.status !== 'NOT_FOUND').length} คน)`}
               </span>
             </button>
           )}
