@@ -6,7 +6,7 @@ import {
   detectParticipantStatus,
   type ParticipantStatusCategory,
 } from '@/services/events/seatingUtils';
-import { ZONE_COLORS, formatSeatCode } from './index';
+import { ZONE_COLORS, formatSeatCode, getZoneColumnSections } from './index';
 
 export interface SeatMapCanvasProps {
   isBatchMode: boolean;
@@ -26,80 +26,6 @@ export interface SeatMapCanvasProps {
   inspectionPeriod: string;
   onSeatClick: (seatCode: string, e: React.MouseEvent, zone: SeatZone) => void;
   onToggleColAisle: (zone: SeatZone, colNum: number) => void;
-}
-
-interface ZoneSections {
-  hasAisle: boolean;
-  aisleColIdx: number;
-  section1Cols: number[];
-  section2Cols: number[];
-  section1Label: string;
-  section2Label: string;
-  section1ShortLabel: string;
-  section2ShortLabel: string;
-}
-
-/**
- * Calculates left section (I) and right section (II) for a zone,
- * detecting any central aisle column or splitting down the middle.
- */
-function getZoneColumnSections(zone: SeatZone, disabledSet: Set<string>): ZoneSections {
-  let aisleColIdx = -1;
-  for (let c = 1; c < zone.cols - 1; c++) {
-    let disabledCount = 0;
-    for (let r = 0; r < zone.rows; r++) {
-      const code = formatSeatCode(zone, r, c).toUpperCase();
-      if (disabledSet.has(code)) disabledCount++;
-    }
-    if (disabledCount >= zone.rows * 0.7) {
-      aisleColIdx = c;
-      break;
-    }
-  }
-
-  if (aisleColIdx !== -1) {
-    const s1 = Array.from({ length: aisleColIdx }, (_, i) => i);
-    const s2 = Array.from({ length: zone.cols - aisleColIdx - 1 }, (_, i) => aisleColIdx + 1 + i);
-    const s1End = aisleColIdx;
-    const s2Start = aisleColIdx + 2;
-    return {
-      hasAisle: true,
-      aisleColIdx,
-      section1Cols: s1,
-      section2Cols: s2,
-      section1Label: `คอลัมน์ 01 - ${s1End < 10 ? `0${s1End}` : s1End}`,
-      section2Label: `คอลัมน์ ${s2Start < 10 ? `0${s2Start}` : s2Start} - ${zone.cols < 10 ? `0${zone.cols}` : zone.cols}`,
-      section1ShortLabel: 'ฝั่ง I',
-      section2ShortLabel: 'ฝั่ง II',
-    };
-  }
-
-  if (zone.cols > 8) {
-    const mid = Math.floor(zone.cols / 2);
-    const s1 = Array.from({ length: mid }, (_, i) => i);
-    const s2 = Array.from({ length: zone.cols - mid }, (_, i) => mid + i);
-    return {
-      hasAisle: false,
-      aisleColIdx: -1,
-      section1Cols: s1,
-      section2Cols: s2,
-      section1Label: `คอลัมน์ 01 - ${mid < 10 ? `0${mid}` : mid}`,
-      section2Label: `คอลัมน์ ${mid + 1 < 10 ? `0${mid + 1}` : mid + 1} - ${zone.cols < 10 ? `0${zone.cols}` : zone.cols}`,
-      section1ShortLabel: 'ฝั่ง I',
-      section2ShortLabel: 'ฝั่ง II',
-    };
-  }
-
-  return {
-    hasAisle: false,
-    aisleColIdx: -1,
-    section1Cols: Array.from({ length: zone.cols }, (_, i) => i),
-    section2Cols: [],
-    section1Label: 'ผังทั้งหมด',
-    section2Label: '',
-    section1ShortLabel: 'ผังรวม',
-    section2ShortLabel: '',
-  };
 }
 
 export const SeatMapCanvas: React.FC<SeatMapCanvasProps> = ({

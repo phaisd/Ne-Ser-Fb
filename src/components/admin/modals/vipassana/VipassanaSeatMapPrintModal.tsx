@@ -29,7 +29,12 @@ import {
   STATUS_THEMES,
   type ParticipantStatusCategory,
 } from '@/services/events/seatingUtils';
-import { formatSeatCode } from './seat-map';
+import {
+  formatSeatCode,
+  getZoneColumnSections,
+  chunkRowIndices,
+  formatRowLabel,
+} from './seat-map';
 import { formatGroupDisplay } from '@/lib/events/groupImport';
 import { captureElementToCanvas } from '@/lib/utils/dom-capture';
 
@@ -42,6 +47,23 @@ interface VipassanaSeatMapPrintModalProps {
 }
 
 type PrintMode = 'ALL_ZONES_OVERVIEW' | 'BY_ZONE' | 'ROSTER_TABLE' | 'ROSTER_BY_GROUP';
+type PrintSideFilter = 'FULL' | 'SEC1' | 'SEC2' | 'SPLIT_PAGES';
+type RowsPerPageOption = 'AUTO' | 'ALL' | '6' | '8' | '10' | '12' | '15';
+
+interface ZonePrintPageItem {
+  pageId: string;
+  zone: SeatZone;
+  sideKey: 'FULL' | 'SEC1' | 'SEC2';
+  sideBadge: string;
+  colRangeLabel: string;
+  colIndices: number[];
+  rowIndices: number[];
+  pageIndexInSide: number;
+  totalPagesInSide: number;
+  sideCapacity: number;
+  sideOccupants: number;
+  sideCheckedIn: number;
+}
 
 export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProps> = ({
   isOpen,
@@ -53,6 +75,8 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
   // Print Mode State
   const [printMode, setPrintMode] = useState<PrintMode>('ALL_ZONES_OVERVIEW');
   const [selectedZoneId, setSelectedZoneId] = useState<string>('ALL');
+  const [sideFilter, setSideFilter] = useState<PrintSideFilter>('FULL');
+  const [rowsPerPageMode, setRowsPerPageMode] = useState<RowsPerPageOption>('AUTO');
   const [selectedGroupId, setSelectedGroupId] = useState<string>('ALL');
   const [customRosterDate, setCustomRosterDate] = useState<string>('วันที่.......เดือน .................... พ.ศ. ........');
   const [groupAdvisorOverrides, setGroupAdvisorOverrides] = useState<Record<string, string>>({});
@@ -267,6 +291,111 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
     return config.zones;
   }, [config.zones, printMode, selectedZoneId]);
 
+  const effectiveRowsPerPage = useMemo(() => {
+    if (rowsPerPageMode === 'ALL') return 0;
+    if (rowsPerPageMode === 'AUTO') {
+      return orientation === 'LANDSCAPE' ? 8 : 12;
+    }
+    return parseInt(rowsPerPageMode, 10) || 8;
+  }, [rowsPerPageMode, orientation]);
+
+  // Build paginated Zone + Side pages for BY_ZONE mode (with automatic header & side repeat on overflow)
+  const zonePrintPages = useMemo<ZonePrintPageItem[]>(() => {
+    const pages: ZonePrintPageItem[] = [];
+
+    displayedZones.forEach((zone) => {
+      const sections = getZoneColumnSections(zone, disabledSet);
+      const canSplit = sections.hasAisle || sections.section2Cols.length > 0;
+
+      const slices: Array<{
+        sideKey: 'FULL' | 'SEC1' | 'SEC2';
+        sideBadge: string;
+        colRangeLabel: string;
+        colIndices: number[];
+      }> = [];
+
+      if (!canSplit || sideFilter === 'FULL') {
+        slices.push({
+          sideKey: 'FULL',
+          sideBadge: '',
+          colRangeLabel: `คอลัมน์ 01 - ${zone.cols < 10 ? `0${zone.cols}` : zone.cols}`,
+          colIndices: Array.from({ length: zone.cols }, (_, i) => i),
+        });
+      } else if (sideFilter === 'SEC1') {
+        slices.push({
+          sideKey: 'SEC1',
+          sideBadge: 'ฝั่ง I (ฝั่งซ้าย)',
+          colRangeLabel: sections.section1Label,
+          colIndices: sections.section1Cols,
+        });
+      } else if (sideFilter === 'SEC2') {
+        if (sections.section2Cols.length > 0) {
+          slices.push({
+            sideKey: 'SEC2',
+            sideBadge: 'ฝั่ง II (ฝั่งขวา)',
+            colRangeLabel: sections.section2Label,
+            colIndices: sections.section2Cols,
+          });
+        }
+      } else if (sideFilter === 'SPLIT_PAGES') {
+        slices.push({
+          sideKey: 'SEC1',
+          sideBadge: 'ฝั่ง I (ฝั่งซ้าย)',
+          colRangeLabel: sections.section1Label,
+          colIndices: sections.section1Cols,
+        });
+        if (sections.section2Cols.length > 0) {
+          slices.push({
+            sideKey: 'SEC2',
+            sideBadge: 'ฝั่ง II (ฝั่งขวา)',
+            colRangeLabel: sections.section2Label,
+            colIndices: sections.section2Cols,
+          });
+        }
+      }
+
+      slices.forEach((slice) => {
+        let sideCapacity = 0;
+        let sideOccupants = 0;
+        let sideCheckedIn = 0;
+
+        for (let r = 0; r < zone.rows; r++) {
+          for (const c of slice.colIndices) {
+            const code = formatSeatCode(zone, r, c).toUpperCase();
+            if (!disabledSet.has(code)) {
+              sideCapacity++;
+              const occ = seatOccupantMap.get(code);
+              if (occ) {
+                sideOccupants++;
+                if (occ.seatCheckinAt) sideCheckedIn++;
+              }
+            }
+          }
+        }
+
+        const rowChunks = chunkRowIndices(zone.rows, effectiveRowsPerPage);
+        rowChunks.forEach((rowIndices, pIdx) => {
+          pages.push({
+            pageId: `seatmap-zone-page-${zone.id}-${slice.sideKey}-p${pIdx + 1}`,
+            zone,
+            sideKey: slice.sideKey,
+            sideBadge: slice.sideBadge,
+            colRangeLabel: slice.colRangeLabel,
+            colIndices: slice.colIndices,
+            rowIndices,
+            pageIndexInSide: pIdx,
+            totalPagesInSide: rowChunks.length,
+            sideCapacity,
+            sideOccupants,
+            sideCheckedIn,
+          });
+        });
+      });
+    });
+
+    return pages;
+  }, [displayedZones, disabledSet, sideFilter, seatOccupantMap, effectiveRowsPerPage]);
+
   // Sorted registrations for Roster Table view
   const sortedRegistrations = useMemo(() => {
     return [...registrations]
@@ -433,14 +562,24 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
         setPngProgress('กำลังบันทึกภาพผังรวมทุกโซน...');
         await captureAndDownload(el, `ผังที่นั่งรวมทุกโซน_${cleanEventTitle}_${today}.png`);
       } else if (printMode === 'BY_ZONE') {
-        const zonesToExport = displayedZones;
-        for (let i = 0; i < zonesToExport.length; i++) {
-          const z = zonesToExport[i];
-          setPngProgress(`กำลังบันทึกภาพ ${z.name} (${i + 1}/${zonesToExport.length})...`);
-          const el = document.getElementById(`seatmap-zone-page-${z.id}`);
+        const pagesToExport = zonePrintPages;
+        for (let i = 0; i < pagesToExport.length; i++) {
+          const pg = pagesToExport[i];
+          const sideSuffix =
+            pg.sideKey === 'SEC1' ? '_ฝั่งI' : pg.sideKey === 'SEC2' ? '_ฝั่งII' : '';
+          const pageSuffix = pg.totalPagesInSide > 1 ? `_หน้า${pg.pageIndexInSide + 1}` : '';
+          setPngProgress(
+            `กำลังบันทึกภาพ ${pg.zone.name}${pg.sideBadge ? ` (${pg.sideBadge})` : ''}${
+              pg.totalPagesInSide > 1 ? ` หน้า ${pg.pageIndexInSide + 1}/${pg.totalPagesInSide}` : ''
+            } (${i + 1}/${pagesToExport.length})...`
+          );
+          const el = document.getElementById(pg.pageId);
           if (el) {
-            await captureAndDownload(el, `ผังที่นั่ง_${z.name.replace(/[\/\\:*?"<>|\s]/g, '_')}_${today}.png`);
-            if (zonesToExport.length > 1) {
+            await captureAndDownload(
+              el,
+              `ผังที่นั่ง_${pg.zone.name.replace(/[\/\\:*?"<>|\s]/g, '_')}${sideSuffix}${pageSuffix}_${today}.png`
+            );
+            if (pagesToExport.length > 1) {
               await new Promise((r) => setTimeout(r, 400));
             }
           }
@@ -557,8 +696,8 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
           .zone-page-break {
             page-break-after: always !important;
             break-after: page !important;
-            page-break-inside: avoid !important;
-            break-inside: avoid !important;
+            page-break-inside: ${rowsPerPageMode === 'ALL' ? 'auto' : 'avoid'} !important;
+            break-inside: ${rowsPerPageMode === 'ALL' ? 'auto' : 'avoid'} !important;
           }
           .zone-page-break:last-of-type,
           .zone-page-break:last-child {
@@ -714,22 +853,104 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
             </button>
           </div>
 
-          {/* Sub-options for By-Zone mode */}
-          {printMode === 'BY_ZONE' && (
-            <div className="flex items-center gap-2 bg-white px-2.5 py-1 rounded-xl border border-slate-200 shadow-2xs">
-              <span className="font-bold text-slate-600">โซนที่พิมพ์:</span>
-              <select
-                value={selectedZoneId}
-                onChange={(e) => setSelectedZoneId(e.target.value)}
-                className="bg-transparent font-medium text-slate-800 focus:outline-hidden cursor-pointer"
+          {/* Sub-options for ALL_ZONES_OVERVIEW & BY_ZONE: Left/Right Side Switcher + Rows/Page */}
+          {(printMode === 'ALL_ZONES_OVERVIEW' || printMode === 'BY_ZONE') && (
+            <div className="flex flex-wrap items-center gap-2">
+              {printMode === 'BY_ZONE' && (
+                <div className="flex items-center gap-2 bg-white px-2.5 py-1 rounded-xl border border-slate-200 shadow-2xs">
+                  <span className="font-bold text-slate-600">โซนที่พิมพ์:</span>
+                  <select
+                    value={selectedZoneId}
+                    onChange={(e) => setSelectedZoneId(e.target.value)}
+                    className="bg-transparent font-medium text-slate-800 focus:outline-hidden cursor-pointer"
+                  >
+                    <option value="ALL">พิมพ์ทุกโซน (แยกหน้าละ 1 โซนอัตโนมัติ)</option>
+                    {config.zones.map((z) => (
+                      <option key={z.id} value={z.id}>
+                        เฉพาะ {z.name} ({z.rows * z.cols} ที่)
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              {/* Left/Right Side Selector (matching SeatMapCanvas view switcher) */}
+              <div
+                className="flex flex-wrap items-center gap-1 bg-white p-1 rounded-xl border border-slate-200 shadow-2xs"
+                title="เลือกพิมพ์ผังรวมเต็ม หรือแยกพิมพ์เฉพาะฝั่งซ้าย (ฝั่ง I) / ฝั่งขวา (ฝั่ง II)"
               >
-                <option value="ALL">พิมพ์ทุกโซน (แยกหน้าละ 1 โซนอัตโนมัติ)</option>
-                {config.zones.map((z) => (
-                  <option key={z.id} value={z.id}>
-                    เฉพาะ {z.name} ({z.rows * z.cols} ที่)
-                  </option>
-                ))}
-              </select>
+                <button
+                  type="button"
+                  onClick={() => setSideFilter('FULL')}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer ${
+                    sideFilter === 'FULL'
+                      ? 'bg-orange-600 text-white shadow-2xs'
+                      : 'text-slate-700 hover:bg-slate-100 border border-slate-200/80'
+                  }`}
+                >
+                  🏛️ ผังรวม (เต็ม)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSideFilter('SEC1')}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer ${
+                    sideFilter === 'SEC1'
+                      ? 'bg-orange-600 text-white shadow-2xs'
+                      : 'text-slate-700 hover:bg-slate-100 border border-slate-200/80'
+                  }`}
+                >
+                  👈 เฉพาะฝั่ง I
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSideFilter('SEC2')}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer ${
+                    sideFilter === 'SEC2'
+                      ? 'bg-orange-600 text-white shadow-2xs'
+                      : 'text-slate-700 hover:bg-slate-100 border border-slate-200/80'
+                  }`}
+                >
+                  👉 เฉพาะฝั่ง II
+                </button>
+                {printMode === 'BY_ZONE' && (
+                  <button
+                    type="button"
+                    onClick={() => setSideFilter('SPLIT_PAGES')}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer ${
+                      sideFilter === 'SPLIT_PAGES'
+                        ? 'bg-blue-600 text-white shadow-2xs'
+                        : 'text-blue-700 bg-blue-50/70 hover:bg-blue-100 border border-blue-200/80'
+                    }`}
+                    title="พิมพ์แยกฝั่ง I และฝั่ง II ออกคนละหน้า A4 โดยอัตโนมัติ"
+                  >
+                    📑 แยกฝั่ง I+II (คนละหน้า)
+                  </button>
+                )}
+              </div>
+
+              {printMode === 'BY_ZONE' && (
+                <div
+                  className="flex items-center gap-1.5 bg-white px-2.5 py-1 rounded-xl border border-slate-200 shadow-2xs"
+                  title="หากจำนวนแถวเกิน 1 หน้า A4 ระบบจะแบ่งหน้าและขึ้นหัวแถว+ชื่อฝั่งให้ใหม่ในหน้าถัดไปอัตโนมัติ"
+                >
+                  <span className="font-bold text-slate-600">แบ่งแถว/หน้า:</span>
+                  <select
+                    value={rowsPerPageMode}
+                    onChange={(e) => setRowsPerPageMode(e.target.value as RowsPerPageOption)}
+                    className="bg-transparent font-bold text-blue-800 focus:outline-hidden cursor-pointer"
+                  >
+                    <option value="AUTO">
+                      อัตโนมัติ ({orientation === 'LANDSCAPE' ? '8' : '12'} แถว/หน้า)
+                    </option>
+                    <option value="6">6 แถว/หน้า</option>
+                    <option value="8">8 แถว/หน้า</option>
+                    <option value="10">10 แถว/หน้า</option>
+                    <option value="12">12 แถว/หน้า</option>
+                    <option value="15">15 แถว/หน้า</option>
+                    <option value="ALL">ทั้งหมด (ขึ้นหัวแถวอัตโนมัติเมื่อล้นหน้า)</option>
+                  </select>
+                </div>
+              )}
             </div>
           )}
 
@@ -1144,19 +1365,39 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
                 {/* Grid of all zones */}
                 <div className="flex flex-col gap-6">
                   {config.zones.map((zone) => {
-                    const prefix = (zone.prefix ?? '').trim().toUpperCase();
+                    const sections = getZoneColumnSections(zone, disabledSet);
+                    const canSplit = sections.hasAisle || sections.section2Cols.length > 0;
+                    const activeCols =
+                      canSplit && sideFilter === 'SEC1'
+                        ? sections.section1Cols
+                        : canSplit && sideFilter === 'SEC2'
+                        ? sections.section2Cols
+                        : Array.from({ length: zone.cols }, (_, i) => i);
+                    const activeSideLabel =
+                      canSplit && sideFilter === 'SEC1'
+                        ? `👈 ฝั่ง I (ฝั่งซ้าย) • ${sections.section1Label}`
+                        : canSplit && sideFilter === 'SEC2'
+                        ? `👉 ฝั่ง II (ฝั่งขวา) • ${sections.section2Label}`
+                        : '';
+                    if (activeCols.length === 0) return null;
+
                     return (
                       <div
                         key={zone.id}
                         className="border border-slate-300 rounded-lg p-3 bg-slate-50/50 flex flex-col gap-2"
                       >
                         {/* Zone Subhead */}
-                        <div className="flex items-center justify-between border-b border-slate-200 pb-1.5">
-                          <div className="font-extrabold text-xs sm:text-sm text-slate-800 flex items-center gap-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-1.5">
+                          <div className="font-extrabold text-xs sm:text-sm text-slate-800 flex flex-wrap items-center gap-2">
                             <span className="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block" />
                             <span>{zone.name}</span>
+                            {activeSideLabel && (
+                              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-orange-100 text-orange-900 border border-orange-300">
+                                {activeSideLabel}
+                              </span>
+                            )}
                             <span className="text-xs font-normal text-slate-500">
-                              ({zone.rows} แถว × {zone.cols} คอลัมน์ = {zone.rows * zone.cols} ที่นั่ง)
+                              ({zone.rows} แถว × {activeCols.length} คอลัมน์ = {zone.rows * activeCols.length} ที่นั่ง)
                             </span>
                           </div>
                           <span className="text-[11px] text-slate-500">{zone.description || ''}</span>
@@ -1167,9 +1408,9 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
                           <div className="w-5 text-center text-[9px] font-bold text-slate-400">แถว</div>
                           <div
                             className="grid gap-1 flex-1"
-                            style={{ gridTemplateColumns: `repeat(${zone.cols}, minmax(0, 1fr))` }}
+                            style={{ gridTemplateColumns: `repeat(${activeCols.length}, minmax(0, 1fr))` }}
                           >
-                            {Array.from({ length: zone.cols }, (_, c) => (
+                            {activeCols.map((c) => (
                               <div
                                 key={c}
                                 className="text-center text-[9px] font-bold text-slate-400 py-0.5 bg-slate-100 rounded-xs"
@@ -1183,7 +1424,7 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
                         {/* Seat Rows Matrix */}
                         <div className="flex flex-col gap-1">
                           {Array.from({ length: zone.rows }, (_, r) => {
-                            const rowChar = String.fromCharCode(65 + r);
+                            const rowChar = formatRowLabel(zone, r);
                             return (
                               <div key={r} className="flex items-center gap-1">
                                 <div className="w-5 text-center text-[10px] font-black text-slate-600 bg-slate-200/80 rounded-xs py-0.5">
@@ -1191,9 +1432,9 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
                                 </div>
                                 <div
                                   className="grid gap-1 flex-1"
-                                  style={{ gridTemplateColumns: `repeat(${zone.cols}, minmax(0, 1fr))` }}
+                                  style={{ gridTemplateColumns: `repeat(${activeCols.length}, minmax(0, 1fr))` }}
                                 >
-                                  {Array.from({ length: zone.cols }, (_, c) => {
+                                  {activeCols.map((c) => {
                                     const seatCode = formatSeatCode(zone, r, c);
                                     const isDisabled = disabledSet.has(seatCode.toUpperCase());
                                     const occupant = seatOccupantMap.get(seatCode.toUpperCase());
@@ -1312,255 +1553,318 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
             )}
 
             {/* ========================================================================= */}
-            {/* MODE 2: BY ZONE (ZONE BY ZONE - EACH ON ITS OWN A4 PAGE)                  */}
+            {/* MODE 2: BY ZONE (ZONE BY ZONE - WITH SIDE SPLIT & MULTI-PAGE HEADERS)     */}
             {/* ========================================================================= */}
             {printMode === 'BY_ZONE' && (
               <div className="flex flex-col gap-8 print:gap-0">
-                {displayedZones.map((zone, zIdx) => {
-                  const prefix = (zone.prefix ?? '').trim().toUpperCase();
+                {zonePrintPages.length === 0 ? (
+                  <div className="bg-white border border-slate-300 p-10 rounded-xl text-center text-slate-500 text-sm">
+                    ไม่พบฝั่งที่นั่งตามเงื่อนไขที่เลือก (โซนที่เลือกอาจไม่มีการแบ่งฝั่ง II)
+                  </div>
+                ) : (
+                  zonePrintPages.map((pg, pageIdx) => {
+                    const { zone, sideKey, sideBadge, colRangeLabel, colIndices, rowIndices } = pg;
+                    const firstRowChar = formatRowLabel(zone, rowIndices[0] ?? 0);
+                    const lastRowChar = formatRowLabel(zone, rowIndices[rowIndices.length - 1] ?? 0);
+                    const isContinuedPage = pg.pageIndexInSide > 0;
+                    const isLastPageOfSide = pg.pageIndexInSide === pg.totalPagesInSide - 1;
+                    const sideTitleFull = sideBadge
+                      ? `${sideKey === 'SEC1' ? '👈' : '👉'} ${sideBadge} (${colRangeLabel})`
+                      : colRangeLabel;
 
-                  // Stats specifically for this zone
-                  let zoneCapacity = zone.rows * zone.cols;
-                  let zoneOccupants = 0;
-                  let zoneCheckedIn = 0;
-
-                  for (let r = 0; r < zone.rows; r++) {
-                    for (let c = 0; c < zone.cols; c++) {
-                      const code = formatSeatCode(zone, r, c);
-                      if (disabledSet.has(code.toUpperCase())) {
-                        zoneCapacity--;
-                      } else {
-                        const occ = seatOccupantMap.get(code.toUpperCase());
-                        if (occ) {
-                          zoneOccupants++;
-                          if (occ.seatCheckinAt) zoneCheckedIn++;
-                        }
-                      }
-                    }
-                  }
-
-                  return (
-                    <div
-                      key={zone.id}
-                      id={`seatmap-zone-page-${zone.id}`}
-                      className="zone-page-break bg-white border border-slate-300 p-6 sm:p-8 rounded-xl shadow-md text-slate-900 flex flex-col justify-between min-h-[92vh] print:min-h-[100vh] print:border-none print:shadow-none print:p-0 print:rounded-none"
-                    >
-                      {/* Top Header */}
-                      <div className="flex flex-col gap-3">
-                        <div className="border-b-2 border-slate-800 pb-3 flex items-start justify-between gap-3">
-                          <div>
-                            <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
-                              คณะพุทธศาสตร์ มหาวิทยาลัยมหาจุฬาลงกรณราชวิทยาลัย
-                            </div>
-                            <h2 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight flex items-center gap-2">
-                              <span>ผังที่นั่ง: {zone.name}</span>
-                              <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300">
-                                {zone.description || 'ผังประจำโซน'}
-                              </span>
-                            </h2>
-                            <div className="text-xs text-slate-600 flex flex-wrap items-center gap-x-4 gap-y-1 mt-1">
-                              <span className="font-bold text-slate-800">{event.title}</span>
-                              <span>• สถานที่: {event.location || config.venueName || 'อาคารโพธิญาณมหาวิชชาลัย'}</span>
-                              {event.startDate && (
+                    return (
+                      <div
+                        key={pg.pageId}
+                        id={pg.pageId}
+                        className={`zone-page-break bg-white border border-slate-300 p-5 sm:p-7 rounded-xl shadow-md text-slate-900 flex flex-col justify-between ${
+                          rowsPerPageMode === 'ALL' ? '' : 'min-h-[90vh] print:min-h-[98vh]'
+                        } print:border-none print:shadow-none print:p-0 print:rounded-none`}
+                      >
+                        {/* Top Header (Repeated on EVERY continued page with Zone + Side + Row Range) */}
+                        <div className="flex flex-col gap-2.5">
+                          <div className="border-b-2 border-slate-800 pb-2.5 flex items-start justify-between gap-3">
+                            <div>
+                              <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+                                คณะพุทธศาสตร์ มหาวิทยาลัยมหาจุฬาลงกรณราชวิทยาลัย
+                              </div>
+                              <h2 className="text-base sm:text-xl font-black text-slate-900 tracking-tight flex flex-wrap items-center gap-2">
+                                <span>ผังที่นั่ง: {zone.name}</span>
+                                {sideBadge && (
+                                  <span
+                                    className={`text-xs font-black px-2.5 py-0.5 rounded-full border ${
+                                      sideKey === 'SEC1'
+                                        ? 'bg-orange-100 text-orange-900 border-orange-300'
+                                        : 'bg-indigo-100 text-indigo-900 border-indigo-300'
+                                    }`}
+                                  >
+                                    {sideTitleFull}
+                                  </span>
+                                )}
+                                <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300">
+                                  {zone.description || 'ผังประจำโซน'}
+                                </span>
+                                {pg.totalPagesInSide > 1 && (
+                                  <span className="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-900 border border-blue-300">
+                                    แผ่นที่ {pg.pageIndexInSide + 1}/{pg.totalPagesInSide} (แถว {firstRowChar}–{lastRowChar}
+                                    {isContinuedPage ? ' • ต่อ' : ''})
+                                  </span>
+                                )}
+                              </h2>
+                              <div className="text-xs text-slate-600 flex flex-wrap items-center gap-x-4 gap-y-1 mt-1">
+                                <span className="font-bold text-slate-800">{event.title}</span>
                                 <span>
-                                  • วันที่: {new Date(event.startDate).toLocaleDateString('th-TH')}
+                                  • สถานที่: {event.location || config.venueName || 'อาคารโพธิญาณมหาวิชชาลัย'}
+                                </span>
+                                {event.startDate && (
+                                  <span>
+                                    • วันที่: {new Date(event.startDate).toLocaleDateString('th-TH')}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+
+                            {/* Zone / Side Summary Badges */}
+                            <div className="flex items-center gap-2 bg-slate-50 border border-slate-300 rounded-lg p-2 text-center text-xs shrink-0">
+                              <div className="px-2">
+                                <div className="font-extrabold text-slate-800">{pg.sideCapacity}</div>
+                                <div className="text-[10px] text-slate-500">
+                                  {sideBadge ? 'ความจุฝั่งนี้' : 'ความจุโซน'}
+                                </div>
+                              </div>
+                              <div className="w-px h-6 bg-slate-300" />
+                              <div className="px-2">
+                                <div className="font-extrabold text-blue-700">{pg.sideOccupants}</div>
+                                <div className="text-[10px] text-slate-500">จัดที่แล้ว</div>
+                              </div>
+                              <div className="w-px h-6 bg-slate-300" />
+                              <div className="px-2">
+                                <div className="font-extrabold text-emerald-700">{pg.sideCheckedIn}</div>
+                                <div className="text-[10px] text-slate-500">เข้าที่นั่งแล้ว</div>
+                              </div>
+                              <div className="w-px h-6 bg-slate-300" />
+                              <div className="px-2">
+                                <div className="font-extrabold text-amber-700">
+                                  {Math.max(0, pg.sideCapacity - pg.sideOccupants)}
+                                </div>
+                                <div className="text-[10px] text-slate-500">ว่าง</div>
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Stage Front / Continuation Banner */}
+                          <div
+                            className={`w-full py-1.5 px-4 rounded-lg font-black text-center text-xs tracking-wider shadow-2xs border ${
+                              isContinuedPage
+                                ? 'bg-amber-100 border-amber-400 text-amber-950'
+                                : 'bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 border-amber-600 text-slate-950'
+                            }`}
+                          >
+                            {isContinuedPage
+                              ? `▲ ต่อจากหน้าก่อน • ${zone.name}${
+                                  sideBadge ? ` • ${sideBadge} (${colRangeLabel})` : ''
+                                } • แถว ${firstRowChar}–${lastRowChar} (ด้านหน้าหอประชุมอยู่ด้านบน) ▲`
+                              : `▲ ทิศทางด้านหน้าเวที / แท่นบรรยาย / พระวิปัสสนาจารย์ (STAGE FRONT)${
+                                  sideBadge ? ` — ${sideBadge}` : ''
+                                } ▲`}
+                          </div>
+
+                          {/* Seat Matrix rendered as HTML Table so <thead> repeats side + column numbers automatically if content overflows */}
+                          <div className="my-1 overflow-x-auto">
+                            <table className="w-full table-fixed border-separate border-spacing-1">
+                              <thead>
+                                {sideBadge && (
+                                  <tr>
+                                    <th
+                                      colSpan={colIndices.length + 1}
+                                      className={`py-1 px-2 text-center text-[10px] font-black rounded-xs border ${
+                                        sideKey === 'SEC1'
+                                          ? 'bg-orange-50 text-orange-900 border-orange-200'
+                                          : 'bg-indigo-50 text-indigo-900 border-indigo-200'
+                                      }`}
+                                    >
+                                      {zone.name} • {sideTitleFull}
+                                    </th>
+                                  </tr>
+                                )}
+                                <tr>
+                                  <th className="w-8 text-center text-[10px] font-black text-slate-500 py-1 bg-slate-100 rounded-xs border border-slate-200">
+                                    แถว
+                                  </th>
+                                  {colIndices.map((c) => (
+                                    <th
+                                      key={c}
+                                      className="text-center text-[10px] font-black text-slate-600 py-1 bg-slate-100 rounded-xs border border-slate-200"
+                                    >
+                                      {c + 1 < 10 ? `0${c + 1}` : c + 1}
+                                    </th>
+                                  ))}
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {rowIndices.map((r) => {
+                                  const rowChar = formatRowLabel(zone, r);
+                                  return (
+                                    <tr key={r} className="break-inside-avoid">
+                                      <td className="w-8 text-center align-middle text-xs font-black text-slate-700 bg-slate-200/90 rounded-xs border border-slate-300">
+                                        {rowChar}
+                                      </td>
+                                      {colIndices.map((c) => {
+                                        const seatCode = formatSeatCode(zone, r, c);
+                                        const isDisabled = disabledSet.has(seatCode.toUpperCase());
+                                        const occupant = seatOccupantMap.get(seatCode.toUpperCase());
+                                        const isCheckedIn = Boolean(occupant?.seatCheckinAt);
+
+                                        if (isDisabled) {
+                                          return (
+                                            <td key={c} className="p-0 align-top">
+                                              <div className="h-16 sm:h-[4.5rem] rounded-md bg-slate-100 border border-dashed border-slate-300 flex flex-col items-center justify-center text-[9px] text-slate-400 font-bold">
+                                                <span>ทางเดิน</span>
+                                              </div>
+                                            </td>
+                                          );
+                                        }
+
+                                        const cat = occupant
+                                          ? detectParticipantStatus(occupant.studentName, occupant.role)
+                                              .category
+                                          : null;
+                                        const theme = cat ? STATUS_THEMES[cat] : null;
+
+                                        let cellClass = 'bg-white border-slate-300 text-slate-800';
+                                        if (colorMode === 'COLOR' && occupant && theme) {
+                                          cellClass = `${theme.bgClass} ${theme.textClass} ${theme.borderClass}`;
+                                        } else if (colorMode === 'INK_SAVER' && occupant) {
+                                          cellClass =
+                                            'bg-slate-50 border-slate-400 text-slate-900 font-bold';
+                                        }
+
+                                        return (
+                                          <td key={c} className="p-0 align-top">
+                                            <div
+                                              className={`h-16 sm:h-[4.5rem] p-1 rounded-md border text-center flex flex-col justify-between overflow-hidden shadow-2xs ${cellClass}`}
+                                            >
+                                              {/* Seat Code & Status */}
+                                              <div className="flex items-center justify-between border-b border-black/10 pb-0.5">
+                                                <span className="text-[10px] font-black tracking-tight">
+                                                  {seatCode}
+                                                </span>
+                                                {isCheckedIn ? (
+                                                  <span className="text-[8px] font-extrabold px-1 rounded-xs bg-emerald-600 text-white">
+                                                    ✓ เช็คแล้ว
+                                                  </span>
+                                                ) : (
+                                                  <span className="text-[8px] font-medium opacity-60">
+                                                    [ &nbsp; ]
+                                                  </span>
+                                                )}
+                                              </div>
+
+                                              {/* Participant Detail */}
+                                              {occupant ? (
+                                                <div className="flex-1 flex flex-col justify-center leading-tight my-0.5 overflow-hidden">
+                                                  {showNames && (
+                                                    <div className="text-[9.5px] font-black truncate">
+                                                      {occupant.studentName}
+                                                    </div>
+                                                  )}
+                                                  {showGroupCode &&
+                                                    (occupant.groupSpecificCode ||
+                                                      occupant.groupNumber) && (
+                                                      <div className="text-[8.5px] font-extrabold opacity-95 truncate mt-0.5">
+                                                        {occupant.groupSpecificCode ? (
+                                                          <span className="underline">
+                                                            {occupant.groupSpecificCode}
+                                                          </span>
+                                                        ) : (
+                                                          <span>กลุ่ม {occupant.groupNumber}</span>
+                                                        )}
+                                                      </div>
+                                                    )}
+                                                  {showGroupCode && occupant.studentCode && (
+                                                    <div className="text-[7.5px] sm:text-[8px] font-mono font-bold tracking-tighter whitespace-nowrap opacity-90 mt-0.5">
+                                                      {occupant.studentCode}
+                                                    </div>
+                                                  )}
+                                                  {showMajor && occupant.major && (
+                                                    <div className="text-[7px] opacity-80 truncate">
+                                                      {occupant.major}{' '}
+                                                      {occupant.yearLevel
+                                                        ? `ปี ${occupant.yearLevel}`
+                                                        : ''}
+                                                    </div>
+                                                  )}
+                                                </div>
+                                              ) : (
+                                                <div className="flex-1 flex items-center justify-center text-[10px] text-slate-300 font-bold">
+                                                  (ว่าง)
+                                                </div>
+                                              )}
+                                            </div>
+                                          </td>
+                                        );
+                                      })}
+                                    </tr>
+                                  );
+                                })}
+                              </tbody>
+                            </table>
+                          </div>
+                        </div>
+
+                        {/* Bottom Sign-off Section (Full signature block on last page of side; compact footer on intermediate pages) */}
+                        <div className="border-t border-slate-300 pt-2.5 mt-3 flex flex-col sm:flex-row items-end justify-between gap-4 text-xs text-slate-700">
+                          <div className="space-y-0.5">
+                            <div className="font-bold">
+                              หมายเหตุการตรวจเช็ค:{' '}
+                              {sideBadge && (
+                                <span className="text-slate-600 font-semibold">
+                                  ({zone.name} • {sideBadge})
                                 </span>
                               )}
                             </div>
-                          </div>
-
-                          {/* Zone Summary Badges */}
-                          <div className="flex items-center gap-2 bg-slate-50 border border-slate-300 rounded-lg p-2.5 text-center text-xs shrink-0">
-                            <div className="px-2">
-                              <div className="font-extrabold text-slate-800">{zoneCapacity}</div>
-                              <div className="text-[10px] text-slate-500">ความจุโซน</div>
+                            <div className="text-[11px] text-slate-500">
+                              ตรวจเช็คผู้เข้าที่นั่งประจำโซน • หากมีการสลับที่นั่งกรุณาแจ้งฝ่ายทะเบียนกลาง
                             </div>
-                            <div className="w-px h-6 bg-slate-300" />
-                            <div className="px-2">
-                              <div className="font-extrabold text-blue-700">{zoneOccupants}</div>
-                              <div className="text-[10px] text-slate-500">จัดที่แล้ว</div>
-                            </div>
-                            <div className="w-px h-6 bg-slate-300" />
-                            <div className="px-2">
-                              <div className="font-extrabold text-emerald-700">{zoneCheckedIn}</div>
-                              <div className="text-[10px] text-slate-500">เข้าที่นั่งแล้ว</div>
-                            </div>
-                            <div className="w-px h-6 bg-slate-300" />
-                            <div className="px-2">
-                              <div className="font-extrabold text-amber-700">
-                                {Math.max(0, zoneCapacity - zoneOccupants)}
-                              </div>
-                              <div className="text-[10px] text-slate-500">ว่าง</div>
+                            <div className="text-[10px] text-slate-400">
+                              พิมพ์เมื่อ: {printDateStr} • หน้า {pageIdx + 1}/{zonePrintPages.length}
+                              {pg.totalPagesInSide > 1
+                                ? ` (ชุด ${sideBadge || zone.name} แผ่น ${pg.pageIndexInSide + 1}/${pg.totalPagesInSide})`
+                                : ''}
                             </div>
                           </div>
-                        </div>
 
-                        {/* Stage Front Banner */}
-                        <div className="w-full py-1.5 px-4 bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 border border-amber-600 rounded-lg text-slate-950 font-black text-center text-xs tracking-wider shadow-2xs">
-                          ▲ ทิศทางด้านหน้าเวที / แท่นบรรยาย / พระวิปัสสนาจารย์ (STAGE FRONT) ▲
-                        </div>
-
-                        {/* Seat Matrix (Generously sized for Single Zone Page) */}
-                        <div className="flex flex-col gap-1.5 my-2">
-                          {/* Column Headers */}
-                          <div className="flex items-center gap-1.5">
-                            <div className="w-7 text-center text-[10px] font-black text-slate-400">แถว</div>
-                            <div
-                              className="grid gap-1.5 flex-1"
-                              style={{ gridTemplateColumns: `repeat(${zone.cols}, minmax(0, 1fr))` }}
-                            >
-                              {Array.from({ length: zone.cols }, (_, c) => (
-                                <div
-                                  key={c}
-                                  className="text-center text-[10px] font-black text-slate-500 py-1 bg-slate-100 rounded-xs border border-slate-200"
-                                >
-                                  {c + 1 < 10 ? `0${c + 1}` : c + 1}
+                          {isLastPageOfSide ? (
+                            <div className="flex items-center gap-6">
+                              <div className="text-center">
+                                <div className="w-44 border-b border-dotted border-slate-500 pb-5 mb-1" />
+                                <div className="text-[11px] font-semibold text-slate-800">
+                                  ( ................................................................ )
                                 </div>
-                              ))}
-                            </div>
-                          </div>
-
-                          {/* Seat Rows */}
-                          {Array.from({ length: zone.rows }, (_, r) => {
-                            const rowChar = String.fromCharCode(65 + r);
-                            return (
-                              <div key={r} className="flex items-center gap-1.5">
-                                <div className="w-7 text-center text-xs font-black text-slate-700 bg-slate-200/90 rounded-xs py-1.5 border border-slate-300">
-                                  {rowChar}
-                                </div>
-                                <div
-                                  className="grid gap-1.5 flex-1"
-                                  style={{ gridTemplateColumns: `repeat(${zone.cols}, minmax(0, 1fr))` }}
-                                >
-                                  {Array.from({ length: zone.cols }, (_, c) => {
-                                    const seatCode = formatSeatCode(zone, r, c);
-                                    const isDisabled = disabledSet.has(seatCode.toUpperCase());
-                                    const occupant = seatOccupantMap.get(seatCode.toUpperCase());
-                                    const isCheckedIn = Boolean(occupant?.seatCheckinAt);
-
-                                    if (isDisabled) {
-                                      return (
-                                        <div
-                                          key={c}
-                                          className="h-16 sm:h-20 rounded-md bg-slate-100 border border-dashed border-slate-300 flex flex-col items-center justify-center text-[9px] text-slate-400 font-bold"
-                                        >
-                                          <span>ทางเดิน</span>
-                                        </div>
-                                      );
-                                    }
-
-                                    const cat = occupant
-                                      ? detectParticipantStatus(occupant.studentName, occupant.role).category
-                                      : null;
-                                    const theme = cat ? STATUS_THEMES[cat] : null;
-
-                                    let cellClass = 'bg-white border-slate-300 text-slate-800';
-                                    if (colorMode === 'COLOR' && occupant && theme) {
-                                      cellClass = `${theme.bgClass} ${theme.textClass} ${theme.borderClass}`;
-                                    } else if (colorMode === 'INK_SAVER' && occupant) {
-                                      cellClass = 'bg-slate-50 border-slate-400 text-slate-900 font-bold';
-                                    }
-
-                                    return (
-                                      <div
-                                        key={c}
-                                        className={`h-16 sm:h-20 p-1 rounded-md border text-center flex flex-col justify-between overflow-hidden shadow-2xs ${cellClass}`}
-                                      >
-                                        {/* Seat Code & Status */}
-                                        <div className="flex items-center justify-between border-b border-black/10 pb-0.5">
-                                          <span className="text-[10px] font-black tracking-tight">{seatCode}</span>
-                                          {isCheckedIn ? (
-                                            <span className="text-[8px] font-extrabold px-1 rounded-xs bg-emerald-600 text-white">
-                                              ✓ เช็คแล้ว
-                                            </span>
-                                          ) : (
-                                            <span className="text-[8px] font-medium opacity-60">
-                                              [ &nbsp; ]
-                                            </span>
-                                          )}
-                                        </div>
-
-                                        {/* Participant Detail */}
-                                        {occupant ? (
-                                          <div className="flex-1 flex flex-col justify-center leading-tight my-0.5 overflow-hidden">
-                                            {showNames && (
-                                              <div className="text-[9.5px] font-black truncate">
-                                                {occupant.studentName}
-                                              </div>
-                                            )}
-                                            {showGroupCode &&
-                                              (occupant.groupSpecificCode || occupant.groupNumber) && (
-                                                <div className="text-[8.5px] font-extrabold opacity-95 truncate mt-0.5">
-                                                  {occupant.groupSpecificCode ? (
-                                                    <span className="underline">
-                                                      {occupant.groupSpecificCode}
-                                                    </span>
-                                                  ) : (
-                                                    <span>กลุ่ม {occupant.groupNumber}</span>
-                                                  )}
-                                                </div>
-                                              )}
-                                            {showGroupCode && occupant.studentCode && (
-                                              <div className="text-[7.5px] sm:text-[8px] font-mono font-bold tracking-tighter whitespace-nowrap opacity-90 mt-0.5">
-                                                {occupant.studentCode}
-                                              </div>
-                                            )}
-                                            {showMajor && occupant.major && (
-                                              <div className="text-[7px] opacity-80 truncate">
-                                                {occupant.major}{' '}
-                                                {occupant.yearLevel ? `ปี ${occupant.yearLevel}` : ''}
-                                              </div>
-                                            )}
-                                          </div>
-                                        ) : (
-                                          <div className="flex-1 flex items-center justify-center text-[10px] text-slate-300 font-bold">
-                                            (ว่าง)
-                                          </div>
-                                        )}
-                                      </div>
-                                    );
-                                  })}
+                                <div className="text-[10px] text-slate-500">
+                                  อาจารย์ / เจ้าหน้าที่ผู้ดูแลโซน
                                 </div>
                               </div>
-                            );
-                          })}
+
+                              <div className="text-center">
+                                <div className="w-44 border-b border-dotted border-slate-500 pb-5 mb-1" />
+                                <div className="text-[11px] font-semibold text-slate-800">
+                                  ( ................................................................ )
+                                </div>
+                                <div className="text-[10px] text-slate-500">
+                                  พระวิปัสสนาจารย์ / ผู้ตรวจการณ์
+                                </div>
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="text-[11px] font-bold text-blue-700 bg-blue-50 px-3 py-1 rounded-lg border border-blue-200">
+                              มีต่อหน้าถัดไป ({pg.pageIndexInSide + 2}/{pg.totalPagesInSide}) →
+                            </div>
+                          )}
                         </div>
                       </div>
-
-                      {/* Bottom Sign-off Section */}
-                      <div className="border-t border-slate-300 pt-3 mt-4 flex flex-col sm:flex-row items-end justify-between gap-4 text-xs text-slate-700">
-                        <div className="space-y-1">
-                          <div className="font-bold">หมายเหตุการตรวจเช็ค:</div>
-                          <div className="text-[11px] text-slate-500">
-                            ตรวจเช็คผู้เข้าที่นั่งประจำโซน • หากมีการสลับที่นั่งกรุณาแจ้งฝ่ายทะเบียนกลาง
-                          </div>
-                          <div className="text-[10px] text-slate-400">
-                            พิมพ์เมื่อ: {printDateStr} • หน้า {zIdx + 1}/{displayedZones.length}
-                          </div>
-                        </div>
-
-                        {/* Signatures */}
-                        <div className="flex items-center gap-6">
-                          <div className="text-center">
-                            <div className="w-44 border-b border-dotted border-slate-500 pb-6 mb-1" />
-                            <div className="text-[11px] font-semibold text-slate-800">
-                              ( ................................................................ )
-                            </div>
-                            <div className="text-[10px] text-slate-500">อาจารย์ / เจ้าหน้าที่ผู้ดูแลโซน</div>
-                          </div>
-
-                          <div className="text-center">
-                            <div className="w-44 border-b border-dotted border-slate-500 pb-6 mb-1" />
-                            <div className="text-[11px] font-semibold text-slate-800">
-                              ( ................................................................ )
-                            </div>
-                            <div className="text-[10px] text-slate-500">พระวิปัสสนาจารย์ / ผู้ตรวจการณ์</div>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
+                    );
+                  })
+                )}
               </div>
             )}
 

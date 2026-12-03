@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import type { EventRegistration } from '@/types/event';
+import type { EventRegistration, SeatZone } from '@/types/event';
+import { chunkRowIndices, formatSeatCode, getZoneColumnSections } from './seat-map/seatGridUtils';
 
 // Test grouping and sorting logic used in ROSTER_BY_GROUP mode
 describe('Vipassana SeatMap Print Modal - Group Roster Logic', () => {
@@ -132,5 +133,33 @@ describe('Vipassana SeatMap Print Modal - Group Roster Logic', () => {
     expect(getAdvisor('2')).toBe('');
     expect(getAdvisor('2', 'พระครูวิจิตรธรรมสาร')).toBe('พระครูวิจิตรธรรมสาร');
     expect(getAdvisor('1', 'อาจารย์พิเศษ')).toBe('อาจารย์พิเศษ');
+  });
+
+  describe('Zone Left/Right Side Split & Multi-page Row Pagination', () => {
+    it('detects central aisle column and splits into Section I (left) and Section II (right)', () => {
+      const zoneA: SeatZone = { id: 'zone-a', name: 'โซน A', prefix: 'A', rows: 19, cols: 14, color: 'amber' };
+      const disabled = new Set<string>();
+      for (let r = 0; r < zoneA.rows; r++) {
+        disabled.add(formatSeatCode(zoneA, r, 7).toUpperCase()); // column 08 aisle
+      }
+
+      const sections = getZoneColumnSections(zoneA, disabled);
+      expect(sections.hasAisle).toBe(true);
+      expect(sections.aisleColIdx).toBe(7);
+      expect(sections.section1Cols).toEqual([0, 1, 2, 3, 4, 5, 6]);
+      expect(sections.section2Cols).toEqual([8, 9, 10, 11, 12, 13]);
+      expect(sections.section1Label).toBe('คอลัมน์ 01 - 07');
+      expect(sections.section2Label).toBe('คอลัมน์ 09 - 14');
+    });
+
+    it('chunks overflowing zone rows into balanced A4 pages', () => {
+      expect(chunkRowIndices(19, 8)).toEqual([
+        [0, 1, 2, 3, 4, 5, 6, 7],
+        [8, 9, 10, 11, 12, 13, 14, 15],
+        [16, 17, 18],
+      ]);
+      expect(chunkRowIndices(19, 0)).toEqual([Array.from({ length: 19 }, (_, i) => i)]);
+      expect(chunkRowIndices(6, 12)).toEqual([[0, 1, 2, 3, 4, 5]]);
+    });
   });
 });
