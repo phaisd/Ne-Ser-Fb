@@ -10,6 +10,9 @@ import {
   batchApproveAndIssueVipassanaCertificates,
   getEvents,
   updateEvent,
+  assignSeatsAuto,
+  updateParticipantSeat,
+  recordSeatCheckin,
 } from './eventService';
 import * as storageHelper from './storageHelper';
 
@@ -442,5 +445,95 @@ describe('eventService unit tests', () => {
     const ev = events[0];
     expect(ev.meditationConfig?.groupAssignments?.['1']?.advisors).toContain('พระอาจารย์สมคิด');
     expect(ev.meditationConfig?.groupAssignments?.['2']?.advisors).toContain('พระมหาดำรง');
+  });
+
+  it('syncs auto-assigned seats, manual seat swaps, and QR seat check-ins to Google Sheets column U via batchUpdateValues', async () => {
+    const mockBatchUpdateValues = vi.fn(async (_data: Array<{ range: string; values: any[][] }>) => ({}));
+    const mockGetValues = vi.fn(async (range: string) => {
+      if (range.startsWith('EventRegistrations!A2:C')) {
+        return [
+          ['reg-s1', 'ev-seat', '6801401003'],
+          ['reg-s2', 'ev-seat', '6701501004'],
+        ];
+      }
+      if (range.startsWith('EventRegistrations!')) {
+        return [
+          [
+            'reg-s1', 'ev-seat', '6801401003', 'พระวิชัย วิชโย', 'REGISTERED', 'พระภิกษุ',
+            'บาลี', '4', '', 'กลุ่มที่ 1', '2026-11-29', '1', 'B01T01', 'ปริญญาตรี', 'THAI',
+            '', '', '{}', '{}', '[]', JSON.stringify({ vasa: '41' }),
+          ],
+          [
+            'reg-s2', 'ev-seat', '6701501004', 'พระมหากุศล กุสลจิตโต', 'REGISTERED', 'พระภิกษุ',
+            'ศาสนา', '3', '', 'กลุ่มที่ 1', '2026-11-29', '1', 'B01T02', 'ปริญญาตรี', 'THAI',
+            '', '', '{}', '{}', '[]', JSON.stringify({ vasa: '15' }),
+          ],
+        ];
+      }
+      if (range.startsWith('Events!')) {
+        return [];
+      }
+      return [];
+    });
+
+    vi.mocked(storageHelper.getSheetsClient).mockReturnValue({
+      getValues: mockGetValues,
+      batchUpdateValues: mockBatchUpdateValues,
+      updateValues: vi.fn(),
+      appendValues: vi.fn(),
+    } as any);
+
+    const storedEvents = [
+      {
+        id: 'ev-seat',
+        title: 'โครงการปฏิบัติวิปัสสนา 2569',
+        seatingConfig: {
+          enabled: true,
+          layoutType: 'GRID',
+          zones: [{ id: 'z1', name: 'โซน 1', color: 'amber', rows: 2, cols: 2, prefix: '' }],
+          disabledSeats: [],
+        },
+      },
+    ];
+    let storedRegs: any[] = [];
+    vi.mocked(storageHelper.readLocalJson).mockImplementation((file) => {
+      if (file === 'events.json') return storedEvents;
+      if (file === 'event_registrations.json') return storedRegs;
+      return [];
+    });
+    vi.mocked(storageHelper.writeLocalJson).mockImplementation((file, data: any) => {
+      if (file === 'event_registrations.json') storedRegs = data;
+    });
+
+    // 1. Auto-assign seats -> must sync via batchUpdateValues with seatNumber & seatZone in col U
+    const autoRes = await assignSeatsAuto('ev-seat', { sortBy: 'VASSA', clearExisting: true });
+    expect(autoRes.assignedCount).toBe(2);
+    expect(mockBatchUpdateValues).toHaveBeenCalledTimes(1);
+    const autoBatchArg = mockBatchUpdateValues.mock.calls[0][0] as Array<{ range: string; values: any[][] }>;
+    expect(autoBatchArg).toHaveLength(2);
+    expect(autoBatchArg[0].range).toBe('EventRegistrations!E2:U2');
+    const colUMeta1 = JSON.parse(autoBatchArg[0].values[0][16]);
+    expect(colUMeta1).toMatchObject({ seatNumber: 'A-01', seatZone: 'โซน 1', vasa: '41' });
+
+    // 2. Manual seat swap -> must sync BOTH swapped registrations via batchUpdateValues
+    mockBatchUpdateValues.mockClear();
+    await updateParticipantSeat('reg-s1', 'A-02', 'โซน 1');
+    expect(mockBatchUpdateValues).toHaveBeenCalledTimes(1);
+    const swapBatchArg = mockBatchUpdateValues.mock.calls[0][0] as Array<{ range: string; values: any[][] }>;
+    expect(swapBatchArg).toHaveLength(2);
+
+    // 3. QR seat check-in -> must sync seatCheckinAt & seatCheckinBy in col U
+    mockBatchUpdateValues.mockClear();
+    const checkinRes = await recordSeatCheckin({
+      eventId: 'ev-seat',
+      studentCodeOrId: 'B01T01',
+      recordedBy: 'พระวิปัสสนาจารย์',
+    });
+    expect(checkinRes.success).toBe(true);
+    expect(mockBatchUpdateValues).toHaveBeenCalledTimes(1);
+    const checkinBatchArg = mockBatchUpdateValues.mock.calls[0][0] as Array<{ range: string; values: any[][] }>;
+    const colUCheckin = JSON.parse(checkinBatchArg[0].values[0][16]);
+    expect(colUCheckin.seatCheckinAt).toBeTruthy();
+    expect(colUCheckin.seatCheckinBy).toBe('พระวิปัสสนาจารย์');
   });
 });

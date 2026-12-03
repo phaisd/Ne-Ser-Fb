@@ -116,6 +116,10 @@ export async function getEventRegistrations(
             determinedRole = 'ภิกษุณี';
           }
 
+          const sheetIsNewer =
+            Boolean(extraMeta.updatedAt) &&
+            (!local.updatedAt || String(extraMeta.updatedAt) >= String(local.updatedAt));
+
           loaded.push({
             id,
             eventId: evId,
@@ -136,20 +140,20 @@ export async function getEventRegistrations(
             remarks: local.remarks !== undefined && local.remarks !== '' ? local.remarks : (r[15] || ''),
             attendedAt: local.attendedAt || r[16] || '',
             age: local.age ?? extraMeta.age ?? sInfo.age,
-            vasa: local.vasa || extraMeta.vasa || sInfo.vasa || '',
+            vasa: sheetIsNewer ? (extraMeta.vasa ?? local.vasa ?? sInfo.vasa ?? '') : (local.vasa || extraMeta.vasa || sInfo.vasa || ''),
             dailyAttendance,
             vipassanaInterviews,
             attendedDays,
-            passedMeditation: local.passedMeditation ?? extraMeta.passedMeditation,
-            finalMeditationResult: local.finalMeditationResult ?? extraMeta.finalMeditationResult,
-            certificateIssued: local.certificateIssued ?? extraMeta.certificateIssued,
-            certificateDocNo: local.certificateDocNo ?? extraMeta.certificateDocNo,
-            certificateIssuedAt: local.certificateIssuedAt ?? extraMeta.certificateIssuedAt,
-            seatZone: local.seatZone || extraMeta.seatZone,
-            seatNumber: local.seatNumber || extraMeta.seatNumber,
-            seatCheckinAt: local.seatCheckinAt || extraMeta.seatCheckinAt,
-            seatCheckinBy: local.seatCheckinBy || extraMeta.seatCheckinBy,
-            updatedAt: local.updatedAt || extraMeta.updatedAt,
+            passedMeditation: sheetIsNewer ? (extraMeta.passedMeditation ?? local.passedMeditation) : (local.passedMeditation ?? extraMeta.passedMeditation),
+            finalMeditationResult: sheetIsNewer ? (extraMeta.finalMeditationResult ?? local.finalMeditationResult) : (local.finalMeditationResult ?? extraMeta.finalMeditationResult),
+            certificateIssued: sheetIsNewer ? (extraMeta.certificateIssued ?? local.certificateIssued) : (local.certificateIssued ?? extraMeta.certificateIssued),
+            certificateDocNo: sheetIsNewer ? (extraMeta.certificateDocNo ?? local.certificateDocNo) : (local.certificateDocNo ?? extraMeta.certificateDocNo),
+            certificateIssuedAt: sheetIsNewer ? (extraMeta.certificateIssuedAt ?? local.certificateIssuedAt) : (local.certificateIssuedAt ?? extraMeta.certificateIssuedAt),
+            seatZone: sheetIsNewer ? extraMeta.seatZone : (local.seatZone || extraMeta.seatZone),
+            seatNumber: sheetIsNewer ? extraMeta.seatNumber : (local.seatNumber || extraMeta.seatNumber),
+            seatCheckinAt: sheetIsNewer ? extraMeta.seatCheckinAt : (local.seatCheckinAt || extraMeta.seatCheckinAt),
+            seatCheckinBy: sheetIsNewer ? extraMeta.seatCheckinBy : (local.seatCheckinBy || extraMeta.seatCheckinBy),
+            updatedAt: sheetIsNewer ? extraMeta.updatedAt : (local.updatedAt || extraMeta.updatedAt),
           });
         }
         list = loaded;

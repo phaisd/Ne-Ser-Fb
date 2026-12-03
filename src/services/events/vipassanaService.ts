@@ -6,7 +6,7 @@ import { getEventRegistrations } from './eventRegistrationService';
 
 // ----------------- VIPASSANA ATTENDANCE & GRADING -----------------
 
-async function loadAndHydrateRegistrations(): Promise<EventRegistration[]> {
+export async function loadAndHydrateRegistrations(): Promise<EventRegistration[]> {
   try {
     const fromService = await getEventRegistrations();
     if (fromService && fromService.length > 0) {
@@ -29,53 +29,70 @@ export async function syncUpdatedRegistrationsToSheets(updatedRegs: EventRegistr
     if (!rows || rows.length === 0) return;
 
     const idToRowIndex = new Map<string, number>();
+    const eventCodeToRowIndex = new Map<string, number>();
     const codeToRowIndex = new Map<string, number>();
     rows.forEach((r, idx) => {
       const rowNum = idx + 2;
       const id = String(r[0] || '').trim();
+      const evId = String(r[1] || '').trim();
       const code = String(r[2] || '').trim().toLowerCase();
       if (id) idToRowIndex.set(id, rowNum);
-      if (code) codeToRowIndex.set(code, rowNum);
+      if (evId && code) eventCodeToRowIndex.set(`${evId}::${code}`, rowNum);
+      if (code && !codeToRowIndex.has(code)) codeToRowIndex.set(code, rowNum);
     });
 
+    const updateBatches: Array<{ range: string; values: unknown[][] }> = [];
+
     for (const reg of updatedRegs) {
+      const cleanCode = reg.studentCode ? reg.studentCode.trim().toLowerCase() : '';
       const rowNum =
         idToRowIndex.get(reg.id) ||
-        (reg.studentCode ? codeToRowIndex.get(reg.studentCode.trim().toLowerCase()) : undefined);
+        (reg.eventId && cleanCode ? eventCodeToRowIndex.get(`${String(reg.eventId).trim()}::${cleanCode}`) : undefined) ||
+        (cleanCode ? codeToRowIndex.get(cleanCode) : undefined);
       if (!rowNum) continue;
 
-      const extraMeta = {
-        age: reg.age,
-        vasa: reg.vasa,
-        seatZone: reg.seatZone,
-        seatNumber: reg.seatNumber,
-        passedMeditation: reg.passedMeditation,
-        finalMeditationResult: reg.finalMeditationResult,
-        certificateIssued: reg.certificateIssued,
-        certificateDocNo: reg.certificateDocNo,
-        certificateIssuedAt: reg.certificateIssuedAt,
-        updatedAt: reg.updatedAt,
-      };
+      const extraMeta: Record<string, unknown> = {};
+      if (reg.age !== undefined) extraMeta.age = reg.age;
+      if (reg.vasa !== undefined && reg.vasa !== '') extraMeta.vasa = reg.vasa;
+      if (reg.seatZone) extraMeta.seatZone = reg.seatZone;
+      if (reg.seatNumber) extraMeta.seatNumber = reg.seatNumber;
+      if (reg.seatCheckinAt) extraMeta.seatCheckinAt = reg.seatCheckinAt;
+      if (reg.seatCheckinBy) extraMeta.seatCheckinBy = reg.seatCheckinBy;
+      if (reg.passedMeditation !== undefined) extraMeta.passedMeditation = reg.passedMeditation;
+      if (reg.finalMeditationResult) extraMeta.finalMeditationResult = reg.finalMeditationResult;
+      if (reg.certificateIssued !== undefined) extraMeta.certificateIssued = reg.certificateIssued;
+      if (reg.certificateDocNo) extraMeta.certificateDocNo = reg.certificateDocNo;
+      if (reg.certificateIssuedAt) extraMeta.certificateIssuedAt = reg.certificateIssuedAt;
+      if (reg.updatedAt) extraMeta.updatedAt = reg.updatedAt;
 
-      await gClient.updateValues(`EventRegistrations!E${rowNum}:U${rowNum}`, [[
-        reg.status || 'REGISTERED',
-        reg.role || 'STUDENT',
-        reg.major || '',
-        reg.yearLevel || 1,
-        reg.department || '',
-        reg.groupName || '',
-        reg.createdAt || '',
-        reg.groupNumber !== undefined ? String(reg.groupNumber) : '',
-        reg.groupSpecificCode || '',
-        reg.degreeLevel || '',
-        reg.programType || 'THAI',
-        reg.remarks || '',
-        reg.attendedAt || '',
-        JSON.stringify(reg.dailyAttendance || {}),
-        JSON.stringify(reg.vipassanaInterviews || {}),
-        JSON.stringify(reg.attendedDays || []),
-        JSON.stringify(extraMeta),
-      ]]);
+      updateBatches.push({
+        range: `EventRegistrations!E${rowNum}:U${rowNum}`,
+        values: [[
+          reg.status || 'REGISTERED',
+          reg.role || 'STUDENT',
+          reg.major || '',
+          reg.yearLevel || 1,
+          reg.department || '',
+          reg.groupName || '',
+          reg.createdAt || '',
+          reg.groupNumber !== undefined ? String(reg.groupNumber) : '',
+          reg.groupSpecificCode || '',
+          reg.degreeLevel || '',
+          reg.programType || 'THAI',
+          reg.remarks || '',
+          reg.attendedAt || '',
+          JSON.stringify(reg.dailyAttendance || {}),
+          JSON.stringify(reg.vipassanaInterviews || {}),
+          JSON.stringify(reg.attendedDays || []),
+          JSON.stringify(extraMeta),
+        ]],
+      });
+    }
+
+    // Send in chunks using batchUpdateValues to stay fast and avoid Google Sheets 60 writes/min quota
+    const CHUNK_SIZE = 100;
+    for (let i = 0; i < updateBatches.length; i += CHUNK_SIZE) {
+      await gClient.batchUpdateValues(updateBatches.slice(i, i + CHUNK_SIZE));
     }
   } catch (err) {
     console.warn('Could not sync updated registrations to Google Sheets:', err);

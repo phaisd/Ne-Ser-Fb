@@ -192,43 +192,64 @@ export async function POST(request: Request) {
           'eventId',
           'studentCode',
           'studentName',
+          'status',
+          'role',
           'major',
           'yearLevel',
           'department',
-          'status',
           'groupName',
+          'createdAt',
           'groupNumber',
           'groupSpecificCode',
           'degreeLevel',
           'programType',
+          'remarks',
+          'attendedAt',
           'dailyAttendance',
           'vipassanaInterviews',
           'attendedDays',
-          'role',
-          'registeredAt',
+          'extraMeta',
         ];
         const regRows = [
           regHeader,
-          ...localRegs.map((r) => [
-            r.id || '',
-            r.eventId || '',
-            r.studentCode || '',
-            r.studentName || '',
-            r.major || '',
-            String(r.yearLevel || 1),
-            r.department || '',
-            r.status || 'REGISTERED',
-            r.groupName || '',
-            String(r.groupNumber || ''),
-            r.groupSpecificCode || '',
-            r.degreeLevel || '',
-            r.programType || '',
-            typeof r.dailyAttendance === 'object' ? JSON.stringify(r.dailyAttendance) : (r.dailyAttendance || '{}'),
-            typeof r.vipassanaInterviews === 'object' ? JSON.stringify(r.vipassanaInterviews) : (r.vipassanaInterviews || '{}'),
-            typeof r.attendedDays === 'object' ? JSON.stringify(r.attendedDays) : (r.attendedDays || '[]'),
-            r.role || 'STUDENT',
-            r.createdAt || new Date().toISOString(),
-          ]),
+          ...localRegs.map((r) => {
+            const extraMeta: Record<string, unknown> = {};
+            if (r.age !== undefined) extraMeta.age = r.age;
+            if (r.vasa !== undefined && r.vasa !== '') extraMeta.vasa = r.vasa;
+            if (r.seatZone) extraMeta.seatZone = r.seatZone;
+            if (r.seatNumber) extraMeta.seatNumber = r.seatNumber;
+            if (r.seatCheckinAt) extraMeta.seatCheckinAt = r.seatCheckinAt;
+            if (r.seatCheckinBy) extraMeta.seatCheckinBy = r.seatCheckinBy;
+            if (r.passedMeditation !== undefined) extraMeta.passedMeditation = r.passedMeditation;
+            if (r.finalMeditationResult) extraMeta.finalMeditationResult = r.finalMeditationResult;
+            if (r.certificateIssued !== undefined) extraMeta.certificateIssued = r.certificateIssued;
+            if (r.certificateDocNo) extraMeta.certificateDocNo = r.certificateDocNo;
+            if (r.certificateIssuedAt) extraMeta.certificateIssuedAt = r.certificateIssuedAt;
+            if (r.updatedAt) extraMeta.updatedAt = r.updatedAt;
+            return [
+              r.id || '',
+              r.eventId || '',
+              r.studentCode || '',
+              r.studentName || '',
+              r.status || 'REGISTERED',
+              r.role || 'STUDENT',
+              r.major || '',
+              String(r.yearLevel || 1),
+              r.department || '',
+              r.groupName || '',
+              r.createdAt || new Date().toISOString(),
+              r.groupNumber !== undefined ? String(r.groupNumber) : '',
+              r.groupSpecificCode || '',
+              r.degreeLevel || '',
+              r.programType || 'THAI',
+              r.remarks || '',
+              r.attendedAt || '',
+              typeof r.dailyAttendance === 'object' ? JSON.stringify(r.dailyAttendance) : (r.dailyAttendance || '{}'),
+              typeof r.vipassanaInterviews === 'object' ? JSON.stringify(r.vipassanaInterviews) : (r.vipassanaInterviews || '{}'),
+              typeof r.attendedDays === 'object' ? JSON.stringify(r.attendedDays) : (r.attendedDays || '[]'),
+              JSON.stringify(extraMeta),
+            ];
+          }),
         ];
         await client.updateValues('EventRegistrations!A1', regRows);
       }

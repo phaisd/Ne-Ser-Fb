@@ -1,8 +1,11 @@
 import { StudentEvent, EventRegistration, EventSeatingConfig, SeatZone } from '@/types/event';
-import { readLocalJson, writeLocalJson } from '../storageHelper';
+import { writeLocalJson } from '../storageHelper';
 import { getEvents, updateEvent } from './eventCoreService';
 import { getEventRegistrations } from './eventRegistrationService';
-import { syncUpdatedRegistrationsToSheets } from './vipassanaService';
+import {
+  loadAndHydrateRegistrations,
+  syncUpdatedRegistrationsToSheets,
+} from './vipassanaService';
 import {
   generateZoneSeatCodes,
   detectParticipantStatus,
@@ -97,8 +100,8 @@ export async function assignSeatsAuto(
     });
   });
 
-  // Load all local registrations
-  const localList = readLocalJson<any[]>('event_registrations.json', []);
+  // Load and hydrate registrations from Google Sheets / local storage
+  const localList: any[] = await loadAndHydrateRegistrations();
   const eventRegs = localList.filter((r) => r.eventId === targetId);
 
   if (eventRegs.length === 0) {
@@ -258,6 +261,7 @@ export async function assignSeatsAuto(
   }
 
   writeLocalJson('event_registrations.json', localList);
+  await syncUpdatedRegistrationsToSheets(eventRegs);
 
   return {
     assignedCount,
@@ -274,11 +278,12 @@ export async function updateParticipantSeat(
   seatNumber: string | null,
   seatZone?: string
 ): Promise<EventRegistration | null> {
-  const localList = readLocalJson<any[]>('event_registrations.json', []);
+  const localList: any[] = await loadAndHydrateRegistrations();
   const target = localList.find((r) => r.id === registrationId);
   if (!target) return null;
 
   const eventId = target.eventId;
+  const changedRegs: EventRegistration[] = [];
 
   // If a seatNumber is provided, check if someone else is already occupying it in the same event
   if (seatNumber) {
@@ -291,6 +296,7 @@ export async function updateParticipantSeat(
       conflict.seatNumber = target.seatNumber || undefined;
       conflict.seatZone = target.seatZone || undefined;
       conflict.updatedAt = new Date().toISOString();
+      changedRegs.push(conflict);
     }
     target.seatNumber = cleanSeat;
     target.seatZone = seatZone || target.seatZone || '';
@@ -303,7 +309,9 @@ export async function updateParticipantSeat(
   }
 
   target.updatedAt = new Date().toISOString();
+  changedRegs.push(target);
   writeLocalJson('event_registrations.json', localList);
+  await syncUpdatedRegistrationsToSheets(changedRegs);
 
   return target as EventRegistration;
 }
@@ -313,7 +321,7 @@ export async function updateParticipantSeat(
  */
 export async function clearEventSeats(eventId: string): Promise<number> {
   const targetId = String(eventId || '').trim();
-  const localList = readLocalJson<any[]>('event_registrations.json', []);
+  const localList: any[] = await loadAndHydrateRegistrations();
   let count = 0;
 
   const eventRegs = localList.filter((r) => r.eventId === targetId);
@@ -351,7 +359,7 @@ export async function recordSeatCheckin(params: {
     return { success: false, error: 'ข้อมูลไม่ครบถ้วน (ต้องการ eventId และรหัสนิสิต/QR)' };
   }
 
-  const localList = readLocalJson<any[]>('event_registrations.json', []);
+  const localList: any[] = await loadAndHydrateRegistrations();
   const found = localList.find((r) => {
     if (r.eventId !== eventId) return false;
     const matchId = String(r.id || '').toLowerCase() === cleanQuery;
@@ -378,6 +386,7 @@ export async function recordSeatCheckin(params: {
   }
 
   writeLocalJson('event_registrations.json', localList);
+  await syncUpdatedRegistrationsToSheets([found]);
 
   return {
     success: true,
@@ -509,7 +518,7 @@ export async function batchImportSeatingFromRows(
   const targetId = String(eventId || '').trim();
   if (!targetId) throw new Error('กรุณาระบุ eventId');
 
-  const localList = readLocalJson<any[]>('event_registrations.json', []);
+  const localList: any[] = await loadAndHydrateRegistrations();
   const eventRegs = localList.filter((r) => r.eventId === targetId);
 
   // If resetExistingSeats is enabled (recommended), clear existing seats first
@@ -607,7 +616,7 @@ export async function recordDailySeatInspection(params: {
     throw new Error('ข้อมูลไม่ครบถ้วน (ต้องการ eventId, dayKey, periodKey, records)');
   }
 
-  const localList = readLocalJson<any[]>('event_registrations.json', []);
+  const localList: any[] = await loadAndHydrateRegistrations();
   const eventRegs = localList.filter((r) => r.eventId === eventId);
   if (eventRegs.length === 0) {
     return { success: true, updatedCount: 0, emptySeatCount: 0 };
