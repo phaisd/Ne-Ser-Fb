@@ -497,6 +497,11 @@ export function parseGroupedParticipantsText(
     studentCode = studentCode.replace(/[\s\u00A0]+/g, '');
     groupSpecificCode = groupSpecificCode.replace(/[\s\u00A0]+/g, '');
 
+    // Strip invisible characters (NBSP \u00A0, zero-width spaces, BOM) that often come from Excel/CSV copy-paste
+    studentCode = studentCode.replace(/[\u00A0\u200B\uFEFF]+/g, ' ').trim();
+    groupSpecificCode = groupSpecificCode.replace(/[\u00A0\u200B\uFEFF]+/g, ' ').trim();
+    studentName = studentName.replace(/[\u00A0\u200B\uFEFF]+/g, ' ').trim();
+
     // Smart detection: Thai student ID is typically 8-12 digits (e.g. 6801401003, 6701501050)
     // Group-specific code is typically short alphanumeric (e.g. B1T01, T101, T122, G01-01)
     const isStudentId = (v: string) => /^\d{8,12}$/.test(v);

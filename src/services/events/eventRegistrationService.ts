@@ -435,12 +435,17 @@ export async function batchImportEventRegistrations(
     vasa?: string | number;
     remarks?: string;
   }>,
-  mode: 'APPEND' | 'REPLACE_ALL' | 'REPLACE_EVENT' = 'APPEND'
+  mode: 'APPEND' | 'UPDATE_BY_STUDENT_CODE' | 'REPLACE_ALL' | 'REPLACE_EVENT' = 'APPEND'
 ): Promise<BatchImportResult> {
   const targetEventId = String(eventId || '').trim();
   if (!targetEventId) {
     throw new Error('กรุณาระบุ eventId ที่ถูกต้อง');
   }
+
+  const cleanStr = (v: unknown) =>
+    String(v ?? '')
+      .replace(/[\u00A0\u200B\uFEFF]+/g, ' ')
+      .trim();
 
   const events = await getEvents();
   const targetEvent = events.find((e) => String(e.id || '').trim() === targetEventId);
@@ -468,35 +473,76 @@ export async function batchImportEventRegistrations(
   let local = readLocalJson<EventRegistration[]>('event_registrations.json', []);
 
   const gClient = getSheetsClient();
-  if (gClient && mode === 'APPEND') {
+  if (gClient && (mode === 'APPEND' || mode === 'UPDATE_BY_STUDENT_CODE')) {
     try {
       const existingSheetRows = await gClient.getValues('EventRegistrations!A2:AJ');
       if (existingSheetRows && existingSheetRows.length > 0) {
         for (const rawR of existingSheetRows) {
           const isShifted = !rawR[0] && rawR[17] && String(rawR[17]).startsWith('reg-');
           const r = isShifted ? rawR.slice(17) : rawR;
-          const id = String(r[0] || '').trim();
-          const evId = String(r[1] || '').trim();
+          const id = cleanStr(r[0]);
+          const evId = cleanStr(r[1]);
           if (evId === targetEventId && id && !local.some((l) => l.id === id)) {
+            let parsedAttendance: Record<string, any> = {};
+            if (r[17]) {
+              try {
+                const p = typeof r[17] === 'string' ? JSON.parse(r[17]) : r[17];
+                if (p && typeof p === 'object') parsedAttendance = p;
+              } catch {}
+            }
+            let parsedInterviews: Record<string, any> | undefined;
+            if (r[18]) {
+              try {
+                const p = typeof r[18] === 'string' ? JSON.parse(r[18]) : r[18];
+                if (p && typeof p === 'object') parsedInterviews = p;
+              } catch {}
+            }
+            let parsedAttendedDays: number[] | undefined;
+            if (r[19]) {
+              try {
+                const p = typeof r[19] === 'string' ? JSON.parse(r[19]) : r[19];
+                if (Array.isArray(p)) parsedAttendedDays = p;
+              } catch {}
+            }
+            let extraMeta: Record<string, any> = {};
+            if (r[20]) {
+              try {
+                const p = typeof r[20] === 'string' ? JSON.parse(r[20]) : r[20];
+                if (p && typeof p === 'object') extraMeta = p;
+              } catch {}
+            }
             local.push({
               id,
               eventId: evId,
-              studentCode: String(r[2] || '').trim(),
-              studentName: String(r[3] || '').trim(),
+              studentCode: cleanStr(r[2]),
+              studentName: cleanStr(r[3]),
               status: (r[4] || 'REGISTERED') as EventRegistration['status'],
               role: r[5] || 'STUDENT',
-              major: String(r[6] || '').trim(),
+              major: cleanStr(r[6]),
               yearLevel: Number(r[7]) || 1,
-              department: String(r[8] || '').trim(),
-              groupName: String(r[9] || '').trim(),
-              createdAt: String(r[10] || new Date().toISOString()).trim(),
+              department: cleanStr(r[8]),
+              groupName: cleanStr(r[9]),
+              createdAt: cleanStr(r[10]) || new Date().toISOString(),
               groupNumber: r[11] ? Number(r[11]) : undefined,
-              groupSpecificCode: String(r[12] || '').trim(),
-              degreeLevel: String(r[13] || '').trim(),
+              groupSpecificCode: cleanStr(r[12]) || undefined,
+              degreeLevel: cleanStr(r[13]),
               programType: r[14] || 'THAI',
-              remarks: String(r[15] || '').trim(),
-              attendedAt: String(r[16] || '').trim(),
-              dailyAttendance: {},
+              remarks: cleanStr(r[15]),
+              attendedAt: cleanStr(r[16]),
+              vasa: extraMeta.vasa || '',
+              age: extraMeta.age,
+              seatZone: extraMeta.seatZone,
+              seatNumber: extraMeta.seatNumber,
+              seatCheckinAt: extraMeta.seatCheckinAt,
+              seatCheckinBy: extraMeta.seatCheckinBy,
+              passedMeditation: extraMeta.passedMeditation,
+              finalMeditationResult: extraMeta.finalMeditationResult,
+              certificateIssued: extraMeta.certificateIssued,
+              certificateDocNo: extraMeta.certificateDocNo,
+              certificateIssuedAt: extraMeta.certificateIssuedAt,
+              dailyAttendance: parsedAttendance,
+              vipassanaInterviews: parsedInterviews,
+              attendedDays: parsedAttendedDays,
             });
           }
         }
@@ -529,8 +575,9 @@ export async function batchImportEventRegistrations(
 
   for (let idx = 0; idx < items.length; idx++) {
     const row = items[idx];
-    const sCode = String(row.studentCode || '').trim();
-    if (!sCode && !row.groupSpecificCode) {
+    const sCode = cleanStr(row.studentCode);
+    const rawGroupCode = cleanStr(row.groupSpecificCode);
+    if (!sCode && !rawGroupCode) {
       skippedCount++;
       continue;
     }
@@ -540,7 +587,7 @@ export async function batchImportEventRegistrations(
       /^[A-Za-z0-9_-]{2,10}$/.test(v.trim()) && !isStudentId(v);
 
     let finalStudentCode = sCode;
-    let finalGroupCode = row.groupSpecificCode ? String(row.groupSpecificCode).trim() : undefined;
+    let finalGroupCode = rawGroupCode || undefined;
 
     // Smart detection & auto-correction if swapped
     if (isGroupCode(finalStudentCode) && finalGroupCode && isStudentId(finalGroupCode)) {
@@ -564,15 +611,17 @@ export async function batchImportEventRegistrations(
       }
     }
 
-    const codeLower = (finalStudentCode || '').toLowerCase();
-    const groupLower = (finalGroupCode || '').toLowerCase();
+    const codeLower = cleanStr(finalStudentCode).toLowerCase();
+    const groupLower = cleanStr(finalGroupCode).toLowerCase();
 
     // Skip intra-batch duplicates:
-    // If groupSpecificCode is present, deduplicate strictly by groupSpecificCode
-    // (allowing distinct group codes e.g. B1207 and B1210 even if sharing a studentCode).
-    // If no groupSpecificCode is present, deduplicate by studentCode.
+    // - In UPDATE_BY_STUDENT_CODE mode: deduplicate by standard student ID first (so the same
+    //   student ID is never inserted twice, while distinct student IDs sharing a name are kept).
+    // - In APPEND mode: deduplicate by groupSpecificCode when present, else by studentCode.
     let isDuplicate = false;
-    if (groupLower) {
+    if (mode === 'UPDATE_BY_STUDENT_CODE' && codeLower && isStudentId(finalStudentCode)) {
+      isDuplicate = seenCodesInBatch.has(codeLower);
+    } else if (groupLower) {
       isDuplicate = seenGroupsInBatch.has(groupLower);
     } else if (codeLower) {
       isDuplicate = seenCodesInBatch.has(codeLower);
@@ -592,42 +641,74 @@ export async function batchImportEventRegistrations(
     const gNum = row.groupNumber !== undefined ? Number(row.groupNumber) : undefined;
     const gName = row.groupName || (gNum ? `กลุ่มที่ ${gNum}` : 'ทั่วไป');
 
-    if (mode === 'APPEND') {
-      const codeCheck = (finalStudentCode || '').toLowerCase();
-      const groupCheck = (finalGroupCode || '').toLowerCase();
+    if (mode === 'APPEND' || mode === 'UPDATE_BY_STUDENT_CODE') {
+      const codeCheck = cleanStr(finalStudentCode).toLowerCase();
+      const groupCheck = cleanStr(finalGroupCode).toLowerCase();
       const nameKey = normalizeStudentName(row.studentName || '');
 
-      // Check if student already exists in this event
-      // If both have groupSpecificCode, match strictly by groupSpecificCode.
-      // Otherwise match by studentCode or normalized name.
-      const existing = local.find((r) => {
-        if (String(r.eventId || '').trim() !== targetEventId) return false;
-        if (groupCheck && r.groupSpecificCode) {
-          return r.groupSpecificCode.toLowerCase() === groupCheck;
+      let existing: EventRegistration | undefined;
+      if (mode === 'UPDATE_BY_STUDENT_CODE') {
+        // 1. Primary match by Student Code (รหัสนิสิต 8-12 หลัก) within this event
+        //    Allows updating groupSpecificCode (e.g. T15M01 -> T15D01) without duplicates
+        //    and without overwriting another student who shares the same name in a different program.
+        if (codeCheck && isStudentId(finalStudentCode)) {
+          existing = local.find(
+            (r) =>
+              String(r.eventId || '').trim() === targetEventId &&
+              cleanStr(r.studentCode).toLowerCase() === codeCheck
+          );
         }
-        return (
-          (codeCheck && r.studentCode?.toLowerCase() === codeCheck) ||
-          (nameKey && normalizeStudentName(r.studentName) === nameKey)
-        );
-      });
+        // 2. Fallback match by exact groupSpecificCode (if no standard student ID matched)
+        if (!existing && groupCheck) {
+          existing = local.find(
+            (r) =>
+              String(r.eventId || '').trim() === targetEventId &&
+              cleanStr(r.groupSpecificCode).toLowerCase() === groupCheck
+          );
+        }
+        // 3. Fallback match by non-standard studentCode (if no standard 8-12 digit student ID)
+        if (!existing && codeCheck && !isStudentId(finalStudentCode)) {
+          existing = local.find(
+            (r) =>
+              String(r.eventId || '').trim() === targetEventId &&
+              cleanStr(r.studentCode).toLowerCase() === codeCheck
+          );
+        }
+      } else {
+        // Legacy APPEND mode:
+        // If both have groupSpecificCode, match strictly by groupSpecificCode.
+        // Otherwise match by studentCode or normalized name.
+        existing = local.find((r) => {
+          if (String(r.eventId || '').trim() !== targetEventId) return false;
+          if (groupCheck && r.groupSpecificCode) {
+            return cleanStr(r.groupSpecificCode).toLowerCase() === groupCheck;
+          }
+          return (
+            (codeCheck && cleanStr(r.studentCode).toLowerCase() === codeCheck) ||
+            (nameKey && normalizeStudentName(r.studentName) === nameKey)
+          );
+        });
+      }
 
       if (existing) {
-        // Update group and profile details!
+        // Update group and profile details while preserving attendance, interviews, and seating!
         if (gNum !== undefined && gNum > 0) existing.groupNumber = gNum;
         if (gName) existing.groupName = gName;
         if (finalGroupCode) existing.groupSpecificCode = finalGroupCode;
         if (finalStudentCode && isStudentId(finalStudentCode)) existing.studentCode = finalStudentCode;
-        if (row.studentName) existing.studentName = row.studentName;
+        if (row.studentName) existing.studentName = cleanStr(row.studentName);
         if (row.degreeLevel) existing.degreeLevel = row.degreeLevel;
         if (row.programType) existing.programType = row.programType;
         if (row.major) existing.major = row.major;
         if (row.yearLevel) existing.yearLevel = Number(row.yearLevel);
         if (row.role) existing.role = row.role;
-        if (row.vasa !== undefined) existing.vasa = row.vasa;
+        if (row.vasa !== undefined && row.vasa !== '') existing.vasa = row.vasa;
         existing.updatedAt = nowIso;
         updatedItems.push(existing);
         updatedCount++;
-        skippedCount++;
+        if (mode === 'APPEND') {
+          skippedCount++;
+        }
         continue;
       }
     }
@@ -764,29 +845,45 @@ export async function batchImportEventRegistrations(
             reg.remarks || '',
             reg.attendedAt || '',
             JSON.stringify(reg.dailyAttendance || {}),
+            '',
+            '',
+            JSON.stringify({ vasa: reg.vasa || '' }),
           ]);
-          await gClient.updateValues(`EventRegistrations!A${nextStartRow}:R${endRow}`, appendRows);
+          await gClient.updateValues(`EventRegistrations!A${nextStartRow}:U${endRow}`, appendRows);
         }
 
         if (updatedItems.length > 0) {
           const rows = await gClient.getValues('EventRegistrations!A2:AJ');
           if (rows && rows.length > 0) {
             const idToRowIndex = new Map<string, number>();
-            const codeToRowIndex = new Map<string, number>();
+            const eventCodeToRowIndex = new Map<string, number>();
+            const rowNumToExtraMeta = new Map<number, Record<string, any>>();
             rows.forEach((rawR, rowIdx) => {
               const isShifted = !rawR[0] && rawR[17] && String(rawR[17]).startsWith('reg-');
               const r = isShifted ? rawR.slice(17) : rawR;
-              const rId = String(r[0] || '').trim();
-              const rCode = String(r[2] || '').trim().toLowerCase();
-              if (rId) idToRowIndex.set(rId, rowIdx + 2);
-              if (rCode) codeToRowIndex.set(rCode, rowIdx + 2);
+              const rId = cleanStr(r[0]);
+              const rEvId = cleanStr(r[1]);
+              const rCode = cleanStr(r[2]).toLowerCase();
+              const sheetRowNum = rowIdx + 2;
+              if (rId) idToRowIndex.set(rId, sheetRowNum);
+              if (rEvId && rCode) eventCodeToRowIndex.set(`${rEvId}::${rCode}`, sheetRowNum);
+              if (r[20]) {
+                try {
+                  const parsed = typeof r[20] === 'string' ? JSON.parse(r[20]) : r[20];
+                  if (parsed && typeof parsed === 'object') {
+                    rowNumToExtraMeta.set(sheetRowNum, parsed);
+                  }
+                } catch {}
+              }
             });
 
             const updateBatches: Array<{ range: string; values: unknown[][] }> = [];
             for (const reg of updatedItems) {
               const rowNum =
                 idToRowIndex.get(reg.id) ||
-                (reg.studentCode ? codeToRowIndex.get(reg.studentCode.toLowerCase()) : undefined);
+                (reg.studentCode
+                  ? eventCodeToRowIndex.get(`${targetEventId}::${cleanStr(reg.studentCode).toLowerCase()}`)
+                  : undefined);
               if (!rowNum) continue;
 
               updateBatches.push({
@@ -811,10 +908,15 @@ export async function batchImportEventRegistrations(
                   JSON.stringify(reg.dailyAttendance || {}),
                 ]],
               });
-              if (reg.vasa) {
+              if (reg.vasa !== undefined && reg.vasa !== '') {
+                const mergedMeta = {
+                  ...(rowNumToExtraMeta.get(rowNum) || {}),
+                  vasa: reg.vasa,
+                  updatedAt: reg.updatedAt || nowIso,
+                };
                 updateBatches.push({
                   range: `EventRegistrations!U${rowNum}:U${rowNum}`,
-                  values: [[JSON.stringify({ vasa: reg.vasa })]],
+                  values: [[JSON.stringify(mergedMeta)]],
                 });
               }
             }

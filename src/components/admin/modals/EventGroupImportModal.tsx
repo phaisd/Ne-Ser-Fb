@@ -67,7 +67,7 @@ export const EventGroupImportModal: React.FC<EventGroupImportModalProps> = ({
   }, [initialEventId, eventsList]);
 
   const [targetEventId, setTargetEventId] = useState<string>(defaultTargetId);
-  const [importMode, setImportMode] = useState<'APPEND' | 'REPLACE_EVENT'>('APPEND');
+  const [importMode, setImportMode] = useState<'UPDATE_BY_STUDENT_CODE' | 'APPEND' | 'REPLACE_EVENT'>('UPDATE_BY_STUDENT_CODE');
   const [activeTab, setActiveTab] = useState<ImportSourceTab>('paste');
 
   // Tab 1: Paste / CSV state
@@ -498,18 +498,45 @@ export const EventGroupImportModal: React.FC<EventGroupImportModalProps> = ({
                 <label className="font-bold text-slate-700 block mb-1">รูปแบบการนำเข้า:</label>
                 <select
                   value={importMode}
-                  onChange={(e) => setImportMode(e.target.value as 'APPEND' | 'REPLACE_EVENT')}
+                  onChange={(e) =>
+                    setImportMode(
+                      e.target.value as 'UPDATE_BY_STUDENT_CODE' | 'APPEND' | 'REPLACE_EVENT'
+                    )
+                  }
                   className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold text-slate-800"
                 >
+                  <option value="UPDATE_BY_STUDENT_CODE">
+                    1. จับคู่ด้วย &quot;รหัสนิสิต&quot; อัตโนมัติ (แนะนำที่สุด: แก้ไขเลขเฉพาะกลุ่ม/เพศ/ข้อมูลเดิมไม่ซ้ำ + เพิ่มคนใหม่)
+                  </option>
                   <option value="APPEND">
-                    1. เพิ่ม/อัปเดตข้อมูลกลุ่มนิสิต (แนะนำ: อัปเดตรายชื่อเดิม และเพิ่มคนใหม่)
+                    2. เพิ่ม/อัปเดตโดยยึด &quot;เลขเฉพาะกลุ่ม&quot; เป็นหลัก (อัปเดตเมื่อเลขเฉพาะกลุ่มตรงกัน และเพิ่มคนใหม่)
                   </option>
                   <option value="REPLACE_EVENT">
-                    2. แทนที่รายชื่อทั้งหมดของกิจกรรมนี้ (ล้างรายชื่อเดิมในระบบและ Google Sheets ออก แล้วใส่ชุดนี้แทน)
+                    3. แทนที่รายชื่อทั้งหมดของกิจกรรมนี้ (ล้างรายชื่อเดิมในระบบและ Google Sheets ออก แล้วใส่ชุดนี้แทน)
                   </option>
                 </select>
               </div>
             </div>
+
+            {/* Dynamic helper banner explaining the active import mode */}
+            {importMode === 'UPDATE_BY_STUDENT_CODE' && (
+              <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-[11.5px] text-emerald-900 leading-relaxed">
+                <strong className="font-bold text-emerald-800">✨ โหมดจับคู่ด้วยรหัสนิสิตอัตโนมัติ (แนะนำที่สุด):</strong>{' '}
+                หากนิสิตมีรหัสนิสิตเดิมอยู่ในโครงการแล้ว (เช่น แก้เลขเฉพาะกลุ่ม <code className="px-1 py-0.5 rounded bg-white border border-emerald-200 font-mono text-[10.5px]">T15M01 → T15D01</code>, แก้เพศ, ย้ายกลุ่ม หรือแก้พรรษา) ระบบจะอัปเดตทับแถวเดิมให้อัตโนมัติ <strong>ไม่สร้างรายชื่อซ้ำ</strong> และ<strong>คงข้อมูลเช็คชื่อ/ผังที่นั่งเดิมไว้ครบถ้วน</strong> (แยกแยะนิสิตชื่อซ้ำแต่คนละรหัสนิสิตได้อย่างปลอดภัย)
+              </div>
+            )}
+            {importMode === 'APPEND' && (
+              <div className="p-2.5 rounded-xl bg-blue-50 border border-blue-200 text-[11.5px] text-blue-900 leading-relaxed">
+                <strong className="font-bold text-blue-800">ℹ️ โหมดยึดเลขเฉพาะกลุ่มเป็นหลัก:</strong>{' '}
+                เหมาะสำหรับกรณีใช้รหัสกลุ่มแยกตัวบุคคลเป็นหลัก หากเปลี่ยนเลขเฉพาะกลุ่มใหม่จะถูกบันทึกเพิ่มเป็นรายการใหม่
+              </div>
+            )}
+            {importMode === 'REPLACE_EVENT' && (
+              <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-[11.5px] text-rose-900 leading-relaxed">
+                <strong className="font-bold text-rose-800">⚠️ คำเตือนโหมดแทนที่ทั้งหมด:</strong>{' '}
+                ระบบจะล้างรายชื่อเดิม<strong>ทุกกลุ่ม</strong>ในกิจกรรมนี้ออกทั้งหมด แล้วแทนที่ด้วยชุดข้อมูลที่กำลังนำเข้าครั้งนี้เท่านั้น
+              </div>
+            )}
 
             {/* Quick Clear Existing Banner */}
             {existingParticipantCount > 0 && (

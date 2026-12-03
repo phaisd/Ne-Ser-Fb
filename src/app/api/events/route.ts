@@ -171,15 +171,21 @@ export async function POST(request: Request) {
       }
 
       const { batchImportEventRegistrations } = await import('@/services');
+      const resolvedMode =
+        mode === 'REPLACE_EVENT'
+          ? 'REPLACE_EVENT'
+          : mode === 'UPDATE_BY_STUDENT_CODE'
+          ? 'UPDATE_BY_STUDENT_CODE'
+          : 'APPEND';
       const result = await batchImportEventRegistrations(
         eventId,
         items,
-        mode === 'REPLACE_EVENT' ? 'REPLACE_EVENT' : 'APPEND'
+        resolvedMode
       );
       const parts: string[] = [];
       if (result.importedCount > 0) parts.push(`เพิ่มใหม่ ${result.importedCount} คน`);
       if ((result.updatedCount || 0) > 0) parts.push(`อัปเดตกลุ่ม/ข้อมูลเดิม ${result.updatedCount} คน`);
-      if (result.skippedCount > 0) parts.push(`ข้ามแถวว่าง ${result.skippedCount} แถว`);
+      if (result.skippedCount > 0) parts.push(`ข้ามแถวซ้ำ/ว่าง ${result.skippedCount} แถว`);
       const successMsg = parts.length > 0 ? `นำเข้าสำเร็จ: ${parts.join(', ')}` : 'บันทึกข้อมูลสำเร็จ';
 
       return NextResponse.json({

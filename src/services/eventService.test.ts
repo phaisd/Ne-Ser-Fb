@@ -93,6 +93,109 @@ describe('eventService unit tests', () => {
     });
   });
 
+  it('updates groupSpecificCode by studentCode in UPDATE_BY_STUDENT_CODE mode without duplicates or overwriting same-name different-ID students', async () => {
+    const existingStore = [
+      {
+        id: 'reg-t15m01',
+        eventId: 'ev-1',
+        studentCode: '6901101021',
+        studentName: 'พระศรีวัชรธรรมาจารย์',
+        groupNumber: 15,
+        groupName: 'กลุ่มที่ 15',
+        groupSpecificCode: 'T15M01',
+        role: 'พระภิกษุ',
+        seatZone: 'โซน A',
+        seatNumber: 'A-01',
+        dailyAttendance: { day_1: { p1: { status: 'PRESENT' } } },
+        status: 'ATTENDED',
+        createdAt: '2026-01-01',
+      },
+      {
+        id: 'reg-same-name-phd',
+        eventId: 'ev-1',
+        studentCode: '6901101032',
+        studentName: 'นายจิรชา เถาทอง',
+        groupNumber: 15,
+        groupName: 'กลุ่มที่ 15',
+        groupSpecificCode: 'T15M17',
+        degreeLevel: 'ปริญญาเอก',
+        status: 'REGISTERED',
+        createdAt: '2026-01-01',
+      },
+    ];
+
+    vi.mocked(storageHelper.readLocalJson).mockImplementation((file) => {
+      if (file === 'events.json') {
+        return [{ id: 'ev-1', title: 'วิปัสสนา 2569' }];
+      }
+      if (file === 'event_registrations.json') {
+        return existingStore.map((r) => ({ ...r }));
+      }
+      return [];
+    });
+
+    const result = await batchImportEventRegistrations(
+      'ev-1',
+      [
+        {
+          studentCode: '6901101021',
+          studentName: 'พระศรีวัชรธรรมาจารย์',
+          groupNumber: 15,
+          groupSpecificCode: 'T15D01',
+          role: 'พระภิกษุ',
+          vasa: '32',
+        },
+        {
+          studentCode: '\u00A06901101015',
+          studentName: 'นางดุษิตา สมบัตินันท์',
+          groupNumber: 16,
+          groupSpecificCode: 'R1605',
+          role: 'คฤหัสถ์หญิง',
+        },
+        {
+          // Same name as reg-same-name-phd, different studentCode (Certificate program)
+          studentCode: '6901601006',
+          studentName: 'นายจิรชา เถาทอง',
+          groupNumber: 18,
+          groupSpecificCode: 'C1803',
+          degreeLevel: 'หลักสูตรประกาศนียบัตร',
+          role: 'คฤหัสถ์ชาย',
+        },
+      ],
+      'UPDATE_BY_STUDENT_CODE'
+    );
+
+    expect(result.updatedCount).toBe(1);
+    expect(result.importedCount).toBe(2);
+    expect(result.skippedCount).toBe(0);
+
+    const writtenCalls = vi.mocked(storageHelper.writeLocalJson).mock.calls;
+    const savedRegs = writtenCalls[writtenCalls.length - 1][1] as any[];
+    expect(savedRegs).toHaveLength(4);
+
+    // 1. Existing student updated from T15M01 -> T15D01 with seating & attendance intact
+    const updatedMonk = savedRegs.find((r) => r.id === 'reg-t15m01');
+    expect(updatedMonk).toMatchObject({
+      studentCode: '6901101021',
+      groupSpecificCode: 'T15D01',
+      seatZone: 'โซน A',
+      seatNumber: 'A-01',
+      status: 'ATTENDED',
+      vasa: '32',
+    });
+    expect(updatedMonk.dailyAttendance).toEqual({ day_1: { p1: { status: 'PRESENT' } } });
+
+    // 2. Non-breaking space stripped from studentCode
+    const cleanedStudent = savedRegs.find((r) => r.groupSpecificCode === 'R1605');
+    expect(cleanedStudent?.studentCode).toBe('6901101015');
+
+    // 3. Same-name students with different studentCode both kept intact
+    const phdStudent = savedRegs.find((r) => r.studentCode === '6901101032');
+    const certStudent = savedRegs.find((r) => r.studentCode === '6901601006');
+    expect(phdStudent?.groupSpecificCode).toBe('T15M17');
+    expect(certStudent?.groupSpecificCode).toBe('C1803');
+  });
+
   it('saves Vipassana 4-period daily attendance records for existing registrations', async () => {
     vi.mocked(storageHelper.readLocalJson).mockReturnValue([
       {
