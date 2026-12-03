@@ -120,5 +120,50 @@ describe('certificateService', () => {
       expect(success).toBe(true);
       expect(storageHelper.writeLocalJson).toHaveBeenCalled();
     });
+
+    it('bulk upserts certificate types by matching id or code', async () => {
+      const existingTypes = [
+        {
+          id: 'cert-th-01',
+          code: 'TH-01',
+          name: 'ชื่อเดิม',
+          targetAudience: 'THAI',
+          issueLanguage: 'TH',
+          badge: 'นิสิตไทย',
+          category: 'ACADEMIC',
+          iconName: 'GraduationCap',
+          description: '',
+          templateType: 'THAI_BONAFIDE',
+          isActive: true,
+        },
+      ];
+      vi.mocked(storageHelper.readLocalJson).mockReturnValue(existingTypes);
+
+      const result = await certificateService.bulkUpsertCertificateTypes([
+        {
+          code: 'TH-01',
+          name: 'ชื่อใหม่ (อัปเดตผ่าน CSV)',
+          issueLanguage: 'BOTH',
+          bodyTemplateTh: 'รับรอง {{fullName}}',
+          bodyTemplateEn: 'Certify {{fullName}}',
+        },
+        {
+          code: 'INT-99',
+          name: 'หนังสือรับรองใหม่ภาษาอังกฤษ',
+          nameEn: 'New English Certificate',
+          targetAudience: 'INTERNATIONAL',
+          issueLanguage: 'EN',
+        },
+      ]);
+
+      expect(result.updated).toBe(1);
+      expect(result.created).toBe(1);
+      expect(result.total).toBe(2);
+      expect(result.data[0].id).toBe('cert-th-01');
+      expect(result.data[0].issueLanguage).toBe('BOTH');
+      expect(result.data[1].code).toBe('INT-99');
+      expect(result.data[1].issueLanguage).toBe('EN');
+      expect(storageHelper.writeLocalJson).toHaveBeenCalled();
+    });
   });
 });

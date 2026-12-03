@@ -28,6 +28,14 @@ vi.mock('@/lib/data-store', () => ({
   createCertificateType: vi.fn(async (body: Record<string, unknown>) => ({ id: 'type-new', ...body })),
   updateCertificateType: vi.fn(async (id: string, u: Record<string, unknown>) => ({ id, ...u })),
   deleteCertificateType: vi.fn(async () => true),
+  bulkUpsertCertificateTypes: vi.fn(async (items: unknown[]) => ({
+    created: items.length,
+    updated: 0,
+    total: items.length,
+    data: items,
+    syncedToSheets: false,
+  })),
+  syncCertificateTypesToSheets: vi.fn(async () => ({ success: true, count: 1 })),
   createCertificateRequest: vi.fn(async (body: Record<string, unknown>) => ({ id: 'req-new', ...body })),
   updateCertificateRequest: vi.fn(async (id: string, u: Record<string, unknown>) => ({
     id,
@@ -155,5 +163,43 @@ describe('/api/certificates RBAC & security', () => {
     );
     expect(delOk.status).toBe(200);
     expect(dataStore.deleteCertificateRequest).toHaveBeenCalledWith('req-1');
+  });
+
+  it('protects import_types and sync_types_sheets actions with admin/officer RBAC', async () => {
+    const anonRes = await POST(
+      new Request('http://localhost/api/certificates?action=import_types', {
+        method: 'POST',
+        body: JSON.stringify({ items: [{ code: 'TH-01', name: 'Test' }] }),
+      })
+    );
+    expect(anonRes.status).toBe(401);
+
+    const officerToken = createSignedSessionToken({
+      id: 'officer-1',
+      name: 'Officer',
+      email: 'officer@mcu.ac.th',
+      role: 'OFFICER',
+    });
+
+    const importOk = await POST(
+      new Request('http://localhost/api/certificates?action=import_types', {
+        method: 'POST',
+        headers: { cookie: `mcu_session_token=${encodeURIComponent(officerToken)}` },
+        body: JSON.stringify({
+          items: [{ code: 'TH-01', name: 'หนังสือรับรองไทย', issueLanguage: 'TH' }],
+        }),
+      })
+    );
+    expect(importOk.status).toBe(200);
+    expect(dataStore.bulkUpsertCertificateTypes).toHaveBeenCalledTimes(1);
+
+    const syncOk = await POST(
+      new Request('http://localhost/api/certificates?action=sync_types_sheets', {
+        method: 'POST',
+        headers: { cookie: `mcu_session_token=${encodeURIComponent(officerToken)}` },
+      })
+    );
+    expect(syncOk.status).toBe(200);
+    expect(dataStore.syncCertificateTypesToSheets).toHaveBeenCalledTimes(1);
   });
 });

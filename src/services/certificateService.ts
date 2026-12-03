@@ -1,4 +1,4 @@
-﻿import { CertificateRequest, CertRequestStatus, AcademicYearArchive } from '@/types';
+import { CertificateRequest, CertRequestStatus, AcademicYearArchive } from '@/types';
 import { getErrorMessage } from '@/lib/utils/error';
 import { toBuddhistYear } from '@/lib/utils/formatters';
 import { readLocalJson, writeLocalJson, getSheetsClient } from './storageHelper';
@@ -19,20 +19,15 @@ export {
   updateSystemSettings,
 };
 
-export interface StoredCertificateType {
-  id: string;
-  code: string;
-  name: string;
-  targetAudience: string;
-  badge: string;
-  category: string;
-  iconName: string;
-  description: string;
-  templateType: string;
-  isActive: boolean;
-}
-
-type CertificateTypeInput = Partial<StoredCertificateType>;
+export {
+  getCertificateTypes,
+  createCertificateType,
+  updateCertificateType,
+  deleteCertificateType,
+  bulkUpsertCertificateTypes,
+  syncCertificateTypesToSheets,
+} from './certificateTypeService';
+export type { StoredCertificateType, CertificateTypeInput } from './certificateTypeService';
 
 type RawCertificateRequestRecord = Partial<CertificateRequest> & {
   id: string;
@@ -41,64 +36,6 @@ type RawCertificateRequestRecord = Partial<CertificateRequest> & {
   certificateType?: { name?: string };
   academicYear?: string;
 };
-
-// ----------------- CERTIFICATE TYPES -----------------
-
-export async function getCertificateTypes(): Promise<StoredCertificateType[]> {
-  return readLocalJson<StoredCertificateType[]>('certificate_types.json', []);
-}
-
-export async function createCertificateType(data: CertificateTypeInput): Promise<StoredCertificateType> {
-  const types = await getCertificateTypes();
-  const audience = data.targetAudience || 'THAI';
-  const prefix = audience.toLowerCase().slice(0, 4);
-  const id = data.id || `cert-${prefix}-${Date.now().toString(36)}`;
-  
-  const newType: StoredCertificateType = {
-    id,
-    code: data.code || `CERT-${types.length + 1}`,
-    name: data.name || 'à¸«à¸™à¸±à¸‡à¸ªà¸·à¸­à¸£à¸±à¸šà¸£à¸­à¸‡à¹ƒà¸«à¸¡à¹ˆ',
-    targetAudience: audience,
-    badge: data.badge || (audience === 'INTERNATIONAL' ? 'à¸™à¸´à¸ªà¸´à¸•à¸•à¹ˆà¸²à¸‡à¸Šà¸²à¸•à¸´' : audience === 'STAFF' ? 'à¸­à¸²à¸ˆà¸²à¸£à¸¢à¹Œ/à¹€à¸ˆà¹‰à¸²à¸«à¸™à¹‰à¸²à¸—à¸µà¹ˆ' : audience === 'CANDIDATE' ? 'à¸œà¸¹à¹‰à¸œà¹ˆà¸²à¸™à¸„à¸±à¸”à¹€à¸¥à¸·à¸­à¸' : 'à¸™à¸´à¸ªà¸´à¸•à¹„à¸—à¸¢'),
-    category: data.category || 'ACADEMIC',
-    iconName: data.iconName || 'FileText',
-    description: data.description || '',
-    templateType: data.templateType || 'GENERAL',
-    isActive: data.isActive !== false,
-  };
-
-  types.push(newType);
-  writeLocalJson('certificate_types.json', types);
-  return newType;
-}
-
-export async function updateCertificateType(
-  id: string,
-  updates: CertificateTypeInput
-): Promise<StoredCertificateType | null> {
-  const types = await getCertificateTypes();
-  const idx = types.findIndex((t) => t.id === id);
-  if (idx === -1) return null;
-
-  types[idx] = {
-    ...types[idx],
-    ...updates,
-    id, // protect immutable id
-  };
-
-  writeLocalJson('certificate_types.json', types);
-  return types[idx];
-}
-
-export async function deleteCertificateType(id: string): Promise<boolean> {
-  const types = await getCertificateTypes();
-  const filtered = types.filter((t) => t.id !== id);
-  if (filtered.length === types.length) return false;
-
-  writeLocalJson('certificate_types.json', filtered);
-  return true;
-}
-
 // ----------------- CERTIFICATE REQUESTS -----------------
 
 export async function getCertificateRequests(): Promise<CertificateRequest[]> {
@@ -180,6 +117,10 @@ export async function getCertificateRequests(): Promise<CertificateRequest[]> {
       coordinatorNameTh: r.coordinatorNameTh || strNote('coordinatorNameTh') || '',
       coordinatorPhoneTh: r.coordinatorPhoneTh || strNote('coordinatorPhoneTh') || '',
       customBodyText: r.customBodyText || strNote('customBodyText') || '',
+      requestLanguage:
+        (r.requestLanguage || (strNote('requestLanguage') as 'TH' | 'EN' | undefined)) || undefined,
+      certTypeId: r.certTypeId || strNote('certTypeId') || '',
+      certTypeCode: r.certTypeCode || strNote('certTypeCode') || '',
       enrollmentSlipUrl: r.enrollmentSlipUrl || strNote('registrationPdfUrl') || '',
       passportCopyUrl: r.passportCopyUrl || strNote('passportCopyUrl') || '',
       rejectReason: r.rejectReason || strNote('rejectReason') || '',
@@ -305,6 +246,9 @@ export async function syncCertificateRequestsToSheets(
         enrollmentSlipUrl: r.enrollmentSlipUrl,
         passportCopyUrl: r.passportCopyUrl,
         customBodyText: r.customBodyText,
+        requestLanguage: r.requestLanguage,
+        certTypeId: r.certTypeId,
+        certTypeCode: r.certTypeCode,
         docNoPrefix: r.docNoPrefix,
         rejectReason: r.rejectReason,
       }),
@@ -366,6 +310,9 @@ export async function createCertificateRequest(data: Omit<CertificateRequest, 'i
           enrollmentSlipUrl: newReq.enrollmentSlipUrl,
           passportCopyUrl: newReq.passportCopyUrl,
           customBodyText: newReq.customBodyText,
+          requestLanguage: newReq.requestLanguage,
+          certTypeId: newReq.certTypeId,
+          certTypeCode: newReq.certTypeCode,
           docNoPrefix: newReq.docNoPrefix,
         }),
       ]]);
@@ -419,6 +366,9 @@ function serializeCertRequestRow(r: RawCertificateRequestRecord): string[] {
       enrollmentSlipUrl: r.enrollmentSlipUrl,
       passportCopyUrl: r.passportCopyUrl,
       customBodyText: r.customBodyText,
+      requestLanguage: r.requestLanguage,
+      certTypeId: r.certTypeId,
+      certTypeCode: r.certTypeCode,
       docNoPrefix: r.docNoPrefix,
       rejectReason: r.rejectReason,
     }),

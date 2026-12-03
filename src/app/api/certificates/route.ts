@@ -6,6 +6,8 @@ import {
   createCertificateType,
   updateCertificateType,
   deleteCertificateType,
+  bulkUpsertCertificateTypes,
+  syncCertificateTypesToSheets,
   createCertificateRequest,
   updateCertificateRequest,
   deleteCertificateRequest,
@@ -71,6 +73,28 @@ export async function POST(request: Request) {
       const body = await request.json();
       const newType = await createCertificateType(body);
       return NextResponse.json({ success: true, data: newType });
+    }
+
+    if (action === 'import_types' || action === 'import-types') {
+      const auth = requireAdminOrOfficer(request);
+      if (auth.response) return auth.response;
+      const body = await request.json();
+      const items = Array.isArray(body?.items) ? body.items : [];
+      if (items.length === 0) {
+        return NextResponse.json(
+          { success: false, error: 'ไม่พบรายการประเภทหนังสือรับรองที่จะนำเข้า' },
+          { status: 400 }
+        );
+      }
+      const result = await bulkUpsertCertificateTypes(items);
+      return NextResponse.json({ success: true, ...result });
+    }
+
+    if (action === 'sync_types_sheets' || action === 'sync-types-sheets') {
+      const auth = requireAdminOrOfficer(request);
+      if (auth.response) return auth.response;
+      const result = await syncCertificateTypesToSheets();
+      return NextResponse.json(result);
     }
 
     if (action === 'sync_sheets' || action === 'sync-sheets') {

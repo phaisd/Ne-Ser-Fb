@@ -302,17 +302,29 @@ export function CertPrintPaper({
                 </span>
               </div>
 
-              <p
-                contentEditable
-                suppressContentEditableWarning
-                className="indent-8 outline-none focus:bg-purple-50 pt-2 leading-relaxed text-justify"
-                style={{ fontSize: `${docFontSize}pt`, lineHeight: docLineSpacing }}
-              >
-                This is to certify that <strong className="font-bold">{previewRequest.fullName}</strong>, whose age is{' '}
-                <strong className="font-bold">{previewRequest.age || '29'}</strong> years old,{' '}
-                <strong className="font-bold">{previewRequest.nationality || 'Myanmar'}</strong> Nationality, holding Passport No.{' '}
-                <strong className="font-mono font-bold">{previewRequest.passportNo || 'MF772427'}</strong>, is currently enrolled as a student of the Faculty of Buddhism, Mahachulalongkornrajavidyalaya University, Lamsai Sub-District, Wangnoi District, Phra Nakhon Si Ayutthaya Province, 13170, Thailand. He/She is studying in the {previewRequest.degreeLevel || 'Bachelor of Arts Program (4-Year Undergraduate Program)'}, Major in {previewRequest.major || 'Religion and Philosophy (English Program)'}, Year 4, in the second semester of an Academic Year 2026, His/Her student identification is <strong className="font-mono font-bold">{previewRequest.studentCode}</strong>.
-              </p>
+              {customBodyText ? (
+                <p
+                  contentEditable
+                  suppressContentEditableWarning
+                  onBlur={(e) => setCustomBodyText(e.currentTarget.textContent || '')}
+                  className="indent-8 outline-none focus:bg-purple-50 pt-2 leading-relaxed text-justify"
+                  style={{ fontSize: `${docFontSize}pt`, lineHeight: docLineSpacing }}
+                >
+                  {customBodyText}
+                </p>
+              ) : (
+                <p
+                  contentEditable
+                  suppressContentEditableWarning
+                  className="indent-8 outline-none focus:bg-purple-50 pt-2 leading-relaxed text-justify"
+                  style={{ fontSize: `${docFontSize}pt`, lineHeight: docLineSpacing }}
+                >
+                  This is to certify that <strong className="font-bold">{previewRequest.fullName}</strong>, whose age is{' '}
+                  <strong className="font-bold">{previewRequest.age || '29'}</strong> years old,{' '}
+                  <strong className="font-bold">{previewRequest.nationality || 'Myanmar'}</strong> Nationality, holding Passport No.{' '}
+                  <strong className="font-mono font-bold">{previewRequest.passportNo || 'MF772427'}</strong>, is currently enrolled as a student of the Faculty of Buddhism, Mahachulalongkornrajavidyalaya University, Lamsai Sub-District, Wangnoi District, Phra Nakhon Si Ayutthaya Province, 13170, Thailand. He/She is studying in the {previewRequest.degreeLevel || 'Bachelor of Arts Program (4-Year Undergraduate Program)'}, Major in {previewRequest.major || 'Religion and Philosophy (English Program)'}, Year 4, in the second semester of an Academic Year 2026, His/Her student identification is <strong className="font-mono font-bold">{previewRequest.studentCode}</strong>.
+                </p>
+              )}
 
               <p
                 contentEditable

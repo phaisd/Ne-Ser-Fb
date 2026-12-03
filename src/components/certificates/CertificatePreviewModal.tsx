@@ -66,14 +66,16 @@ export const CertificatePreviewModal: React.FC<CertificatePreviewModalProps> = (
 
   useEffect(() => {
     if (previewRequest) {
-      if (previewRequest.targetAudience === 'STAFF' || previewRequest.applicantType === 'STAFF' || previewRequest.docTemplate?.startsWith('STAFF_')) {
+      if (previewRequest.requestLanguage === 'EN') {
+        setPreviewTemplate('ENG_CERT');
+      } else if (previewRequest.targetAudience === 'STAFF' || previewRequest.applicantType === 'STAFF' || previewRequest.docTemplate?.startsWith('STAFF_')) {
         setPreviewTemplate('STAFF_CERT');
+      } else if (previewRequest.docTemplate === 'INTERNAL_MEMO' || previewRequest.certType?.includes('บันทึกข้อความ')) {
+        setPreviewTemplate('INTERNAL_MEMO');
       } else if (previewRequest.docTemplate === 'BANK_LETTER' || previewRequest.certType?.includes('ธนาคาร') || previewRequest.bankTargetTh) {
         setPreviewTemplate('BANK_LETTER');
       } else if (previewRequest.docTemplate === 'ENG_CERT' || previewRequest.certType?.includes('English') || previewRequest.certType?.includes('CONCERN')) {
         setPreviewTemplate('ENG_CERT');
-      } else if (previewRequest.docTemplate === 'INTERNAL_MEMO') {
-        setPreviewTemplate('INTERNAL_MEMO');
       } else {
         setPreviewTemplate('THAI_STANDARD');
       }

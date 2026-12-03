@@ -4,7 +4,12 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { getAuthUser, isAdminOrOfficer, saveAuthSession } from '@/lib/auth-client';
 import { useLanguage } from '@/hooks/useLanguage';
 import { toBuddhistYear } from '@/lib/utils';
-import type { AuthUser } from '@/types';
+import type { AuthUser, CertDocumentLanguage } from '@/types';
+import {
+  getDefaultDocumentLanguage,
+  normalizeIssueLanguage,
+  supportsCertLanguage,
+} from '@/lib/certificates/certTemplateHelpers';
 import { FileText, CheckCircle, ArrowLeft, ArrowRight } from 'lucide-react';
 import {
   CertificateRequest,
@@ -48,8 +53,12 @@ export default function CertificatesPage() {
 
   // Filter for Certificate Type Cards (ALL | THAI | INTERNATIONAL | STAFF | CANDIDATE)
   const [cardAudienceFilter, setCardAudienceFilter] = useState<'ALL' | 'THAI' | 'INTERNATIONAL' | 'STAFF' | 'CANDIDATE'>('ALL');
+  const [docLanguageFilter, setDocLanguageFilter] = useState<'ALL' | CertDocumentLanguage>('ALL');
+  const [selectedRequestLanguage, setSelectedRequestLanguage] = useState<CertDocumentLanguage>('TH');
   const [selectedCert, setSelectedCert] = useState<CertTypeItem | null>(null);
   const [requestStep, setRequestStep] = useState<1 | 2>(1);
+  const [deepLinkSearch, setDeepLinkSearch] = useState<string>('');
+  const deepLinkAppliedRef = React.useRef(false);
 
   // Submit banner status
   const [submitSuccess, setSubmitSuccess] = useState<string | null>(null);
@@ -197,13 +206,93 @@ export default function CertificatesPage() {
     }
   }, [isInstructorOnly, isStaffUser, certTypes, cardAudienceFilter, selectedCert]);
 
-  const visibleCards = useMemo(() => {
-    // Instructors only see STAFF certificates (hide THAI student, INTERNATIONAL student, and CANDIDATE cards)
-    if (isInstructorOnly) {
-      return certTypes.filter((c) => c.targetAudience === 'STAFF');
+  // Handle QR deep-link params: /certificates?code=TH-01&lang=TH or ?certId=...&lang=EN or ?lang=EN&audience=...
+  useEffect(() => {
+    if (typeof window === 'undefined' || certTypes.length === 0 || deepLinkAppliedRef.current) {
+      return;
+    }
+    const rawSearch = window.location.search;
+    if (!rawSearch) return;
+    setDeepLinkSearch(rawSearch);
+
+    const params = new URLSearchParams(rawSearch);
+    const codeParam = params.get('code')?.trim().toLowerCase();
+    const certIdParam = params.get('certId')?.trim().toLowerCase();
+    const langParam = params.get('lang')?.trim().toUpperCase();
+    const audienceParam = params.get('audience')?.trim().toUpperCase();
+
+    if (
+      audienceParam === 'THAI' ||
+      audienceParam === 'INTERNATIONAL' ||
+      audienceParam === 'STAFF' ||
+      audienceParam === 'CANDIDATE' ||
+      audienceParam === 'ALL'
+    ) {
+      setCardAudienceFilter(audienceParam);
     }
 
-    return certTypes.filter((c) => {
+    if (langParam === 'TH' || langParam === 'EN') {
+      setSelectedRequestLanguage(langParam);
+      if (!codeParam && !certIdParam) {
+        setDocLanguageFilter(langParam);
+      }
+    }
+
+    if (codeParam || certIdParam) {
+      const matched = certTypes.find(
+        (c) =>
+          (codeParam && (c.code || '').trim().toLowerCase() === codeParam) ||
+          (certIdParam && (c.id || '').trim().toLowerCase() === certIdParam)
+      );
+      if (matched) {
+        deepLinkAppliedRef.current = true;
+        setSelectedCert(matched);
+        if (matched.targetAudience === 'STAFF') {
+          setCardAudienceFilter('STAFF');
+        } else if (matched.targetAudience === 'CANDIDATE' || matched.category === 'ADMISSION') {
+          setCardAudienceFilter('CANDIDATE');
+        } else if (matched.targetAudience === 'INTERNATIONAL') {
+          setCardAudienceFilter('INTERNATIONAL');
+        } else if (matched.targetAudience === 'THAI') {
+          setCardAudienceFilter('THAI');
+        }
+
+        const resolvedLang: CertDocumentLanguage =
+          (langParam === 'TH' || langParam === 'EN') && supportsCertLanguage(matched, langParam)
+            ? langParam
+            : getDefaultDocumentLanguage(matched);
+        setSelectedRequestLanguage(resolvedLang);
+
+        const isCandidateCert =
+          matched.targetAudience === 'CANDIDATE' || matched.category === 'ADMISSION';
+        const isStaffCert = matched.targetAudience === 'STAFF';
+        const authNow = getAuthUser();
+        const canAutoOpenStep2 =
+          (isCandidateCert && !isStaffCert) ||
+          (isStaffCert && Boolean(authNow && (isAdminOrOfficer(authNow) || authNow.role === 'INSTRUCTOR'))) ||
+          (!isStaffCert && Boolean(authNow));
+        if (canAutoOpenStep2) {
+          setRequestStep(2);
+        }
+      }
+    } else if (langParam === 'TH' || langParam === 'EN') {
+      deepLinkAppliedRef.current = true;
+    }
+  }, [certTypes, currentUser]);
+
+  const visibleCards = useMemo(() => {
+    const activeOnly = certTypes.filter((c) => c.isActive !== false);
+    const matchDocLang = (c: CertTypeItem) =>
+      docLanguageFilter === 'ALL' || supportsCertLanguage(c, docLanguageFilter);
+
+    // Instructors only see STAFF certificates (hide THAI student, INTERNATIONAL student, and CANDIDATE cards)
+    if (isInstructorOnly) {
+      return activeOnly.filter((c) => c.targetAudience === 'STAFF' && matchDocLang(c));
+    }
+
+    return activeOnly.filter((c) => {
+      if (!matchDocLang(c)) return false;
+
       // 1. Staff cards: visible if currentUser is staff OR admin enables showStaffCertificatesInPortal
       if (c.targetAudience === 'STAFF') {
         if (!canSeeStaffCards) return false;
@@ -227,10 +316,15 @@ export default function CertificatesPage() {
       if (cardAudienceFilter === 'ALL') return true;
       return c.targetAudience === cardAudienceFilter || c.targetAudience === 'ALL';
     });
-  }, [certTypes, canSeeStaffCards, cardAudienceFilter, isInstructorOnly]);
+  }, [certTypes, canSeeStaffCards, cardAudienceFilter, docLanguageFilter, isInstructorOnly]);
 
   const handleCardSelect = (item: CertTypeItem) => {
     setSelectedCert(item);
+    if (docLanguageFilter !== 'ALL' && supportsCertLanguage(item, docLanguageFilter)) {
+      setSelectedRequestLanguage(docLanguageFilter);
+    } else {
+      setSelectedRequestLanguage(getDefaultDocumentLanguage(item));
+    }
     setRequestStep(2);
     if (typeof window !== 'undefined') {
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -398,6 +492,9 @@ export default function CertificatesPage() {
                 visibleCards={visibleCards}
                 cardAudienceFilter={cardAudienceFilter}
                 setCardAudienceFilter={setCardAudienceFilter}
+                docLanguageFilter={docLanguageFilter}
+                setDocLanguageFilter={setDocLanguageFilter}
+                loginRedirectPath={deepLinkSearch ? `/certificates${deepLinkSearch}` : '/certificates'}
                 isStaffUser={isStaffUser}
                 currentUser={currentUser}
                 selectedCert={selectedCert}
@@ -418,16 +515,23 @@ export default function CertificatesPage() {
                       {renderCertIcon(selectedCert.iconName, selectedCert.targetAudience)}
                     </div>
                     <div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <span className="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-purple-500/30 text-purple-200 border border-purple-400/30">
                           ประเภทหนังสือที่เลือก
                         </span>
                         <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/10 text-white">
                           รหัส: {selectedCert.code || 'CERT'}
                         </span>
+                        <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-500/40 text-indigo-100 border border-indigo-400/40">
+                          {selectedRequestLanguage === 'EN'
+                            ? '🌐 ออกฉบับภาษาอังกฤษ (EN)'
+                            : '🇹🇭 ออกฉบับภาษาไทย (TH)'}
+                        </span>
                       </div>
                       <h2 className="text-base sm:text-lg font-black text-white mt-1">
-                        {selectedCert.name}
+                        {selectedRequestLanguage === 'EN' && selectedCert.nameEn
+                          ? selectedCert.nameEn
+                          : selectedCert.name}
                       </h2>
                       {selectedCert.description && (
                         <p className="text-xs text-purple-200/80 italic line-clamp-2">
@@ -456,6 +560,8 @@ export default function CertificatesPage() {
                 certTypes={certTypes}
                 cardAudienceFilter={cardAudienceFilter}
                 setCardAudienceFilter={setCardAudienceFilter}
+                requestLanguage={selectedRequestLanguage}
+                setRequestLanguage={setSelectedRequestLanguage}
                 students={students}
                 settings={settings}
                 onSuccess={handleRequestSuccess}

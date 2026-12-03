@@ -22,8 +22,13 @@ import {
   ArrowLeft
 } from 'lucide-react';
 import { CertificateRequest, CertTypeItem, StudentLookupItem } from './types';
-import { AuthUser, SystemSettings } from '@/types';
+import { AuthUser, CertDocumentLanguage, SystemSettings } from '@/types';
 import { isAdmissionPeriodActive } from '@/lib/utils';
+import {
+  CERT_ISSUE_LANGUAGE_META,
+  getDefaultDocumentLanguage,
+  normalizeIssueLanguage,
+} from '@/lib/certificates/certTemplateHelpers';
 import { CertCandidateGateSection } from './form/CertCandidateGateSection';
 import { CertStaffFormSection } from './form/CertStaffFormSection';
 import { CertStudentAttachmentsSection } from './form/CertStudentAttachmentsSection';
@@ -35,6 +40,8 @@ export interface CertificateRequestFormProps {
   certTypes: CertTypeItem[];
   cardAudienceFilter: 'ALL' | 'THAI' | 'INTERNATIONAL' | 'STAFF' | 'CANDIDATE';
   setCardAudienceFilter: (filter: 'ALL' | 'THAI' | 'INTERNATIONAL' | 'STAFF' | 'CANDIDATE') => void;
+  requestLanguage?: CertDocumentLanguage;
+  setRequestLanguage?: (lang: CertDocumentLanguage) => void;
   students: StudentLookupItem[];
   settings?: SystemSettings | null;
   onSuccess: (newReq: CertificateRequest, msg: string) => void;
@@ -84,11 +91,33 @@ export function CertificateRequestForm({
   certTypes,
   cardAudienceFilter,
   setCardAudienceFilter,
+  requestLanguage: controlledRequestLanguage,
+  setRequestLanguage: setControlledRequestLanguage,
   students,
   settings,
   onSuccess,
   onBackToSelect,
 }: CertificateRequestFormProps) {
+  const [internalRequestLanguage, setInternalRequestLanguage] = useState<CertDocumentLanguage>('TH');
+  const activeRequestLanguage = controlledRequestLanguage ?? internalRequestLanguage;
+  const setActiveRequestLanguage = (lang: CertDocumentLanguage) => {
+    setInternalRequestLanguage(lang);
+    if (setControlledRequestLanguage) setControlledRequestLanguage(lang);
+  };
+
+  const selectedCertIssueLang = useMemo(
+    () => (selectedCert ? normalizeIssueLanguage(selectedCert.issueLanguage, selectedCert) : 'TH'),
+    [selectedCert]
+  );
+
+  useEffect(() => {
+    if (!selectedCert) return;
+    if (selectedCertIssueLang === 'TH' && activeRequestLanguage !== 'TH') {
+      setActiveRequestLanguage('TH');
+    } else if (selectedCertIssueLang === 'EN' && activeRequestLanguage !== 'EN') {
+      setActiveRequestLanguage('EN');
+    }
+  }, [selectedCert?.id, selectedCertIssueLang]);
   const isStudentUser = useMemo(() => {
     if (!currentUser) return false;
     return (
@@ -428,11 +457,23 @@ export function CertificateRequestForm({
       const cleanedAge = age ? String(age).replace(/\s*ปี$/g, '').trim() : '';
       const cleanedVassa = vassa ? String(vassa).replace(/\s*พรรษา$/g, '').trim() : '';
 
+      const effectiveDocLanguage: CertDocumentLanguage =
+        selectedCertIssueLang === 'BOTH'
+          ? activeRequestLanguage
+          : getDefaultDocumentLanguage(selectedCert);
+      const effectiveDocTemplate =
+        effectiveDocLanguage === 'EN'
+          ? selectedCert.templateTypeEn || selectedCert.templateType || 'ENG_CERT'
+          : selectedCert.templateTypeTh || selectedCert.templateType || 'THAI_STANDARD';
+
       const payload: Omit<CertificateRequest, 'id' | 'createdAt'> = {
         studentCode: effectiveStudentCode,
         fullName: effectiveFullName,
         monasticName: !isStaffCert && isThaiCertSection && monasticName.trim() ? monasticName.trim() : undefined,
         certType: selectedCert.name,
+        certTypeId: selectedCert.id,
+        certTypeCode: selectedCert.code,
+        requestLanguage: effectiveDocLanguage,
         targetAudience: selectedCert.targetAudience,
         applicantType: applicantTypeVal,
         position: isStaffCert ? staffPosition : undefined,
@@ -460,7 +501,7 @@ export function CertificateRequestForm({
         postalCode,
         bankTargetTh,
         bankActionTh,
-        docTemplate: selectedCert.templateType,
+        docTemplate: effectiveDocTemplate,
         enrollmentSlipUrl: enrollmentSlipUrl || undefined,
         passportCopyUrl: passportCopyUrl || undefined,
         photoUrl: undefined,
@@ -543,6 +584,55 @@ export function CertificateRequestForm({
         candidateVerifying={candidateVerifying}
         onVerifyCandidate={handleVerifyCandidate}
       />
+
+      {/* Document Issuance Language Selector / Indicator */}
+      {selectedCert && (
+        <div className="p-3.5 rounded-2xl border border-indigo-200/80 bg-indigo-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+          <div>
+            <div className="font-bold text-indigo-950">
+              ภาษาของหนังสือรับรองที่ต้องการออก (Document Language)
+            </div>
+            <div className="text-[11px] text-slate-600 mt-0.5">
+              {selectedCertIssueLang === 'BOTH'
+                ? 'หนังสือประเภทนี้รองรับทั้งภาษาไทยและภาษาอังกฤษ กรุณาเลือกภาษาที่ต้องการออก'
+                : `หนังสือประเภทนี้กำหนดให้ออกเป็น ${CERT_ISSUE_LANGUAGE_META[selectedCertIssueLang].labelTh}`}
+            </div>
+          </div>
+
+          {selectedCertIssueLang === 'BOTH' ? (
+            <div className="flex items-center gap-1.5 bg-white p-1 rounded-xl border border-indigo-200 shrink-0">
+              <button
+                type="button"
+                onClick={() => setActiveRequestLanguage('TH')}
+                className={`px-3 py-1.5 rounded-lg font-bold transition cursor-pointer ${
+                  activeRequestLanguage === 'TH'
+                    ? 'bg-blue-600 text-white shadow-xs'
+                    : 'text-slate-600 hover:bg-slate-100'
+                }`}
+              >
+                🇹🇭 ฉบับภาษาไทย
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveRequestLanguage('EN')}
+                className={`px-3 py-1.5 rounded-lg font-bold transition cursor-pointer ${
+                  activeRequestLanguage === 'EN'
+                    ? 'bg-indigo-600 text-white shadow-xs'
+                    : 'text-slate-600 hover:bg-slate-100'
+                }`}
+              >
+                🌐 English Version
+              </button>
+            </div>
+          ) : (
+            <span
+              className={`px-3 py-1.5 rounded-xl border font-bold shrink-0 ${CERT_ISSUE_LANGUAGE_META[selectedCertIssueLang].badgeClass}`}
+            >
+              {CERT_ISSUE_LANGUAGE_META[selectedCertIssueLang].shortLabel}
+            </span>
+          )}
+        </div>
+      )}
 
       {/* FORM CONTAINER */}
       <form onSubmit={handleSubmit} className="space-y-6">

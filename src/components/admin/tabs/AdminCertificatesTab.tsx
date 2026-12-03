@@ -715,7 +715,20 @@ export function AdminCertificatesTab({
                         </div>
                       </td>
                       <td className="px-5 py-4 text-xs font-semibold text-slate-800">
-                        {r.certType}
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span>{r.certType}</span>
+                          {r.requestLanguage && (
+                            <span
+                              className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold border ${
+                                r.requestLanguage === 'EN'
+                                  ? 'bg-indigo-50 text-indigo-800 border-indigo-200'
+                                  : 'bg-blue-50 text-blue-800 border-blue-200'
+                              }`}
+                            >
+                              {r.requestLanguage === 'EN' ? '🌐 EN' : '🇹🇭 TH'}
+                            </span>
+                          )}
+                        </div>
                       </td>
                       <td className="px-5 py-4 text-xs font-mono">
                         {r.docNo ? (

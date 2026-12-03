@@ -14,6 +14,11 @@ import {
 import { exportElementToPdf } from '@/lib/pdf-export';
 import { calculateNextDocNo } from '@/lib/utils';
 import {
+  interpolateCertBodyTemplate,
+  normalizeIssueLanguage,
+} from '@/lib/certificates/certTemplateHelpers';
+import type { CertificateTypeRecord } from '@/lib/certificates/certTypeCsv';
+import {
   AdminCertificatePreviewModalProps,
   CertTemplateType,
   CustomTextMode,
@@ -39,6 +44,19 @@ export function AdminCertificatePreviewModal({
   setActionSuccess,
 }: AdminCertificatePreviewModalProps) {
   const [qrCodeDataUrl, setQrCodeDataUrl] = useState<string>('');
+  const [certTypesList, setCertTypesList] = useState<CertificateTypeRecord[]>([]);
+
+  useEffect(() => {
+    if (!previewRequest || certTypesList.length > 0) return;
+    fetch('/api/certificates?action=types')
+      .then((r) => r.json())
+      .then((d) => {
+        if (d.success && Array.isArray(d.data)) {
+          setCertTypesList(d.data);
+        }
+      })
+      .catch(() => {});
+  }, [previewRequest, certTypesList.length]);
 
   // Document Customizer States
   const [previewTemplate, setPreviewTemplate] = useState<CertTemplateType>('THAI_STANDARD');
@@ -156,13 +174,37 @@ export function AdminCertificatePreviewModal({
         .then(setQrCodeDataUrl)
         .catch(() => setQrCodeDataUrl(''));
 
-      if (
+      const matchedType = certTypesList.find(
+        (t) =>
+          (previewRequest.certTypeId && t.id === previewRequest.certTypeId) ||
+          (previewRequest.certTypeCode &&
+            t.code?.toLowerCase() === previewRequest.certTypeCode.toLowerCase()) ||
+          t.name === previewRequest.certType
+      );
+      const effectiveLang =
+        previewRequest.requestLanguage ||
+        (matchedType && normalizeIssueLanguage(matchedType.issueLanguage, matchedType) === 'EN'
+          ? 'EN'
+          : undefined);
+
+      if (effectiveLang === 'EN') {
+        setPreviewTemplate('ENG_CERT');
+      } else if (
+        previewRequest.docTemplate === 'INTERNAL_MEMO' ||
+        matchedType?.templateTypeTh === 'INTERNAL_MEMO' ||
+        previewRequest.certType?.includes('บันทึกข้อความ')
+      ) {
+        setPreviewTemplate('INTERNAL_MEMO');
+      } else if (
+        previewRequest.docTemplate === 'BANK_LETTER' ||
+        matchedType?.templateTypeTh === 'BANK_LETTER' ||
         previewRequest.certType?.includes('ธนาคาร') ||
         previewRequest.certType?.includes('Banking') ||
         (previewRequest as any).bankTargetTh
       ) {
         setPreviewTemplate('BANK_LETTER');
       } else if (
+        previewRequest.docTemplate === 'ENG_CERT' ||
         previewRequest.certType?.includes('English') ||
         previewRequest.certType?.includes('CONCERN')
       ) {
@@ -173,7 +215,32 @@ export function AdminCertificatePreviewModal({
     } else {
       setQrCodeDataUrl('');
     }
-  }, [previewRequest, docNoInputModal]);
+  }, [previewRequest, docNoInputModal, certTypesList]);
+
+  useEffect(() => {
+    if (!previewRequest || previewRequest.customBodyText || certTypesList.length === 0) return;
+    const matchedType = certTypesList.find(
+      (t) =>
+        (previewRequest.certTypeId && t.id === previewRequest.certTypeId) ||
+        (previewRequest.certTypeCode &&
+          t.code?.toLowerCase() === previewRequest.certTypeCode.toLowerCase()) ||
+        t.name === previewRequest.certType
+    );
+    if (!matchedType) return;
+
+    const isEng = previewTemplate === 'ENG_CERT';
+    const rawBody = isEng ? matchedType.bodyTemplateEn : matchedType.bodyTemplateTh;
+    if (rawBody && rawBody.trim()) {
+      const rendered = interpolateCertBodyTemplate(rawBody, previewRequest, {
+        fmtNum,
+        sanitizeName,
+        age: previewAge,
+        vassa: previewVassa,
+        isThai: !isEng,
+      });
+      setCustomBodyText(rendered);
+    }
+  }, [previewRequest?.id, previewTemplate, certTypesList]);
 
   useEffect(() => {
     if (previewRequest) {

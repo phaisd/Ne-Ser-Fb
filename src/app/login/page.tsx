@@ -64,7 +64,7 @@ interface GoogleIdentityWindow {
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const redirectUrl = searchParams.get('redirect') || '/workload';
+  const redirectUrl = searchParams.get('redirect') || searchParams.get('callbackUrl') || '/workload';
   const reason = searchParams.get('reason');
 
   const [email, setEmail] = useState('');
@@ -202,7 +202,7 @@ function LoginForm() {
   const [forgotSuccess, setForgotSuccess] = useState<string | null>(null);
 
   const navigateAfterAuth = (user: AuthUser) => {
-    const requestedRedirect = searchParams.get('redirect');
+    const requestedRedirect = searchParams.get('redirect') || searchParams.get('callbackUrl');
     if (requestedRedirect && requestedRedirect.startsWith('/')) {
       router.push(requestedRedirect);
       return;

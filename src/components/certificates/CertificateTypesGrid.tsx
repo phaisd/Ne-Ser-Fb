@@ -26,9 +26,13 @@ import {
   User,
 } from 'lucide-react';
 import { CertTypeItem } from './types';
-import { AuthUser, SystemSettings } from '@/types';
+import { AuthUser, CertDocumentLanguage, SystemSettings } from '@/types';
 import { isAdmissionPeriodActive } from '@/lib/utils';
 import { isAdminOrOfficer } from '@/lib/auth-client';
+import {
+  CERT_ISSUE_LANGUAGE_META,
+  normalizeIssueLanguage,
+} from '@/lib/certificates/certTemplateHelpers';
 
 interface CertificateTypesGridProps {
   settings?: SystemSettings | null;
@@ -36,6 +40,9 @@ interface CertificateTypesGridProps {
   visibleCards: CertTypeItem[];
   cardAudienceFilter: 'THAI' | 'INTERNATIONAL' | 'STAFF' | 'CANDIDATE' | 'ALL';
   setCardAudienceFilter: (val: 'THAI' | 'INTERNATIONAL' | 'STAFF' | 'CANDIDATE' | 'ALL') => void;
+  docLanguageFilter?: 'ALL' | CertDocumentLanguage;
+  setDocLanguageFilter?: (val: 'ALL' | CertDocumentLanguage) => void;
+  loginRedirectPath?: string;
   isStaffUser: boolean;
   currentUser?: AuthUser | null;
   selectedCert: CertTypeItem | null;
@@ -87,6 +94,9 @@ export const CertificateTypesGrid: React.FC<CertificateTypesGridProps> = ({
   visibleCards,
   cardAudienceFilter,
   setCardAudienceFilter,
+  docLanguageFilter = 'ALL',
+  setDocLanguageFilter,
+  loginRedirectPath = '/certificates',
   isStaffUser,
   currentUser,
   selectedCert,
@@ -283,6 +293,35 @@ export const CertificateTypesGrid: React.FC<CertificateTypesGridProps> = ({
           </div>
         </div>
 
+        {/* Document Language Filter Strip */}
+        {setDocLanguageFilter && (
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <span className="font-bold text-slate-500 dark:text-slate-400">
+              {isEn ? 'Certificate Language:' : 'ภาษาของหนังสือรับรอง:'}
+            </span>
+            {(
+              [
+                { value: 'ALL', label: isEn ? 'All Languages' : 'ทุกภาษา' },
+                { value: 'TH', label: isEn ? '🇹🇭 Thai Document' : '🇹🇭 หนังสือภาษาไทย' },
+                { value: 'EN', label: isEn ? '🌐 English Document' : '🌐 หนังสือภาษาอังกฤษ' },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.value}
+                type="button"
+                onClick={() => setDocLanguageFilter(opt.value)}
+                className={`px-3 py-1.5 rounded-xl font-bold border transition cursor-pointer ${
+                  docLanguageFilter === opt.value
+                    ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
+                    : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        )}
+
         {/* User Authenticated Badge (if logged in) */}
         {currentUser && (
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 sm:p-3.5 bg-gradient-to-r from-purple-50 via-white to-purple-50/50 dark:from-purple-950/40 dark:via-slate-900 dark:to-purple-950/20 border border-purple-200 dark:border-purple-800/60 rounded-2xl text-xs">
@@ -328,7 +367,7 @@ export const CertificateTypesGrid: React.FC<CertificateTypesGridProps> = ({
             </div>
             <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
               <Link
-                href="/login?callbackUrl=/certificates"
+                href={`/login?redirect=${encodeURIComponent(loginRedirectPath)}`}
                 className="w-full sm:w-auto px-6 py-3 rounded-2xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs sm:text-sm shadow-md shadow-purple-600/30 flex items-center justify-center gap-2 transition cursor-pointer"
               >
                 <LogIn className="w-4 h-4" />
@@ -361,7 +400,7 @@ export const CertificateTypesGrid: React.FC<CertificateTypesGridProps> = ({
             </div>
             <div className="pt-2 flex justify-center">
               <Link
-                href="/login?callbackUrl=/certificates"
+                href={`/login?redirect=${encodeURIComponent(loginRedirectPath)}`}
                 className="px-6 py-3 rounded-2xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs sm:text-sm shadow-md shadow-amber-600/30 flex items-center justify-center gap-2 transition cursor-pointer"
               >
                 <LogIn className="w-4 h-4" />
@@ -491,10 +530,25 @@ export const CertificateTypesGrid: React.FC<CertificateTypesGridProps> = ({
                     </p>
                   </div>
 
-                  {/* Bottom Status */}
-                  <div className="mt-4 pt-3 border-t border-slate-100/80 dark:border-slate-800 flex items-center justify-between text-[11px]">
-                    <span className="font-mono text-slate-400 dark:text-slate-400 font-semibold">{card.code || 'CERT'}</span>
-                    <span
+                    {/* Bottom Status */}
+                    <div className="mt-4 pt-3 border-t border-slate-100/80 dark:border-slate-800 flex items-center justify-between gap-2 text-[11px]">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="font-mono text-slate-400 dark:text-slate-400 font-semibold">
+                          {card.code || 'CERT'}
+                        </span>
+                        {(() => {
+                          const langKey = normalizeIssueLanguage(card.issueLanguage, card);
+                          const langMeta = CERT_ISSUE_LANGUAGE_META[langKey];
+                          return (
+                            <span
+                              className={`px-1.5 py-0.5 rounded text-[10px] font-bold border ${langMeta.badgeClass}`}
+                            >
+                              {langMeta.shortLabel}
+                            </span>
+                          );
+                        })()}
+                      </div>
+                      <span
                       className={`font-semibold flex items-center gap-1 ${
                         isSelected
                           ? isStaff

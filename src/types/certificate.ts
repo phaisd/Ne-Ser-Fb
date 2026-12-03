@@ -1,5 +1,8 @@
 export type CertRequestStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'COMPLETED';
 
+export type CertIssueLanguage = 'TH' | 'EN' | 'BOTH';
+export type CertDocumentLanguage = 'TH' | 'EN';
+
 export interface AcademicYearArchive {
   academicYear: string;
   archivedAt: string;
@@ -72,15 +75,31 @@ export interface CertificateRequest {
   coordinatorNameTh?: string;
   coordinatorPhoneTh?: string;
   customBodyText?: string;
+  requestLanguage?: CertDocumentLanguage;
+  certTypeId?: string;
+  certTypeCode?: string;
 }
 
 export interface CertTypeItem {
   id: string;
+  code?: string;
+  name?: string;
+  nameEn?: string;
   titleTh: string;
   titleEn: string;
   descriptionTh: string;
   descriptionEn: string;
   targetAudience: 'THAI' | 'INTERNATIONAL' | 'STAFF' | 'CANDIDATE' | 'ALL';
+  issueLanguage?: CertIssueLanguage;
+  badge?: string;
+  category?: string;
+  iconName?: string;
+  templateType?: string;
+  templateTypeTh?: string;
+  templateTypeEn?: string;
+  bodyTemplateTh?: string;
+  bodyTemplateEn?: string;
+  isActive?: boolean;
   fee: number;
   processingDays: number;
 }

@@ -50,18 +50,30 @@ export interface CertificateRequest {
   passportCopyUrl?: string;
   photoUrl?: string;
   attachmentUrl?: string;
+  customBodyText?: string;
+  requestLanguage?: 'TH' | 'EN';
+  certTypeId?: string;
+  certTypeCode?: string;
 }
 
 export interface CertTypeItem {
   id: string;
   code?: string;
   name: string;
+  nameEn?: string;
   targetAudience: 'THAI' | 'INTERNATIONAL' | 'STAFF' | 'CANDIDATE' | 'ALL';
+  issueLanguage?: 'TH' | 'EN' | 'BOTH';
   badge?: string;
   category?: string;
   iconName?: string;
   description?: string;
+  descriptionEn?: string;
   templateType?: string;
+  templateTypeTh?: string;
+  templateTypeEn?: string;
+  bodyTemplateTh?: string;
+  bodyTemplateEn?: string;
+  isActive?: boolean;
 }
 
 export interface StudentLookupItem {
