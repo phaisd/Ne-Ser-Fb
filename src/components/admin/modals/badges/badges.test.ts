@@ -6,6 +6,8 @@ import {
   formatBadgeFooterLocation,
   DEFAULT_NO_QR_SETTINGS,
   getBadgeFontScale,
+  getBadgeColumnsPerRow,
+  buildBadgePageSlots,
 } from './types';
 
 describe('Vipassana Badges Formatting Helpers', () => {
@@ -160,6 +162,44 @@ describe('Vipassana Badges Formatting Helpers', () => {
 
       expect(parseFirstPx(large.name)).toBeLessThan(parseFirstPx(xlarge.name));
       expect(parseFirstPx(xlarge.name)).toBeLessThan(parseFirstPx(xxlarge.name));
+    });
+  });
+
+  describe('Duplex Back-Side Mirror Ordering (buildBadgePageSlots)', () => {
+    it('resolves exact column counts per layout mode', () => {
+      expect(getBadgeColumnsPerRow('NINE_3X3_PER_PAGE')).toBe(3);
+      expect(getBadgeColumnsPerRow('TWELVE_3X4_PER_PAGE')).toBe(3);
+      expect(getBadgeColumnsPerRow('TWELVE_4X3_PER_PAGE')).toBe(4);
+      expect(getBadgeColumnsPerRow('FOUR_PER_PAGE')).toBe(2);
+      expect(getBadgeColumnsPerRow('SIX_PER_PAGE')).toBe(2);
+      expect(getBadgeColumnsPerRow('EIGHT_PER_PAGE')).toBe(2);
+      expect(getBadgeColumnsPerRow('TEN_PER_PAGE')).toBe(2);
+    });
+
+    it('mirrors a full 3x3 page horizontally [3,2,1 / 6,5,4 / 9,8,7] while preserving original badge numbers', () => {
+      const items = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+      const front = buildBadgePageSlots(items, 0, 3, 'FRONT');
+      const back = buildBadgePageSlots(items, 0, 3, 'BACK_MIRROR');
+
+      expect(front.map((s) => s.item)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+      expect(back.map((s) => s.item)).toEqual([3, 2, 1, 6, 5, 4, 9, 8, 7]);
+      // Original indices follow each badge so #001 stays #001 on both sides
+      expect(back.map((s) => s.originalIndex)).toEqual([2, 1, 0, 5, 4, 3, 8, 7, 6]);
+    });
+
+    it('pads incomplete last rows with null spacers BEFORE mirroring so front and back still align exactly', () => {
+      // 3-col page with 4 items: Front = [1,2,3 / 4,null,null] -> Back = [3,2,1 / null,null,4]
+      const back3Col = buildBadgePageSlots([1, 2, 3, 4], 9, 3, 'BACK_MIRROR');
+      expect(back3Col.map((s) => s.item)).toEqual([3, 2, 1, null, null, 4]);
+      expect(back3Col[5].originalIndex).toBe(12); // pageStartIndex(9) + 3
+
+      // 2-col page with 3 items: Front = [1,2 / 3,null] -> Back = [2,1 / null,3]
+      const back2Col = buildBadgePageSlots(['A', 'B', 'C'], 0, 2, 'BACK_MIRROR');
+      expect(back2Col.map((s) => s.item)).toEqual(['B', 'A', null, 'C']);
+
+      // 4-col page with 6 items: Front = [1,2,3,4 / 5,6,null,null] -> Back = [4,3,2,1 / null,null,6,5]
+      const back4Col = buildBadgePageSlots([1, 2, 3, 4, 5, 6], 0, 4, 'BACK_MIRROR');
+      expect(back4Col.map((s) => s.item)).toEqual([4, 3, 2, 1, null, null, 6, 5]);
     });
   });
 });

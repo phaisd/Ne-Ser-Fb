@@ -16,16 +16,18 @@ import {
   ChevronDown,
   ChevronUp,
   SlidersHorizontal,
+  FlipHorizontal2,
 } from 'lucide-react';
 import type {
   BadgeLayoutMode,
   BadgeOrientation,
+  BadgePrintSideMode,
   BadgeColorTheme,
   BadgeFontSize,
   QrScaleMode,
   BadgeNoQrCustomSettings,
 } from './types';
-import { DEFAULT_NO_QR_SETTINGS } from './types';
+import { DEFAULT_NO_QR_SETTINGS, getBadgeColumnsPerRow } from './types';
 import type { WatermarkMode } from '@/hooks/useWatermarkSettings';
 import { formatGroupDisplay } from '@/lib/events/groupImport';
 
@@ -44,6 +46,8 @@ interface VipassanaBadgeToolbarProps {
   setLayoutMode: (m: BadgeLayoutMode) => void;
   orientation: BadgeOrientation;
   setOrientation: (o: BadgeOrientation) => void;
+  printSideMode: BadgePrintSideMode;
+  setPrintSideMode: (m: BadgePrintSideMode) => void;
   watermarkMode: WatermarkMode;
   setWatermarkMode: (m: WatermarkMode) => void;
   watermarkOpacity: number;
@@ -91,6 +95,8 @@ export const VipassanaBadgeToolbar: React.FC<VipassanaBadgeToolbarProps> = ({
   setLayoutMode,
   orientation,
   setOrientation,
+  printSideMode,
+  setPrintSideMode,
   watermarkMode,
   setWatermarkMode,
   watermarkOpacity,
@@ -188,6 +194,47 @@ export const VipassanaBadgeToolbar: React.FC<VipassanaBadgeToolbarProps> = ({
             <option value="HORIZONTAL">💳 การ์ดแนวนอน (รูปแบบดั้งเดิม)</option>
           </select>
         </div>
+
+        {/* Duplex Front / Back Mirror Side Mode */}
+        {(() => {
+          const cols = getBadgeColumnsPerRow(layoutMode);
+          const frontOrder = Array.from({ length: cols }, (_, i) => i + 1).join('-');
+          const backOrder = Array.from({ length: cols }, (_, i) => cols - i).join('-');
+          return (
+            <div className="flex items-center gap-1.5 bg-indigo-50/80 px-2 py-1 rounded-xl border border-indigo-200/90">
+              <span className="font-bold text-indigo-950 flex items-center gap-1 shrink-0">
+                <FlipHorizontal2 className="w-3.5 h-3.5 text-indigo-600" />
+                ด้านพิมพ์:
+              </span>
+              <div className="inline-flex rounded-lg bg-white p-0.5 border border-indigo-200 shadow-2xs">
+                <button
+                  type="button"
+                  onClick={() => setPrintSideMode('FRONT')}
+                  className={`px-2 py-1 rounded-md text-[11px] font-bold transition cursor-pointer ${
+                    printSideMode === 'FRONT'
+                      ? 'bg-indigo-600 text-white shadow-2xs'
+                      : 'text-slate-600 hover:bg-slate-100'
+                  }`}
+                  title={`พิมพ์ด้านหน้าปกติ เรียงซ้ายไปขวา (${frontOrder})`}
+                >
+                  ด้านหน้า ({frontOrder})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPrintSideMode('BACK_MIRROR')}
+                  className={`px-2 py-1 rounded-md text-[11px] font-bold transition cursor-pointer ${
+                    printSideMode === 'BACK_MIRROR'
+                      ? 'bg-amber-600 text-white shadow-2xs'
+                      : 'text-slate-600 hover:bg-slate-100'
+                  }`}
+                  title={`พิมพ์ด้านหลังประกบหน้า-หลัง เรียงสลับซ้าย-ขวาแต่ละแถว (${backOrder}) เพื่อให้เลข 1 ตรงกับ 1 เมื่อพลิกกระดาษ`}
+                >
+                  🔄 ด้านหลังประกบ ({backOrder})
+                </button>
+              </div>
+            </div>
+          );
+        })()}
 
         {/* Collapsible Secondary Customization Options */}
         {!isToolbarCollapsed && (

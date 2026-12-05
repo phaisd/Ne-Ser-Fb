@@ -8,6 +8,7 @@ export type BadgeLayoutMode =
   | 'TEN_PER_PAGE';
 
 export type BadgeOrientation = 'VERTICAL' | 'HORIZONTAL';
+export type BadgePrintSideMode = 'FRONT' | 'BACK_MIRROR';
 export type BadgeColorTheme = 'GOLD' | 'PURPLE' | 'NAVY' | 'CRIMSON' | 'CLASSIC_BLACK';
 export type BadgeFontSize = 'SMALL' | 'MEDIUM' | 'LARGE' | 'XLARGE' | 'XXLARGE';
 export type QrScaleMode = '1X' | '1.5X' | '2X' | '2.5X';
@@ -224,4 +225,66 @@ export function formatBadgeFooterLocation(locationText: string | undefined, isEn
   }
   return text;
 }
+
+/**
+ * Returns the number of columns per row for each A4 badge grid layout.
+ */
+export function getBadgeColumnsPerRow(layoutMode: BadgeLayoutMode): number {
+  switch (layoutMode) {
+    case 'NINE_3X3_PER_PAGE':
+    case 'TWELVE_3X4_PER_PAGE':
+      return 3;
+    case 'TWELVE_4X3_PER_PAGE':
+      return 4;
+    case 'FOUR_PER_PAGE':
+    case 'SIX_PER_PAGE':
+    case 'EIGHT_PER_PAGE':
+    case 'TEN_PER_PAGE':
+    default:
+      return 2;
+  }
+}
+
+export interface BadgePageSlot<T> {
+  item: T | null;
+  originalIndex: number;
+}
+
+/**
+ * Arranges a single A4 page's badges into grid slots for single-sided or duplex printing.
+ * - FRONT: normal left-to-right order (e.g. 1-2-3 / 4-5-6 / 7-8-9)
+ * - BACK_MIRROR: mirrors each row horizontally (e.g. 3-2-1 / 6-5-4 / 9-8-7), padding incomplete
+ *   last rows with `null` spacers BEFORE reversing so every badge aligns directly behind its
+ *   front-side counterpart when the A4 sheet is flipped along the long edge.
+ */
+export function buildBadgePageSlots<T>(
+  pageItems: T[],
+  pageStartIndex: number,
+  cols: number,
+  sideMode: BadgePrintSideMode
+): BadgePageSlot<T>[] {
+  if (sideMode !== 'BACK_MIRROR' || cols <= 1) {
+    return pageItems.map((item, idx) => ({
+      item,
+      originalIndex: pageStartIndex + idx,
+    }));
+  }
+
+  const slots: BadgePageSlot<T>[] = [];
+  for (let rowStart = 0; rowStart < pageItems.length; rowStart += cols) {
+    const rowSlice: BadgePageSlot<T>[] = [];
+    for (let c = 0; c < cols; c++) {
+      const idx = rowStart + c;
+      if (idx < pageItems.length) {
+        rowSlice.push({ item: pageItems[idx], originalIndex: pageStartIndex + idx });
+      } else {
+        rowSlice.push({ item: null, originalIndex: -1 });
+      }
+    }
+    rowSlice.reverse();
+    slots.push(...rowSlice);
+  }
+  return slots;
+}
+
 
