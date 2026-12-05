@@ -8,7 +8,8 @@ export type BadgeLayoutMode =
   | 'TEN_PER_PAGE';
 
 export type BadgeOrientation = 'VERTICAL' | 'HORIZONTAL';
-export type BadgePrintSideMode = 'FRONT' | 'BACK_MIRROR';
+export type BadgePrintSideMode = 'FRONT' | 'BACK_MIRROR' | 'DUPLEX_BOTH';
+export type BadgeDuplexBackStyle = 'NO_QR_TEXT' | 'SAME_AS_FRONT' | 'WITH_QR';
 export type BadgeColorTheme = 'GOLD' | 'PURPLE' | 'NAVY' | 'CRIMSON' | 'CLASSIC_BLACK';
 export type BadgeFontSize = 'SMALL' | 'MEDIUM' | 'LARGE' | 'XLARGE' | 'XXLARGE';
 export type QrScaleMode = '1X' | '1.5X' | '2X' | '2.5X';
@@ -285,6 +286,58 @@ export function buildBadgePageSlots<T>(
     slots.push(...rowSlice);
   }
   return slots;
+}
+
+export interface PrintableBadgeSheet<T> {
+  sheetKey: string;
+  physicalSheetNumber: number; // 1-based physical A4 sheet number (Sheet 1, Sheet 2, ...)
+  side: 'FRONT' | 'BACK';
+  badgeCount: number;
+  slots: BadgePageSlot<T>[];
+}
+
+/**
+ * Builds the sequence of printable A4 sheets for single-sided or automatic duplex printing.
+ * - FRONT: [Sheet 1 Front, Sheet 2 Front, ...]
+ * - BACK_MIRROR: [Sheet 1 Back (mirrored), Sheet 2 Back (mirrored), ...]
+ * - DUPLEX_BOTH: [Sheet 1 Front, Sheet 1 Back (mirrored), Sheet 2 Front, Sheet 2 Back (mirrored), ...]
+ *   Ready for one-click automatic duplex printing with "Two-sided: Flip on long edge".
+ */
+export function buildPrintableBadgeSheets<T>(
+  pages: T[][],
+  badgesPerPage: number,
+  cols: number,
+  sideMode: BadgePrintSideMode
+): PrintableBadgeSheet<T>[] {
+  const sheets: PrintableBadgeSheet<T>[] = [];
+  pages.forEach((pageItems, pageIdx) => {
+    const startIndex = pageIdx * badgesPerPage;
+    if (sideMode === 'DUPLEX_BOTH') {
+      sheets.push({
+        sheetKey: `sheet-${pageIdx}-front`,
+        physicalSheetNumber: pageIdx + 1,
+        side: 'FRONT',
+        badgeCount: pageItems.length,
+        slots: buildBadgePageSlots(pageItems, startIndex, cols, 'FRONT'),
+      });
+      sheets.push({
+        sheetKey: `sheet-${pageIdx}-back`,
+        physicalSheetNumber: pageIdx + 1,
+        side: 'BACK',
+        badgeCount: pageItems.length,
+        slots: buildBadgePageSlots(pageItems, startIndex, cols, 'BACK_MIRROR'),
+      });
+    } else {
+      sheets.push({
+        sheetKey: `sheet-${pageIdx}-${sideMode.toLowerCase()}`,
+        physicalSheetNumber: pageIdx + 1,
+        side: sideMode === 'BACK_MIRROR' ? 'BACK' : 'FRONT',
+        badgeCount: pageItems.length,
+        slots: buildBadgePageSlots(pageItems, startIndex, cols, sideMode),
+      });
+    }
+  });
+  return sheets;
 }
 
 

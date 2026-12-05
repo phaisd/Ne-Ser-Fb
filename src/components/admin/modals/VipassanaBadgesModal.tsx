@@ -24,6 +24,7 @@ import {
   type BadgeLayoutMode,
   type BadgeOrientation,
   type BadgePrintSideMode,
+  type BadgeDuplexBackStyle,
   type BadgeColorTheme,
   type BadgeFontSize,
   type QrScaleMode,
@@ -33,7 +34,7 @@ import {
   DEFAULT_NO_QR_SETTINGS,
   getBadgeFontScale,
   getBadgeColumnsPerRow,
-  buildBadgePageSlots,
+  buildPrintableBadgeSheets,
   isPractitionerEnglish,
 } from './badges/types';
 import { VipassanaBadgeToolbar } from './badges/VipassanaBadgeToolbar';
@@ -68,6 +69,7 @@ export function VipassanaBadgesModal({
   const [layoutMode, setLayoutMode] = useState<BadgeLayoutMode>('NINE_3X3_PER_PAGE');
   const [orientation, setOrientation] = useState<BadgeOrientation>('VERTICAL');
   const [printSideMode, setPrintSideMode] = useState<BadgePrintSideMode>('FRONT');
+  const [duplexBackStyle, setDuplexBackStyle] = useState<BadgeDuplexBackStyle>('NO_QR_TEXT');
   const [colorTheme, setColorTheme] = useState<BadgeColorTheme>('GOLD');
   const [fontSize, setFontSize] = useState<BadgeFontSize>('MEDIUM');
   const [qrScale, setQrScale] = useState<QrScaleMode>('2X');
@@ -185,10 +187,13 @@ export function VipassanaBadgesModal({
     }
   }, [colorTheme]);
 
-  // Pre-generate QR codes for badges (skip if QR codes are hidden)
+  // Pre-generate QR codes for badges (needed when front shows QR or duplex back explicitly shows QR)
+  const needsQrGeneration =
+    showQrCode || (printSideMode === 'DUPLEX_BOTH' && duplexBackStyle === 'WITH_QR');
+
   useEffect(() => {
     if (!isOpen) return;
-    if (!showQrCode || filteredRegistrations.length === 0) {
+    if (!needsQrGeneration || filteredRegistrations.length === 0) {
       setIsGeneratingQr(false);
       return;
     }
@@ -234,7 +239,7 @@ export function VipassanaBadgesModal({
     return () => {
       isMounted = false;
     };
-  }, [isOpen, registrationKey, qrColor, showQrCode]);
+  }, [isOpen, registrationKey, qrColor, needsQrGeneration]);
 
   // Color Theme Configuration
   const themeConfig: BadgeThemeStyles = useMemo(() => {
@@ -361,6 +366,14 @@ export function VipassanaBadgesModal({
     return chunks;
   }, [filteredRegistrations, badgesPerPage]);
 
+  const colsPerRow = useMemo(() => getBadgeColumnsPerRow(layoutMode), [layoutMode]);
+
+  // Expand pages into printable A4 sheets (FRONT, BACK_MIRROR, or interleaved DUPLEX_BOTH)
+  const printableSheets = useMemo(
+    () => buildPrintableBadgeSheets(pages, badgesPerPage, colsPerRow, printSideMode),
+    [pages, badgesPerPage, colsPerRow, printSideMode]
+  );
+
   // Export CSV
   const handleExportCsv = () => {
     if (filteredRegistrations.length === 0) return;
@@ -391,17 +404,22 @@ export function VipassanaBadgesModal({
 
   // Export all pages directly to a multi-page A4 PDF file using the unified exporter
   const handleExportPdf = async () => {
-    if (pages.length === 0) return;
+    if (printableSheets.length === 0) return;
     setIsExportingPdf(true);
     setExportProgress('กำลังเตรียมข้อมูลเอกสาร PDF...');
 
     try {
-      const pageElements = pages
+      const pageElements = printableSheets
         .map((_, i) => document.getElementById(`vipassana-badge-page-${i}`))
         .filter(Boolean) as HTMLElement[];
 
       const cleanTitle = (event.title || 'vipassana').replace(/[\s/\\:*?"<>|]+/g, '_');
-      const sideSuffix = printSideMode === 'BACK_MIRROR' ? '_ด้านหลัง' : '';
+      const sideSuffix =
+        printSideMode === 'BACK_MIRROR'
+          ? '_ด้านหลัง'
+          : printSideMode === 'DUPLEX_BOTH'
+          ? '_2หน้าอัตโนมัติ'
+          : '';
       await exportMultiPagePdf({
         pageElements,
         filename: `ป้ายคล้องคอ_${cleanTitle}_กลุ่ม_${selectedGroup}${sideSuffix}`,
@@ -421,15 +439,15 @@ export function VipassanaBadgesModal({
 
   // Export each page directly as a high-resolution PNG image
   const handleExportPng = async () => {
-    if (pages.length === 0) return;
+    if (printableSheets.length === 0) return;
     setIsExportingPng(true);
     setExportProgress('กำลังเตรียมรูปภาพ PNG...');
 
     try {
       const cleanTitle = (event.title || 'vipassana').replace(/[\s/\\:*?"<>|]+/g, '_');
 
-      for (let i = 0; i < pages.length; i++) {
-        setExportProgress(`กำลังบันทึกรูปภาพ PNG หน้าที่ ${i + 1} จากทั้งหมด ${pages.length} หน้า...`);
+      for (let i = 0; i < printableSheets.length; i++) {
+        setExportProgress(`กำลังบันทึกรูปภาพ PNG หน้าที่ ${i + 1} จากทั้งหมด ${printableSheets.length} หน้า...`);
         const pageEl = document.getElementById(`vipassana-badge-page-${i}`);
         if (!pageEl) continue;
 
@@ -459,15 +477,23 @@ export function VipassanaBadgesModal({
         const imgData = canvas.toDataURL('image/png');
         const link = document.createElement('a');
         link.href = imgData;
-        const sideSuffix = printSideMode === 'BACK_MIRROR' ? '_ด้านหลัง' : '';
+        const sheet = printableSheets[i];
+        const sideSuffix =
+          printSideMode === 'BACK_MIRROR'
+            ? '_ด้านหลัง'
+            : printSideMode === 'DUPLEX_BOTH'
+            ? `_แผ่น${sheet.physicalSheetNumber}_${sheet.side === 'FRONT' ? 'ด้านหน้า' : 'ด้านหลัง'}`
+            : '';
         const fileName =
-          pages.length === 1
+          printableSheets.length === 1
+            ? `ป้ายคล้องคอ_${cleanTitle}_กลุ่ม_${selectedGroup}${sideSuffix}.png`
+            : printSideMode === 'DUPLEX_BOTH'
             ? `ป้ายคล้องคอ_${cleanTitle}_กลุ่ม_${selectedGroup}${sideSuffix}.png`
             : `ป้ายคล้องคอ_${cleanTitle}_กลุ่ม_${selectedGroup}${sideSuffix}_หน้า_${i + 1}.png`;
         link.download = fileName;
         link.click();
 
-        if (pages.length > 1) {
+        if (printableSheets.length > 1) {
           await new Promise((r) => setTimeout(r, 400));
         }
       }
@@ -506,7 +532,8 @@ export function VipassanaBadgesModal({
               พิมพ์ป้ายชื่อคล้องคอ (Event Badges) ผู้เข้าร่วมวิปัสสนากัมมัฏฐาน
             </h3>
             <p className="text-xs text-slate-600 line-clamp-1">
-              {event.title} • นิสิต {filteredRegistrations.length} รูป/คน • ทั้งหมด {pages.length} หน้า A4
+              {event.title} • นิสิต {filteredRegistrations.length} รูป/คน • ทั้งหมด {printableSheets.length} หน้า A4
+              {printSideMode === 'DUPLEX_BOTH' ? ` (${pages.length} แผ่น หน้า-หลัง)` : ''}
             </p>
           </div>
 
@@ -601,7 +628,7 @@ export function VipassanaBadgesModal({
           registrations={uniqueRegistrations}
           registrationsCount={uniqueRegistrations.length}
           filteredCount={filteredRegistrations.length}
-          pagesCount={pages.length}
+          pagesCount={printableSheets.length}
           isGeneratingQr={isGeneratingQr}
           layoutMode={layoutMode}
           setLayoutMode={setLayoutMode}
@@ -609,6 +636,8 @@ export function VipassanaBadgesModal({
           setOrientation={setOrientation}
           printSideMode={printSideMode}
           setPrintSideMode={setPrintSideMode}
+          duplexBackStyle={duplexBackStyle}
+          setDuplexBackStyle={setDuplexBackStyle}
           watermarkMode={watermarkMode}
           setWatermarkMode={setWatermarkMode}
           watermarkOpacity={watermarkOpacity}
@@ -722,10 +751,23 @@ export function VipassanaBadgesModal({
             <div className="mb-4 max-w-[860px] mx-auto p-3 rounded-2xl bg-amber-50 border border-amber-300 text-amber-950 text-xs flex flex-wrap items-center justify-between gap-2 shadow-2xs print:hidden">
               <div className="space-y-0.5 leading-relaxed">
                 <div className="font-extrabold text-amber-900">
-                  🔄 กำลังอยู่ในโหมด &quot;พิมพ์ด้านหลัง (ประกบหน้า-หลัง)&quot; — เรียงสลับซ้าย-ขวาแต่ละแถว ({Array.from({ length: getBadgeColumnsPerRow(layoutMode) }, (_, i) => getBadgeColumnsPerRow(layoutMode) - i).join(' | ')})
+                  🔄 กำลังอยู่ในโหมด &quot;พิมพ์ด้านหลัง (ประกบหน้า-หลัง)&quot; — เรียงสลับซ้าย-ขวาแต่ละแถว ({Array.from({ length: colsPerRow }, (_, i) => colsPerRow - i).join(' | ')})
                 </div>
                 <p className="text-[11px] text-amber-800">
                   เมื่อพิมพ์ด้านหน้าเสร็จแล้ว ให้พลิกกระดาษ A4 ตามแนวยาว (Long-edge flip) แล้วสั่งพิมพ์หน้านี้ ป้ายแต่ละใบจะประกบหน้า-หลังตรงกันพอดี (เช่น เลข #001 ตรงกับ #001) แม้แถวสุดท้ายจะมีไม่ครบแถว • ท่านสามารถเปิด/ปิด QR Code แยกอิสระระหว่างด้านหน้าและด้านหลังได้ตามต้องการ
+                </p>
+              </div>
+            </div>
+          )}
+
+          {printSideMode === 'DUPLEX_BOTH' && filteredRegistrations.length > 0 && (
+            <div className="mb-4 max-w-[860px] mx-auto p-3 rounded-2xl bg-emerald-50 border border-emerald-300 text-emerald-950 text-xs flex flex-wrap items-center justify-between gap-2 shadow-2xs print:hidden">
+              <div className="space-y-0.5 leading-relaxed">
+                <div className="font-extrabold text-emerald-900">
+                  🖨️ โหมดพิมพ์ 2 หน้าอัตโนมัติ (หน้า–หลังสลับคู่) — ทั้งหมด {printableSheets.length} หน้า ({pages.length} แผ่นกระดาษ A4)
+                </div>
+                <p className="text-[11px] text-emerald-800">
+                  หน้าคี่ = ด้านหน้า ({Array.from({ length: colsPerRow }, (_, i) => i + 1).join('-')}) • หน้าคู่ = ด้านหลังประกบ ({Array.from({ length: colsPerRow }, (_, i) => colsPerRow - i).join('-')}) • กด <strong>&quot;สั่งพิมพ์ป้าย A4&quot;</strong> (หรือ <strong>&quot;บันทึก PDF&quot;</strong> ไฟล์เดียวจบ) แล้วตั้งค่าเครื่องพิมพ์เป็น <strong>พิมพ์ 2 หน้า → พลิกตามขอบยาว (Flip on long edge)</strong>
                 </p>
               </div>
             </div>
@@ -739,14 +781,16 @@ export function VipassanaBadgesModal({
             </div>
           ) : (
             <div className="space-y-6 print:space-y-0">
-              {pages.map((pageRegistrations, pageIdx) => {
-                const colsPerRow = getBadgeColumnsPerRow(layoutMode);
-                const pageSlots = buildBadgePageSlots(
-                  pageRegistrations,
-                  pageIdx * badgesPerPage,
-                  colsPerRow,
-                  printSideMode
-                );
+              {printableSheets.map((sheet, sheetIdx) => {
+                // Determine whether QR Code is shown on this specific sheet
+                const sheetShowQrCode =
+                  printSideMode === 'DUPLEX_BOTH' && sheet.side === 'BACK'
+                    ? duplexBackStyle === 'WITH_QR'
+                      ? true
+                      : duplexBackStyle === 'NO_QR_TEXT'
+                      ? false
+                      : showQrCode
+                    : showQrCode;
 
                 // Exact print heights per card
                 const printCardHeight =
@@ -766,23 +810,35 @@ export function VipassanaBadgesModal({
 
                 return (
                 <div
-                  key={`page-${pageIdx}`}
-                  id={`vipassana-badge-page-${pageIdx}`}
+                  key={sheet.sheetKey}
+                  id={`vipassana-badge-page-${sheetIdx}`}
                   className="a4-print-sheet bg-white p-4 sm:p-5 print:p-0 rounded-2xl border border-slate-200 print:border-none shadow-sm print:shadow-none mx-auto w-full max-w-[860px] print:max-w-none"
                 >
                   {/* Screen-only Sheet Indicator */}
-                  <div className="screen-only-header flex items-center justify-between pb-2 mb-3 border-b border-slate-200 text-xs text-slate-500 print:hidden font-medium">
-                    <span className="font-bold text-purple-900 flex items-center gap-1.5">
+                  <div className="screen-only-header flex items-center justify-between pb-2 mb-3 border-b border-slate-200 text-xs text-slate-500 print:hidden font-medium flex-wrap gap-2">
+                    <span className="font-bold text-purple-900 flex items-center gap-1.5 flex-wrap">
                       <FileText className="w-3.5 h-3.5 text-purple-600" />
-                      <span>หน้าที่ {pageIdx + 1} / {pages.length}</span>
-                      {printSideMode === 'BACK_MIRROR' && (
+                      <span>หน้าที่ {sheetIdx + 1} / {printableSheets.length}</span>
+                      {printSideMode === 'DUPLEX_BOTH' ? (
+                        <span
+                          className={`px-2 py-0.5 rounded-full border text-[10.5px] font-extrabold ${
+                            sheet.side === 'FRONT'
+                              ? 'bg-indigo-100 text-indigo-900 border-indigo-300'
+                              : 'bg-amber-100 text-amber-900 border-amber-300'
+                          }`}
+                        >
+                          {sheet.side === 'FRONT'
+                            ? `📄 แผ่นที่ ${sheet.physicalSheetNumber} • ด้านหน้า (${Array.from({ length: colsPerRow }, (_, i) => i + 1).join('-')})${sheetShowQrCode ? ' • มี QR' : ' • ไม่มี QR'}`
+                            : `🔄 แผ่นที่ ${sheet.physicalSheetNumber} • ด้านหลังประกบ (${Array.from({ length: colsPerRow }, (_, i) => colsPerRow - i).join('-')})${sheetShowQrCode ? ' • มี QR' : ' • ข้อความใหญ่'}`}
+                        </span>
+                      ) : printSideMode === 'BACK_MIRROR' ? (
                         <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-[10.5px] font-extrabold">
                           🔄 ด้านหลังประกบ ({Array.from({ length: colsPerRow }, (_, i) => colsPerRow - i).join('-')})
                         </span>
-                      )}
+                      ) : null}
                     </span>
                     <span>
-                      ({pageRegistrations.length} ป้ายในหน้านี้ • A4 Portrait)
+                      ({sheet.badgeCount} ป้ายในหน้านี้ • A4 Portrait)
                     </span>
                   </div>
 
@@ -804,11 +860,11 @@ export function VipassanaBadgesModal({
                         : 'grid-cols-1 sm:grid-cols-2 print:grid-cols-2 print:grid-rows-5'
                     }`}
                   >
-                    {pageSlots.map((slot, slotIdx) => {
+                    {sheet.slots.map((slot, slotIdx) => {
                       if (!slot.item) {
                         return (
                           <div
-                            key={`empty-slot-${pageIdx}-${slotIdx}`}
+                            key={`empty-slot-${sheetIdx}-${slotIdx}`}
                             aria-hidden="true"
                             className={`w-full ${printCardHeight} invisible pointer-events-none`}
                           />
@@ -850,7 +906,7 @@ export function VipassanaBadgesModal({
                       if (orientation === 'VERTICAL') {
                         return (
                           <VipassanaBadgeCardVertical
-                            key={reg.id}
+                            key={`${sheet.sheetKey}-${reg.id}`}
                             reg={reg}
                             overallIdx={overallIdx}
                             printCardHeight={printCardHeight}
@@ -867,7 +923,7 @@ export function VipassanaBadgesModal({
                             qrCodeUrl={qrCodeUrls[reg.id]}
                             showScanPass={showScanPass}
                             showStudentName={showStudentName}
-                            showQrCode={showQrCode}
+                            showQrCode={sheetShowQrCode}
                             noQrSettings={noQrSettings}
                             footerLocationText={footerLocationText}
                           />
@@ -876,7 +932,7 @@ export function VipassanaBadgesModal({
 
                       return (
                         <VipassanaBadgeCardHorizontal
-                          key={reg.id}
+                          key={`${sheet.sheetKey}-${reg.id}`}
                           reg={reg}
                           overallIdx={overallIdx}
                           printCardHeight={printCardHeight}
@@ -894,7 +950,7 @@ export function VipassanaBadgesModal({
                           showStudentName={showStudentName}
                           showStudentCode={showStudentCode}
                           showVasa={showVasa}
-                          showQrCode={showQrCode}
+                          showQrCode={sheetShowQrCode}
                           noQrSettings={noQrSettings}
                           footerLocationText={footerLocationText}
                         />

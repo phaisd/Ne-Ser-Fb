@@ -22,6 +22,7 @@ import type {
   BadgeLayoutMode,
   BadgeOrientation,
   BadgePrintSideMode,
+  BadgeDuplexBackStyle,
   BadgeColorTheme,
   BadgeFontSize,
   QrScaleMode,
@@ -48,6 +49,8 @@ interface VipassanaBadgeToolbarProps {
   setOrientation: (o: BadgeOrientation) => void;
   printSideMode: BadgePrintSideMode;
   setPrintSideMode: (m: BadgePrintSideMode) => void;
+  duplexBackStyle: BadgeDuplexBackStyle;
+  setDuplexBackStyle: (s: BadgeDuplexBackStyle) => void;
   watermarkMode: WatermarkMode;
   setWatermarkMode: (m: WatermarkMode) => void;
   watermarkOpacity: number;
@@ -97,6 +100,8 @@ export const VipassanaBadgeToolbar: React.FC<VipassanaBadgeToolbarProps> = ({
   setOrientation,
   printSideMode,
   setPrintSideMode,
+  duplexBackStyle,
+  setDuplexBackStyle,
   watermarkMode,
   setWatermarkMode,
   watermarkOpacity,
@@ -195,18 +200,18 @@ export const VipassanaBadgeToolbar: React.FC<VipassanaBadgeToolbarProps> = ({
           </select>
         </div>
 
-        {/* Duplex Front / Back Mirror Side Mode */}
+        {/* Duplex Front / Back Mirror / Auto-Duplex Both Side Mode */}
         {(() => {
           const cols = getBadgeColumnsPerRow(layoutMode);
           const frontOrder = Array.from({ length: cols }, (_, i) => i + 1).join('-');
           const backOrder = Array.from({ length: cols }, (_, i) => cols - i).join('-');
           return (
-            <div className="flex items-center gap-1.5 bg-indigo-50/80 px-2 py-1 rounded-xl border border-indigo-200/90">
+            <div className="flex flex-wrap items-center gap-1.5 bg-indigo-50/80 px-2 py-1 rounded-xl border border-indigo-200/90">
               <span className="font-bold text-indigo-950 flex items-center gap-1 shrink-0">
                 <FlipHorizontal2 className="w-3.5 h-3.5 text-indigo-600" />
                 ด้านพิมพ์:
               </span>
-              <div className="inline-flex rounded-lg bg-white p-0.5 border border-indigo-200 shadow-2xs">
+              <div className="inline-flex flex-wrap rounded-lg bg-white p-0.5 border border-indigo-200 shadow-2xs gap-0.5">
                 <button
                   type="button"
                   onClick={() => setPrintSideMode('FRONT')}
@@ -227,11 +232,41 @@ export const VipassanaBadgeToolbar: React.FC<VipassanaBadgeToolbarProps> = ({
                       ? 'bg-amber-600 text-white shadow-2xs'
                       : 'text-slate-600 hover:bg-slate-100'
                   }`}
-                  title={`พิมพ์ด้านหลังประกบหน้า-หลัง เรียงสลับซ้าย-ขวาแต่ละแถว (${backOrder}) เพื่อให้เลข 1 ตรงกับ 1 เมื่อพลิกกระดาษ`}
+                  title={`พิมพ์ด้านหลังประกบหน้า-หลัง เรียงสลับซ้าย-ขวาแต่ละแถว (${backOrder})`}
                 >
                   🔄 ด้านหลังประกบ ({backOrder})
                 </button>
+                <button
+                  type="button"
+                  onClick={() => setPrintSideMode('DUPLEX_BOTH')}
+                  className={`px-2 py-1 rounded-md text-[11px] font-bold transition cursor-pointer ${
+                    printSideMode === 'DUPLEX_BOTH'
+                      ? 'bg-emerald-600 text-white shadow-2xs'
+                      : 'text-slate-600 hover:bg-slate-100'
+                  }`}
+                  title="สำหรับเครื่องพิมพ์ 2 หน้าอัตโนมัติ: เรียงหน้าคี่เป็นด้านหน้า และหน้าคู่เป็นด้านหลังสลับซ้าย-ขวาให้พร้อมสั่งพิมพ์ครั้งเดียว (Flip on long edge)"
+                >
+                  🖨️ 2 หน้าอัตโนมัติ (สลับคู่)
+                </button>
               </div>
+
+              {printSideMode === 'DUPLEX_BOTH' && (
+                <div className="flex items-center gap-1 pl-1 border-l border-indigo-200">
+                  <span className="text-[11px] font-bold text-emerald-900 whitespace-nowrap">
+                    ด้านหลัง:
+                  </span>
+                  <select
+                    value={duplexBackStyle}
+                    onChange={(e) => setDuplexBackStyle(e.target.value as BadgeDuplexBackStyle)}
+                    className="px-2 py-1 bg-white rounded-lg border border-emerald-300 text-[11px] font-bold text-emerald-950 focus:outline-none cursor-pointer"
+                    title="เลือกรูปแบบการแสดงผลของป้ายด้านหลัง (หน้าคู่)"
+                  >
+                    <option value="NO_QR_TEXT">ข้อความใหญ่ (ปิด QR - แนะนำ)</option>
+                    <option value="SAME_AS_FRONT">เหมือนด้านหน้า</option>
+                    <option value="WITH_QR">แสดง QR Code</option>
+                  </select>
+                </div>
+              )}
             </div>
           );
         })()}
@@ -528,8 +563,8 @@ export const VipassanaBadgeToolbar: React.FC<VipassanaBadgeToolbarProps> = ({
         )}
       </div>
 
-      {/* Dedicated Custom Sizing & Spacing Toolbar when QR Code is Hidden */}
-      {!isToolbarCollapsed && !showQrCode && (
+      {/* Dedicated Custom Sizing & Spacing Toolbar when QR Code is Hidden (or Back Side uses No-QR Text in Duplex mode) */}
+      {!isToolbarCollapsed && (!showQrCode || (printSideMode === 'DUPLEX_BOTH' && duplexBackStyle === 'NO_QR_TEXT')) && (
         <div className="w-full mt-2 p-2.5 bg-gradient-to-r from-amber-50/90 via-orange-50/80 to-amber-50/90 border border-amber-300 rounded-xl flex flex-wrap items-center justify-between gap-2.5 shadow-2xs animate-in fade-in duration-200">
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-extrabold text-amber-950 flex items-center gap-1.5 whitespace-nowrap">

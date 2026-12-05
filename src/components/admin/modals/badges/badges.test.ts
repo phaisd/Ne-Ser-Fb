@@ -8,6 +8,7 @@ import {
   getBadgeFontScale,
   getBadgeColumnsPerRow,
   buildBadgePageSlots,
+  buildPrintableBadgeSheets,
 } from './types';
 
 describe('Vipassana Badges Formatting Helpers', () => {
@@ -200,6 +201,34 @@ describe('Vipassana Badges Formatting Helpers', () => {
       // 4-col page with 6 items: Front = [1,2,3,4 / 5,6,null,null] -> Back = [4,3,2,1 / null,null,6,5]
       const back4Col = buildBadgePageSlots([1, 2, 3, 4, 5, 6], 0, 4, 'BACK_MIRROR');
       expect(back4Col.map((s) => s.item)).toEqual([4, 3, 2, 1, null, null, 6, 5]);
+    });
+
+    it('interleaves Front and mirrored Back sheets in DUPLEX_BOTH mode for auto-duplex printing', () => {
+      // 2 physical A4 sheets (9 on sheet 1, 2 on sheet 2) -> 4 interleaved printable pages
+      const pages = [
+        [1, 2, 3, 4, 5, 6, 7, 8, 9],
+        [10, 11],
+      ];
+      const sheets = buildPrintableBadgeSheets(pages, 9, 3, 'DUPLEX_BOTH');
+
+      expect(sheets).toHaveLength(4);
+      // Page 1: Sheet 1 Front
+      expect(sheets[0].physicalSheetNumber).toBe(1);
+      expect(sheets[0].side).toBe('FRONT');
+      expect(sheets[0].slots.map((s) => s.item)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+      // Page 2: Sheet 1 Back (mirrored)
+      expect(sheets[1].physicalSheetNumber).toBe(1);
+      expect(sheets[1].side).toBe('BACK');
+      expect(sheets[1].slots.map((s) => s.item)).toEqual([3, 2, 1, 6, 5, 4, 9, 8, 7]);
+      // Page 3: Sheet 2 Front
+      expect(sheets[2].physicalSheetNumber).toBe(2);
+      expect(sheets[2].side).toBe('FRONT');
+      expect(sheets[2].slots.map((s) => s.item)).toEqual([10, 11]);
+      // Page 4: Sheet 2 Back (padded + mirrored so #10 aligns behind #10, #11 behind #11)
+      expect(sheets[3].physicalSheetNumber).toBe(2);
+      expect(sheets[3].side).toBe('BACK');
+      expect(sheets[3].slots.map((s) => s.item)).toEqual([null, 11, 10]);
+      expect(sheets[3].slots.map((s) => s.originalIndex)).toEqual([-1, 10, 9]);
     });
   });
 });
