@@ -32,8 +32,10 @@ import {
   type BadgeFontScale,
   type BadgeNoQrCustomSettings,
   DEFAULT_NO_QR_SETTINGS,
+  A4_SHEET_WIDTH_PX,
+  A4_SHEET_HEIGHT_PX,
   getBadgeFontScale,
-  getBadgeColumnsPerRow,
+  getBadgeGridLayout,
   buildPrintableBadgeSheets,
   isPractitionerEnglish,
 } from './badges/types';
@@ -336,26 +338,10 @@ export function VipassanaBadgesModal({
     return extractThaiYear(event.academicYear, event.title);
   }, [event.academicYear, event.title]);
 
-  // Number of badges per A4 sheet
-  const badgesPerPage = useMemo(() => {
-    switch (layoutMode) {
-      case 'FOUR_PER_PAGE':
-        return 4;
-      case 'SIX_PER_PAGE':
-        return 6;
-      case 'EIGHT_PER_PAGE':
-        return 8;
-      case 'NINE_3X3_PER_PAGE':
-        return 9;
-      case 'TEN_PER_PAGE':
-        return 10;
-      case 'TWELVE_4X3_PER_PAGE':
-      case 'TWELVE_3X4_PER_PAGE':
-        return 12;
-      default:
-        return 9;
-    }
-  }, [layoutMode]);
+  // Symmetrical A4 grid specification (rows, columns, badges per page)
+  const gridLayout = useMemo(() => getBadgeGridLayout(layoutMode), [layoutMode]);
+  const badgesPerPage = gridLayout.badgesPerPage;
+  const colsPerRow = gridLayout.cols;
 
   // Chunk registrations into pages for exact A4 print pagination
   const pages = useMemo(() => {
@@ -365,8 +351,6 @@ export function VipassanaBadgesModal({
     }
     return chunks;
   }, [filteredRegistrations, badgesPerPage]);
-
-  const colsPerRow = useMemo(() => getBadgeColumnsPerRow(layoutMode), [layoutMode]);
 
   // Expand pages into printable A4 sheets (FRONT, BACK_MIRROR, or interleaved DUPLEX_BOTH)
   const printableSheets = useMemo(
@@ -735,6 +719,8 @@ export function VipassanaBadgesModal({
                   flex-direction: column !important;
                   justify-content: flex-start !important;
                 }
+                .a4-sheet-wrapper:last-of-type .a4-print-sheet,
+                .a4-sheet-wrapper:last-child .a4-print-sheet,
                 .a4-print-sheet:last-of-type,
                 .a4-print-sheet:last-child {
                   page-break-after: auto !important;
@@ -746,28 +732,28 @@ export function VipassanaBadgesModal({
         />
 
         {/* BADGES CONTAINER */}
-        <div id="vipassana-badges-print-area" className="flex-1 overflow-y-auto p-3 sm:p-6 bg-slate-100/70 print:p-0 print:bg-white print:overflow-visible">
+        <div id="vipassana-badges-print-area" className="flex-1 overflow-auto p-3 sm:p-6 bg-slate-100/70 print:p-0 print:bg-white print:overflow-visible">
           {printSideMode === 'BACK_MIRROR' && filteredRegistrations.length > 0 && (
-            <div className="mb-4 max-w-[860px] mx-auto p-3 rounded-2xl bg-amber-50 border border-amber-300 text-amber-950 text-xs flex flex-wrap items-center justify-between gap-2 shadow-2xs print:hidden">
+            <div className="mb-4 max-w-[794px] mx-auto p-3 rounded-2xl bg-amber-50 border border-amber-300 text-amber-950 text-xs flex flex-wrap items-center justify-between gap-2 shadow-2xs print:hidden">
               <div className="space-y-0.5 leading-relaxed">
                 <div className="font-extrabold text-amber-900">
                   🔄 กำลังอยู่ในโหมด &quot;พิมพ์ด้านหลัง (ประกบหน้า-หลัง)&quot; — เรียงสลับซ้าย-ขวาแต่ละแถว ({Array.from({ length: colsPerRow }, (_, i) => colsPerRow - i).join(' | ')})
                 </div>
                 <p className="text-[11px] text-amber-800">
-                  เมื่อพิมพ์ด้านหน้าเสร็จแล้ว ให้พลิกกระดาษ A4 ตามแนวยาว (Long-edge flip) แล้วสั่งพิมพ์หน้านี้ ป้ายแต่ละใบจะประกบหน้า-หลังตรงกันพอดี (เช่น เลข #001 ตรงกับ #001) แม้แถวสุดท้ายจะมีไม่ครบแถว • ท่านสามารถเปิด/ปิด QR Code แยกอิสระระหว่างด้านหน้าและด้านหลังได้ตามต้องการ
+                  เมื่อพิมพ์ด้านหน้าเสร็จแล้ว ให้พลิกกระดาษ A4 ตามแนวยาว (Long-edge flip) แล้วสั่งพิมพ์หน้านี้ ป้ายแต่ละใบจะประกบหน้า-หลังตรงกันพอดี (กรอบขนาดเท่ากันเป๊ะทุกใบแม้เปิด/ปิด QR Code ต่างกัน)
                 </p>
               </div>
             </div>
           )}
 
           {printSideMode === 'DUPLEX_BOTH' && filteredRegistrations.length > 0 && (
-            <div className="mb-4 max-w-[860px] mx-auto p-3 rounded-2xl bg-emerald-50 border border-emerald-300 text-emerald-950 text-xs flex flex-wrap items-center justify-between gap-2 shadow-2xs print:hidden">
+            <div className="mb-4 max-w-[794px] mx-auto p-3 rounded-2xl bg-emerald-50 border border-emerald-300 text-emerald-950 text-xs flex flex-wrap items-center justify-between gap-2 shadow-2xs print:hidden">
               <div className="space-y-0.5 leading-relaxed">
                 <div className="font-extrabold text-emerald-900">
                   🖨️ โหมดพิมพ์ 2 หน้าอัตโนมัติ (หน้า–หลังสลับคู่) — ทั้งหมด {printableSheets.length} หน้า ({pages.length} แผ่นกระดาษ A4)
                 </div>
                 <p className="text-[11px] text-emerald-800">
-                  หน้าคี่ = ด้านหน้า ({Array.from({ length: colsPerRow }, (_, i) => i + 1).join('-')}) • หน้าคู่ = ด้านหลังประกบ ({Array.from({ length: colsPerRow }, (_, i) => colsPerRow - i).join('-')}) • กด <strong>&quot;สั่งพิมพ์ป้าย A4&quot;</strong> (หรือ <strong>&quot;บันทึก PDF&quot;</strong> ไฟล์เดียวจบ) แล้วตั้งค่าเครื่องพิมพ์เป็น <strong>พิมพ์ 2 หน้า → พลิกตามขอบยาว (Flip on long edge)</strong>
+                  ล็อกสัดส่วนหน้ากระดาษ A4 และกรอบป้ายหน้า–หลังเท่ากันเป๊ะ 100% (0 มม. คลาดเคลื่อน) • กด <strong>&quot;สั่งพิมพ์ป้าย A4&quot;</strong> หรือ <strong>&quot;บันทึก PDF&quot;</strong> แล้วตั้งเครื่องพิมพ์เป็น <strong>พิมพ์ 2 หน้า → พลิกตามขอบยาว (Flip on long edge)</strong>
                 </p>
               </div>
             </div>
@@ -792,30 +778,17 @@ export function VipassanaBadgesModal({
                       : showQrCode
                     : showQrCode;
 
-                // Exact print heights per card
-                const printCardHeight =
-                  layoutMode === 'FOUR_PER_PAGE'
-                    ? 'print:h-[136mm]'
-                    : layoutMode === 'SIX_PER_PAGE'
-                    ? 'print:h-[90mm]'
-                    : layoutMode === 'NINE_3X3_PER_PAGE'
-                    ? 'print:h-[91mm]'
-                    : layoutMode === 'TWELVE_4X3_PER_PAGE'
-                    ? 'print:h-[91mm]'
-                    : layoutMode === 'TWELVE_3X4_PER_PAGE'
-                    ? 'print:h-[68mm]'
-                    : layoutMode === 'EIGHT_PER_PAGE'
-                    ? 'print:h-[67mm]'
-                    : 'print:h-[53mm]';
+                // All cards fill 100% of their equal CSS Grid cell track (repeat(R, minmax(0, 1fr)))
+                // ensuring identical frame coordinates between Front (QR) and Back (No-QR) sheets
+                const printCardHeight = 'h-full min-h-0 print:h-full';
 
                 return (
                 <div
                   key={sheet.sheetKey}
-                  id={`vipassana-badge-page-${sheetIdx}`}
-                  className="a4-print-sheet bg-white p-4 sm:p-5 print:p-0 rounded-2xl border border-slate-200 print:border-none shadow-sm print:shadow-none mx-auto w-full max-w-[860px] print:max-w-none"
+                  className="a4-sheet-wrapper mx-auto w-[794px] print:w-full"
                 >
-                  {/* Screen-only Sheet Indicator */}
-                  <div className="screen-only-header flex items-center justify-between pb-2 mb-3 border-b border-slate-200 text-xs text-slate-500 print:hidden font-medium flex-wrap gap-2">
+                  {/* Screen-only Sheet Indicator (placed OUTSIDE the captured A4 sheet so PDF/PNG capture is 100% pure A4 geometry) */}
+                  <div className="screen-only-header flex items-center justify-between pb-2 mb-2 px-1 text-xs text-slate-500 print:hidden font-medium flex-wrap gap-2">
                     <span className="font-bold text-purple-900 flex items-center gap-1.5 flex-wrap">
                       <FileText className="w-3.5 h-3.5 text-purple-600" />
                       <span>หน้าที่ {sheetIdx + 1} / {printableSheets.length}</span>
@@ -838,42 +811,37 @@ export function VipassanaBadgesModal({
                       ) : null}
                     </span>
                     <span>
-                      ({sheet.badgeCount} ป้ายในหน้านี้ • A4 Portrait)
+                      ({sheet.badgeCount} ป้ายในหน้านี้ • A4 Portrait ล็อกสัดส่วน 210×297 มม.)
                     </span>
                   </div>
 
-                  {/* Grid of badges on this A4 sheet */}
+                  {/* Pure A4 Portrait Sheet (Fixed 794x1123px on screen/PDF/PNG, 100%x284mm on window.print) */}
                   <div
-                    className={`grid gap-2.5 sm:gap-3 print:gap-1.5 w-full h-full ${
-                      layoutMode === 'NINE_3X3_PER_PAGE'
-                        ? 'grid-cols-1 sm:grid-cols-3 print:grid-cols-3 print:grid-rows-3'
-                        : layoutMode === 'TWELVE_4X3_PER_PAGE'
-                        ? 'grid-cols-2 sm:grid-cols-4 print:grid-cols-4 print:grid-rows-3'
-                        : layoutMode === 'TWELVE_3X4_PER_PAGE'
-                        ? 'grid-cols-1 sm:grid-cols-3 print:grid-cols-3 print:grid-rows-4'
-                        : layoutMode === 'FOUR_PER_PAGE'
-                        ? 'grid-cols-1 sm:grid-cols-2 print:grid-cols-2 print:grid-rows-2'
-                        : layoutMode === 'SIX_PER_PAGE'
-                        ? 'grid-cols-1 sm:grid-cols-2 print:grid-cols-2 print:grid-rows-3'
-                        : layoutMode === 'EIGHT_PER_PAGE'
-                        ? 'grid-cols-1 sm:grid-cols-2 print:grid-cols-2 print:grid-rows-4'
-                        : 'grid-cols-1 sm:grid-cols-2 print:grid-cols-2 print:grid-rows-5'
-                    }`}
+                    id={`vipassana-badge-page-${sheetIdx}`}
+                    style={{
+                      width: `${A4_SHEET_WIDTH_PX}px`,
+                      height: `${A4_SHEET_HEIGHT_PX}px`,
+                    }}
+                    className="a4-print-sheet bg-white p-[22px] print:p-0 rounded-2xl border border-slate-200 print:border-none shadow-sm print:shadow-none box-border overflow-hidden"
                   >
-                    {sheet.slots.map((slot, slotIdx) => {
-                      if (!slot.item) {
-                        return (
-                          <div
-                            key={`empty-slot-${sheetIdx}-${slotIdx}`}
-                            aria-hidden="true"
-                            className={`w-full ${printCardHeight} invisible pointer-events-none`}
-                          />
-                        );
-                      }
+                    {/* Grid of badges on this A4 sheet — equal columns & equal rows for exact Front/Back frame alignment */}
+                    <div
+                      className={`grid gap-[10px] print:gap-[2mm] w-full h-full ${gridLayout.gridClass}`}
+                    >
+                      {sheet.slots.map((slot, slotIdx) => {
+                        if (!slot.item) {
+                          return (
+                            <div
+                              key={`empty-slot-${sheetIdx}-${slotIdx}`}
+                              aria-hidden="true"
+                              className={`w-full ${printCardHeight} invisible pointer-events-none`}
+                            />
+                          );
+                        }
 
-                      const reg = slot.item;
-                      const overallIdx = slot.originalIndex;
-                      const isEnglish = isPractitionerEnglish(reg);
+                        const reg = slot.item;
+                        const overallIdx = slot.originalIndex;
+                        const isEnglish = isPractitionerEnglish(reg);
 
                       // Base QR code dimensions per layout
                       const baseQrDimension =
@@ -956,6 +924,7 @@ export function VipassanaBadgesModal({
                         />
                       );
                     })}
+                    </div>
                   </div>
                 </div>
                 );

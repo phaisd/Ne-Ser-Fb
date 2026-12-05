@@ -68,7 +68,7 @@ export const VipassanaBadgeCardVertical: React.FC<VipassanaBadgeCardVerticalProp
 
   return (
     <div
-      className={`${cardFontClass} border-2 border-dashed border-slate-300 rounded-2xl bg-white p-2.5 sm:p-3 print:p-2 print:border-slate-300 print:rounded-2xl flex flex-col justify-between shadow-2xs hover:border-purple-400 transition print:break-inside-avoid print:page-break-inside-avoid relative overflow-hidden ${printCardHeight}`}
+      className={`${cardFontClass} h-full min-h-0 w-full min-w-0 border-2 border-dashed border-slate-300 rounded-2xl bg-white p-2.5 sm:p-3 print:p-2 print:border-slate-300 print:rounded-2xl flex flex-col justify-between shadow-2xs hover:border-purple-400 transition print:break-inside-avoid print:page-break-inside-avoid relative overflow-hidden ${printCardHeight}`}
     >
       {/* Background Watermark Layer */}
       {watermarkMode !== 'NONE' && activeWatermark && (
@@ -162,22 +162,23 @@ export const VipassanaBadgeCardVertical: React.FC<VipassanaBadgeCardVerticalProp
           )}
 
           {/* 4. Center: High-Contrast Large QR Code */}
-          <div className="flex flex-col items-center justify-center my-auto py-1 relative z-10">
+          <div className="flex-1 min-h-0 flex flex-col items-center justify-center py-0.5 relative z-10 overflow-hidden">
             {qrCodeUrl ? (
-              <div className={`p-1 bg-white rounded-xl border ${themeConfig.qrBorder} shadow-2xs transition-all duration-200`}>
+              <div className={`p-1 bg-white rounded-xl border ${themeConfig.qrBorder} shadow-2xs transition-all duration-200 max-h-full max-w-full flex items-center justify-center`}>
                 <img
                   src={qrCodeUrl}
                   alt={`QR ${reg.studentCode}`}
-                  className="object-contain block bg-white"
+                  className="object-contain block bg-white max-h-full max-w-full"
                   style={{
                     width: `${qrDimension}px`,
                     height: `${qrDimension}px`,
+                    aspectRatio: '1 / 1',
                   }}
                 />
               </div>
             ) : (
               <div
-                className="bg-slate-100 rounded-md animate-pulse"
+                className="bg-slate-100 rounded-md animate-pulse max-h-full max-w-full"
                 style={{
                   width: `${qrDimension}px`,
                   height: `${qrDimension}px`,
@@ -185,7 +186,7 @@ export const VipassanaBadgeCardVertical: React.FC<VipassanaBadgeCardVerticalProp
               />
             )}
             {showScanPass && (
-              <span className="text-[7px] sm:text-[7.5px] font-mono font-bold text-slate-400 tracking-widest mt-0.5">
+              <span className="text-[7px] sm:text-[7.5px] font-mono font-bold text-slate-400 tracking-widest mt-0.5 shrink-0">
                 SCAN PASS
               </span>
             )}

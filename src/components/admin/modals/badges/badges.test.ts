@@ -5,7 +5,10 @@ import {
   formatBadgeDegree,
   formatBadgeFooterLocation,
   DEFAULT_NO_QR_SETTINGS,
+  A4_SHEET_WIDTH_PX,
+  A4_SHEET_HEIGHT_PX,
   getBadgeFontScale,
+  getBadgeGridLayout,
   getBadgeColumnsPerRow,
   buildBadgePageSlots,
   buildPrintableBadgeSheets,
@@ -229,6 +232,29 @@ describe('Vipassana Badges Formatting Helpers', () => {
       expect(sheets[3].side).toBe('BACK');
       expect(sheets[3].slots.map((s) => s.item)).toEqual([null, 11, 10]);
       expect(sheets[3].slots.map((s) => s.originalIndex)).toEqual([-1, 10, 9]);
+    });
+
+    it('locks exact A4 portrait aspect ratio and symmetrical grid rows/cols across all badge layouts', () => {
+      // Exact A4 portrait ratio: 210 / 297 ≈ 0.70707
+      const ratio = A4_SHEET_WIDTH_PX / A4_SHEET_HEIGHT_PX;
+      expect(Math.abs(ratio - 210 / 297)).toBeLessThan(0.001);
+
+      const modes = [
+        'NINE_3X3_PER_PAGE',
+        'TWELVE_4X3_PER_PAGE',
+        'TWELVE_3X4_PER_PAGE',
+        'FOUR_PER_PAGE',
+        'SIX_PER_PAGE',
+        'EIGHT_PER_PAGE',
+        'TEN_PER_PAGE',
+      ] as const;
+
+      for (const mode of modes) {
+        const spec = getBadgeGridLayout(mode);
+        expect(spec.cols * spec.rows).toBe(spec.badgesPerPage);
+        expect(spec.gridClass).toContain(`grid-cols-${spec.cols}`);
+        expect(spec.gridClass).toContain(`grid-rows-${spec.rows}`);
+      }
     });
   });
 });

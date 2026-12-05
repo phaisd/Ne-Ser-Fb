@@ -228,22 +228,49 @@ export function formatBadgeFooterLocation(locationText: string | undefined, isEn
 }
 
 /**
+ * Exact A4 portrait canvas pixel dimensions (at 96 DPI: 210mm x 297mm -> 794px x 1123px)
+ * Used for both screen preview and PDF/PNG capture so Front (With QR) and Back (No QR)
+ * produce 100% identical card frame coordinates with 0mm vertical/horizontal drift.
+ */
+export const A4_SHEET_WIDTH_PX = 794;
+export const A4_SHEET_HEIGHT_PX = 1123;
+
+export interface BadgeGridLayoutSpec {
+  cols: number;
+  rows: number;
+  badgesPerPage: number;
+  gridClass: string;
+}
+
+/**
+ * Returns the exact symmetrical grid rows, columns, and Tailwind classes for each A4 badge layout.
+ */
+export function getBadgeGridLayout(layoutMode: BadgeLayoutMode): BadgeGridLayoutSpec {
+  switch (layoutMode) {
+    case 'NINE_3X3_PER_PAGE':
+      return { cols: 3, rows: 3, badgesPerPage: 9, gridClass: 'grid-cols-3 grid-rows-3' };
+    case 'TWELVE_4X3_PER_PAGE':
+      return { cols: 4, rows: 3, badgesPerPage: 12, gridClass: 'grid-cols-4 grid-rows-3' };
+    case 'TWELVE_3X4_PER_PAGE':
+      return { cols: 3, rows: 4, badgesPerPage: 12, gridClass: 'grid-cols-3 grid-rows-4' };
+    case 'FOUR_PER_PAGE':
+      return { cols: 2, rows: 2, badgesPerPage: 4, gridClass: 'grid-cols-2 grid-rows-2' };
+    case 'SIX_PER_PAGE':
+      return { cols: 2, rows: 3, badgesPerPage: 6, gridClass: 'grid-cols-2 grid-rows-3' };
+    case 'EIGHT_PER_PAGE':
+      return { cols: 2, rows: 4, badgesPerPage: 8, gridClass: 'grid-cols-2 grid-rows-4' };
+    case 'TEN_PER_PAGE':
+      return { cols: 2, rows: 5, badgesPerPage: 10, gridClass: 'grid-cols-2 grid-rows-5' };
+    default:
+      return { cols: 3, rows: 3, badgesPerPage: 9, gridClass: 'grid-cols-3 grid-rows-3' };
+  }
+}
+
+/**
  * Returns the number of columns per row for each A4 badge grid layout.
  */
 export function getBadgeColumnsPerRow(layoutMode: BadgeLayoutMode): number {
-  switch (layoutMode) {
-    case 'NINE_3X3_PER_PAGE':
-    case 'TWELVE_3X4_PER_PAGE':
-      return 3;
-    case 'TWELVE_4X3_PER_PAGE':
-      return 4;
-    case 'FOUR_PER_PAGE':
-    case 'SIX_PER_PAGE':
-    case 'EIGHT_PER_PAGE':
-    case 'TEN_PER_PAGE':
-    default:
-      return 2;
-  }
+  return getBadgeGridLayout(layoutMode).cols;
 }
 
 export interface BadgePageSlot<T> {
