@@ -224,17 +224,31 @@ export function useVipassanaSeatMap({
   // Calculate stats
   const stats = useMemo(() => {
     let totalGridSlots = 0;
-    const disabledSet = new Set((config.disabledSeats || []).map((s) => s.trim().toUpperCase()));
+    const validGridSeats = new Set<string>();
 
     config.zones.forEach((z) => {
       totalGridSlots += z.rows * z.cols;
+      for (let r = 0; r < z.rows; r++) {
+        for (let c = 0; c < z.cols; c++) {
+          validGridSeats.add(formatSeatCode(z, r, c).toUpperCase());
+        }
+      }
     });
 
-    const activeSeats = totalGridSlots - disabledSet.size;
+    // Only count disabled seats that actually belong to the current zone grids
+    // (ignores stale seat codes left over from earlier zone prefixes/dimensions).
+    const activeDisabledSet = new Set(
+      (config.disabledSeats || [])
+        .map((s) => s.trim().toUpperCase())
+        .filter((s) => validGridSeats.has(s))
+    );
+
+    const activeSeats = totalGridSlots - activeDisabledSet.size;
     const assignedCount = registrations.filter((r) => Boolean(r.seatNumber)).length;
     const checkedInCount = registrations.filter((r) => Boolean(r.seatNumber && r.seatCheckinAt)).length;
     const unassignedCount = Math.max(0, registrations.length - assignedCount);
 
+    const occupiedActiveSeats = new Set<string>();
     const statusCounts: Record<ParticipantStatusCategory, number> = {
       MONK: 0,
       BHIKKHUNI: 0,
@@ -249,6 +263,10 @@ export function useVipassanaSeatMap({
       if (r.seatNumber) {
         const cat = detectParticipantStatus(r.studentName, r.role).category;
         statusCounts[cat] = (statusCounts[cat] || 0) + 1;
+        const normSeat = normalizeSeatCode(r.seatNumber).toUpperCase();
+        if (validGridSeats.has(normSeat) && !activeDisabledSet.has(normSeat)) {
+          occupiedActiveSeats.add(normSeat);
+        }
       }
     });
 
@@ -257,8 +275,8 @@ export function useVipassanaSeatMap({
       totalParticipants: registrations.length,
       assignedCount,
       checkedInCount,
-      vacantCount: Math.max(0, activeSeats - assignedCount),
-      disabledCount: disabledSet.size,
+      vacantCount: Math.max(0, activeSeats - occupiedActiveSeats.size),
+      disabledCount: activeDisabledSet.size,
       unassignedCount,
       statusCounts,
     };
@@ -640,25 +658,30 @@ export function useVipassanaSeatMap({
     const parsed: typeof importPreviewRows = [];
     const usedSeats = new Map<string, string>();
 
+    const cleanCell = (v: unknown) =>
+      String(v ?? '')
+        .replace(/[\u00A0\u200B\uFEFF]+/g, ' ')
+        .trim();
+
     for (let i = headerIdx + 1; i < matrix.length; i++) {
       const row = matrix[i];
       if (!row || row.length === 0) continue;
 
-      const rawCode = codeCol !== -1 ? String(row[codeCol] || '').trim() : '';
-      const rawGroupCode = groupCodeCol !== -1 ? String(row[groupCodeCol] || '').trim() : '';
-      const rawName = nameCol !== -1 ? String(row[nameCol] || '').trim() : '';
-      let rawSeat = seatCol !== -1 && row[seatCol] ? String(row[seatCol] || '').trim().toUpperCase() : '';
+      const rawCode = codeCol !== -1 ? cleanCell(row[codeCol]) : '';
+      const rawGroupCode = groupCodeCol !== -1 ? cleanCell(row[groupCodeCol]) : '';
+      const rawName = nameCol !== -1 ? cleanCell(row[nameCol]) : '';
+      let rawSeat = seatCol !== -1 && row[seatCol] ? cleanCell(row[seatCol]).toUpperCase() : '';
       if (rawSeat) {
         rawSeat = normalizeSeatCode(rawSeat);
       }
-      const rawZone = zoneCol !== -1 && row[zoneCol] ? String(row[zoneCol]).trim() : '';
+      const rawZone = zoneCol !== -1 && row[zoneCol] ? cleanCell(row[zoneCol]) : '';
       // พรรษา: undefined = ไม่มีคอลัมน์ (ไม่แตะข้อมูลเดิม), '' = เว้นว่าง (ล้างค่า)
       let rawVasa: string | undefined = undefined;
       if (vasaCol !== -1) {
-        const v = String(row[vasaCol] ?? '').replace(/\s*พรรษา$/g, '').trim();
+        const v = cleanCell(row[vasaCol]).replace(/\s*พรรษา$/g, '').trim();
         rawVasa = v === '-' ? '' : v;
       }
-      const rawRole = roleCol !== -1 && row[roleCol] ? String(row[roleCol]).trim() : undefined;
+      const rawRole = roleCol !== -1 && row[roleCol] ? cleanCell(row[roleCol]) : undefined;
 
       if (!rawCode && !rawGroupCode && !rawSeat) continue;
       if (rawCode.includes('รหัส') || rawCode.toLowerCase().includes('student')) continue;

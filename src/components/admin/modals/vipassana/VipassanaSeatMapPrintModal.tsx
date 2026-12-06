@@ -246,14 +246,23 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
   // Overall Statistics
   const stats = useMemo(() => {
     let totalSlots = 0;
+    const validGridSeats = new Set<string>();
     config.zones.forEach((z) => {
       totalSlots += z.rows * z.cols;
+      for (let r = 0; r < z.rows; r++) {
+        for (let c = 0; c < z.cols; c++) {
+          validGridSeats.add(formatSeatCode(z, r, c).toUpperCase());
+        }
+      }
     });
 
-    const activeCapacity = totalSlots - disabledSet.size;
+    const activeDisabledSet = new Set(
+      Array.from(disabledSet).filter((s) => validGridSeats.has(s))
+    );
+    const activeCapacity = totalSlots - activeDisabledSet.size;
     const assignedCount = registrations.filter((r) => Boolean(r.seatNumber)).length;
     const checkedInCount = registrations.filter((r) => Boolean(r.seatNumber && r.seatCheckinAt)).length;
-    const vacantCount = Math.max(0, activeCapacity - assignedCount);
+    const occupiedActiveSeats = new Set<string>();
 
     const statusCounts: Record<ParticipantStatusCategory, number> = {
       MONK: 0,
@@ -269,8 +278,14 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
       if (r.seatNumber) {
         const cat = detectParticipantStatus(r.studentName, r.role).category;
         statusCounts[cat] = (statusCounts[cat] || 0) + 1;
+        const normSeat = normalizeSeatCode(r.seatNumber).toUpperCase();
+        if (validGridSeats.has(normSeat) && !activeDisabledSet.has(normSeat)) {
+          occupiedActiveSeats.add(normSeat);
+        }
       }
     });
+
+    const vacantCount = Math.max(0, activeCapacity - occupiedActiveSeats.size);
 
     return {
       totalSlots,
@@ -278,7 +293,7 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
       assignedCount,
       checkedInCount,
       vacantCount,
-      disabledCount: disabledSet.size,
+      disabledCount: activeDisabledSet.size,
       statusCounts,
     };
   }, [config.zones, disabledSet, registrations]);

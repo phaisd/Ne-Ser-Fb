@@ -179,15 +179,19 @@ export async function getEventRegistrations(
 
       // If already loaded (by ID or by eventId + studentCode):
       if (loadedIds.has(r.id) || (sKey && loadedStudentKeys.has(sKey))) {
-        // Enrich existing item with local details (such as seat assignments or local interviews)
+        // Enrich existing item with local details ONLY when local is newer than Google Sheets
+        // (prevents stale local JSON seatNumbers from resurrecting after Google Sheets updates).
         if (sKey) {
           const existing = list.find((item) => getStudentKey(item.eventId, item.studentCode) === sKey);
           if (existing) {
-            if (!existing.seatNumber && r.seatNumber) {
+            const localIsNewer =
+              !existing.updatedAt ||
+              (Boolean(r.updatedAt) && String(r.updatedAt) > String(existing.updatedAt));
+            if (localIsNewer && !existing.seatNumber && r.seatNumber) {
               existing.seatNumber = r.seatNumber;
               existing.seatZone = r.seatZone;
             }
-            if (!existing.seatCheckinAt && r.seatCheckinAt) {
+            if (localIsNewer && !existing.seatCheckinAt && r.seatCheckinAt) {
               existing.seatCheckinAt = r.seatCheckinAt;
               existing.seatCheckinBy = r.seatCheckinBy;
             }

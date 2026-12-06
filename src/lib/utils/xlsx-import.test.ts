@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { buildXlsxBytes } from './xlsx-export';
-import { parseXlsxBuffer, parseXlsxToTsv, colLetterToIndex } from './xlsx-import';
+import { parseXlsxBuffer, parseXlsxToTsv, colLetterToIndex, parseSheetXml } from './xlsx-import';
 
 describe('xlsx-import utility', () => {
   it('converts column letter to zero-based index correctly', () => {
@@ -41,5 +41,53 @@ describe('xlsx-import utility', () => {
     expect(tsv).toContain('พระมหาสมชาย กิตฺติโสภโณ');
     expect(tsv).toContain('Ven. Dhammapalo');
     expect(tsv).toContain('T101');
+  });
+
+  it('handles self-closing empty cells without swallowing adjacent shared-string cells', () => {
+    const sharedStrings = [
+      '6601501017',
+      'B11E07',
+      'Bhikkhuni Kalaganwaththe Padmananda Silmathawa',
+      'ภิกษุณี',
+      'VO-09',
+      'โซน 1',
+    ];
+    // Excel saves formatted empty cells (like blank vasa in col J) as self-closing <c r="J240" s="5"/>
+    const sheetXml = `
+      <worksheet><sheetData>
+        <row r="240">
+          <c r="A240"><v>236</v></c>
+          <c r="B240" t="s"><v>0</v></c>
+          <c r="C240" t="s"><v>1</v></c>
+          <c r="D240" t="s"><v>2</v></c>
+          <c r="E240" t="s"><v>3</v></c>
+          <c r="J240" s="5"/>
+          <c r="K240" s="5" t="s"><v>4</v></c>
+          <c r="L240" s="5" t="s"><v>5</v></c>
+        </row>
+      </sheetData></worksheet>
+    `;
+
+    const rows = parseSheetXml(sheetXml, sharedStrings);
+    expect(rows).toHaveLength(1);
+    expect(rows[0][0]).toBe('236');
+    expect(rows[0][1]).toBe('6601501017');
+    expect(rows[0][2]).toBe('B11E07');
+    expect(rows[0][4]).toBe('ภิกษุณี');
+    expect(rows[0][9]).toBe(''); // Column J (vasa) stays blank, NOT shared string index 4
+    expect(rows[0][10]).toBe('VO-09'); // Column K (seat) is preserved accurately
+    expect(rows[0][11]).toBe('โซน 1');
+  });
+
+  it('concatenates multi-run rich-text inlineStr cells', () => {
+    const sheetXml = `
+      <worksheet><sheetData>
+        <row r="1">
+          <c r="A1" t="inlineStr"><is><r><t>Bhikkhuni </t></r><r><t>Padmananda</t></r></is></c>
+        </row>
+      </sheetData></worksheet>
+    `;
+    const rows = parseSheetXml(sheetXml, []);
+    expect(rows).toEqual([['Bhikkhuni Padmananda']]);
   });
 });

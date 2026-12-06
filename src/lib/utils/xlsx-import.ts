@@ -184,14 +184,16 @@ function unescapeXml(val: string): string {
 /**
  * Parses sheet XML into 2D string matrix, preserving empty column spaces
  */
-function parseSheetXml(sheetXml: string, sharedStrings: string[]): string[][] {
+export function parseSheetXml(sheetXml: string, sharedStrings: string[]): string[][] {
   const rows: string[][] = [];
   const rowRegex = /<row\b[^>]*>([\s\S]*?)<\/row>/gi;
   let rowMatch: RegExpExecArray | null;
 
   while ((rowMatch = rowRegex.exec(sheetXml)) !== null) {
     const rowContent = rowMatch[1];
-    const cellRegex = /<c\b([^>]*)>([\s\S]*?)<\/c>/gi;
+    // Match both self-closing empty cells (<c r="J240" s="5"/>) and normal cells (<c r="K240" t="s"><v>1233</v></c>).
+    // Without handling self-closing tags, <c .../> would swallow the next cell up to its </c> closing tag.
+    const cellRegex = /<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/gi;
     let cellMatch: RegExpExecArray | null;
     const rowValues: string[] = [];
 
@@ -211,19 +213,26 @@ function parseSheetXml(sheetXml: string, sharedStrings: string[]): string[][] {
       const cellType = typeMatch ? typeMatch[1] : '';
 
       let value = '';
-      if (cellType === 's') {
-        const vMatch = cellBody.match(/<v>(\d+)<\/v>/);
-        if (vMatch) {
-          const sIdx = parseInt(vMatch[1], 10);
-          value = sharedStrings[sIdx] || '';
-        }
-      } else if (cellType === 'inlineStr') {
-        const isMatch = cellBody.match(/<t\b[^>]*>([\s\S]*?)<\/t>/);
-        if (isMatch) value = unescapeXml(isMatch[1]);
-      } else {
-        const vMatch = cellBody.match(/<v>([\s\S]*?)<\/v>/);
-        if (vMatch) {
-          value = unescapeXml(vMatch[1]);
+      if (cellBody !== undefined) {
+        if (cellType === 's') {
+          const vMatch = cellBody.match(/<v>(\d+)<\/v>/);
+          if (vMatch) {
+            const sIdx = parseInt(vMatch[1], 10);
+            value = sharedStrings[sIdx] || '';
+          }
+        } else if (cellType === 'inlineStr') {
+          const tRegex = /<t\b[^>]*>([\s\S]*?)<\/t>/gi;
+          let tMatch: RegExpExecArray | null;
+          let combined = '';
+          while ((tMatch = tRegex.exec(cellBody)) !== null) {
+            combined += unescapeXml(tMatch[1]);
+          }
+          value = combined;
+        } else {
+          const vMatch = cellBody.match(/<v>([\s\S]*?)<\/v>/);
+          if (vMatch) {
+            value = unescapeXml(vMatch[1]);
+          }
         }
       }
 
