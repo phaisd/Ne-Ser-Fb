@@ -57,6 +57,7 @@ describe('instructorService & Authentication', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(storageHelper.getSheetsClient).mockReturnValue(null);
   });
 
   it('authenticates valid instructor credentials successfully', async () => {
@@ -208,5 +209,45 @@ describe('instructorService & Authentication', () => {
     await expect(
       instructorService.authenticateGoogleUser('suspended@mcu.ac.th')
     ).rejects.toThrow(/ถูกระงับการใช้งานชั่วคราว/);
+  });
+
+  it('keeps VIPASSANA_MASTER and INSTRUCTOR accounts with the same name separate without overwriting or collapsing', async () => {
+    const localStore: InstructorAccount[] = [
+      {
+        id: 'inst-yongyut',
+        name: 'พระมหายงยุทธ ธีรธมฺโม, ผศ.ดร.',
+        email: 'yongyut.dhi@mcu.ac.th',
+        department: 'ภาควิชาพระพุทธศาสนา',
+        instructorType: 'อาจารย์ประจำ',
+        role: 'INSTRUCTOR',
+        aliases: ['พระมหายงยุทธ ธีรธมฺโม, ผศ.ดร.'],
+        isActive: true,
+      },
+    ];
+
+    vi.mocked(storageHelper.getSheetsClient).mockReturnValue(null);
+    vi.mocked(storageHelper.readLocalJson).mockReturnValue(localStore);
+
+    const importRes = await instructorService.batchImportInstructors([
+      {
+        name: 'พระมหายงยุทธ ธีรธมฺโม, ผศ.ดร.',
+        email: 'vipassana06@mcu.ac.th',
+        password: 'Vp@2569#06',
+        instructorType: 'พระวิปัสสนาจารย์',
+        department: 'คณะพุทธศาสตร์',
+        contactAddress: 'คณะพุทธศาสตร์',
+        role: 'VIPASSANA_MASTER',
+      },
+    ]);
+
+    expect(importRes.createdCount).toBe(1);
+    expect(importRes.updatedCount).toBe(0);
+
+    // After reading back via getInstructorAccounts, both accounts must coexist
+    const accounts = await instructorService.getInstructorAccounts();
+    expect(accounts.filter((a) => a.role === 'INSTRUCTOR')).toHaveLength(1);
+    expect(accounts.filter((a) => a.role === 'VIPASSANA_MASTER')).toHaveLength(1);
+    expect(accounts.find((a) => a.role === 'VIPASSANA_MASTER')?.email).toBe('vipassana06@mcu.ac.th');
+    expect(accounts.find((a) => a.role === 'INSTRUCTOR')?.email).toBe('yongyut.dhi@mcu.ac.th');
   });
 });

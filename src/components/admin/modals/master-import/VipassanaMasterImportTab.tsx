@@ -24,7 +24,11 @@ interface VipassanaMasterImportTabProps {
   setPasswordOption: (opt: 'mcu123456' | 'vp2569' | 'custom') => void;
   rawText: string;
   setRawText: (val: string) => void;
-  parseRawTextToMasters: (txt: string) => void;
+  parseRawTextToMasters: (
+    txt: string,
+    forceStartFresh?: boolean,
+    overridePasswordOption?: 'mcu123456' | 'vp2569' | 'custom'
+  ) => void;
   handleFileUpload: (e: React.ChangeEvent<HTMLInputElement>) => void;
   fileInputRef: React.RefObject<HTMLInputElement | null>;
   handleTextChange: (text: string) => void;
@@ -192,7 +196,7 @@ export const VipassanaMasterImportTab: React.FC<VipassanaMasterImportTabProps> =
                   checked={passwordOption === 'mcu123456'}
                   onChange={() => {
                     setPasswordOption('mcu123456');
-                    if (rawText) parseRawTextToMasters(rawText);
+                    if (rawText) parseRawTextToMasters(rawText, archiveOldBeforeImport, 'mcu123456');
                   }}
                   className="accent-amber-600"
                 />
@@ -206,7 +210,7 @@ export const VipassanaMasterImportTab: React.FC<VipassanaMasterImportTabProps> =
                   checked={passwordOption === 'vp2569'}
                   onChange={() => {
                     setPasswordOption('vp2569');
-                    if (rawText) parseRawTextToMasters(rawText);
+                    if (rawText) parseRawTextToMasters(rawText, archiveOldBeforeImport, 'vp2569');
                   }}
                   className="accent-amber-600"
                 />

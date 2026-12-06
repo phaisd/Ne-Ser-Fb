@@ -79,12 +79,22 @@ export const VipassanaMasterImportExportModal: React.FC<VipassanaMasterImportExp
   const [exportSearch, setExportSearch] = useState('');
   const [exportPositionFilter, setExportPositionFilter] = useState('ALL');
 
-  // List of current Vipassana Masters in the system
+  // List of current Vipassana Masters in the system (sorted cleanly by sequential vipassanaXX email)
   const currentMasters = useMemo(() => {
-    return existingUsers.filter((u) => {
+    const masters = existingUsers.filter((u) => {
       if (u.role === 'VIPASSANA_MASTER') return true;
       const type = (u.instructorType || '').toLowerCase();
-      return type.includes('วิปัสสนา') || type.includes('ประธาน') || type.includes('เลขานุการ');
+      return type.includes('วิปัสสนา');
+    });
+    return [...masters].sort((a, b) => {
+      const emailA = (a.email || '').toLowerCase();
+      const emailB = (b.email || '').toLowerCase();
+      const numA = emailA.match(/vipassana(\d+)/)?.[1];
+      const numB = emailB.match(/vipassana(\d+)/)?.[1];
+      if (numA && numB) return parseInt(numA, 10) - parseInt(numB, 10);
+      if (numA) return -1;
+      if (numB) return 1;
+      return emailA.localeCompare(emailB);
     });
   }, [existingUsers]);
 
@@ -117,7 +127,7 @@ export const VipassanaMasterImportExportModal: React.FC<VipassanaMasterImportExp
         const masters = data.data.filter((u: any) => {
           if (u.role === 'VIPASSANA_MASTER') return true;
           const type = (u.instructorType || '').toLowerCase();
-          return type.includes('วิปัสสนา') || type.includes('ประธาน') || type.includes('เลขานุการ');
+          return type.includes('วิปัสสนา');
         });
         setArchivedMasters(masters);
       }
@@ -137,7 +147,11 @@ export const VipassanaMasterImportExportModal: React.FC<VipassanaMasterImportExp
   // ─────────────────────────────────────────────────────────────────────────
   // Parse raw text into structured masters (using robust parser with banner skipping)
   // ─────────────────────────────────────────────────────────────────────────
-  const parseRawTextToMasters = (text: string, forceStartFresh = archiveOldBeforeImport) => {
+  const parseRawTextToMasters = (
+    text: string,
+    forceStartFresh = archiveOldBeforeImport,
+    overridePasswordOption?: 'mcu123456' | 'vp2569' | 'custom'
+  ) => {
     // If archiving old masters before import, we treat existingUsers without currentMasters
     // so the new batch starts freshly at vipassana01@mcu.ac.th
     const effectiveExisting = forceStartFresh
@@ -147,7 +161,7 @@ export const VipassanaMasterImportExportModal: React.FC<VipassanaMasterImportExp
     const list = parseCSVToVipassanaMasters({
       text,
       existingUsers: effectiveExisting,
-      passwordOption,
+      passwordOption: overridePasswordOption ?? passwordOption,
       customPassword,
     });
     setParsedList(list);
@@ -391,8 +405,8 @@ export const VipassanaMasterImportExportModal: React.FC<VipassanaMasterImportExp
       'ตำแหน่งทางคณะสงฆ์',
       'หน่วยงาน / ภาควิชา',
       'ที่อยู่ติดต่อ / สังกัดวัด',
-      'ไอดีเข้าใช้งาน',
-      'รหัสผ่าน',
+      'ไอดีเข้าใช้งาน/อีเมล (เว้นว่างได้ เพื่อสร้างอัตโนมัติ)',
+      'รหัสผ่านเริ่มต้น (เว้นว่างได้ เพื่อสร้างอัตโนมัติ)',
     ];
     const sampleRows = [
       ['1', 'พระธรรมวชิรมุนี', 'Phra Dhammavajiramuni', 'ประธานพระวิปัสสนาจารย์', 'เจ้าคณะภาค ๑๐', 'ฝ่ายวิปัสสนาธุระ คณะพุทธศาสตร์', 'วัดมหาธาตุยุวราชรังสฤษฎิ์ กรุงเทพฯ', 'vipassana01@mcu.ac.th', 'mcu123456'],

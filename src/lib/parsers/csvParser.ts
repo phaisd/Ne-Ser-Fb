@@ -37,9 +37,9 @@ export function splitCSVLines(rawText: string): string[] {
     const char = text[i];
     const next = text[i + 1];
 
-    if (char === '"' || char === "'") {
+    if (char === '"') {
       current += char;
-      if (inQuotes && next === char) {
+      if (inQuotes && next === '"') {
         current += next;
         i++;
       } else {
@@ -94,14 +94,20 @@ export function parseCSVRow(line: string, delimiter: string = ','): string[] {
 
 /**
  * Recombines split Thai/English academic title suffixes when a comma split the name.
- * Example: ["พระมหาจีรวัฒน์ กนฺตวณฺโณ", "รศ.ดร.", "teacher@mcu.ac.th"]
- *      ->  ["พระมหาจีรวัฒน์ กนฺตวณฺโณ, รศ.ดร.", "teacher@mcu.ac.th"]
+ * Supports both name-first rows:
+ *   ["พระมหาจีรวัฒน์ กนฺตวณฺโณ", "รศ.ดร.", "teacher@mcu.ac.th"]
+ * and numbered rows:
+ *   ["1", "พระราชภาวนาวชิรสุนทร วิ.", "ดร.", "", "ประธานพระวิปัสสนาจารย์"]
  */
 export function recombineAcademicTitles(values: string[]): string[] {
   const result = [...values];
-  while (result.length > 2 && ACADEMIC_SUFFIX_REGEX.test(result[1].trim())) {
-    result[0] = `${result[0].trim()}, ${result[1].trim()}`;
-    result.splice(1, 1);
+  const nameIdx = /^\d+$/.test((result[0] || '').trim()) ? 1 : 0;
+  while (
+    result.length > nameIdx + 2 &&
+    ACADEMIC_SUFFIX_REGEX.test((result[nameIdx + 1] || '').trim())
+  ) {
+    result[nameIdx] = `${(result[nameIdx] || '').trim()}, ${(result[nameIdx + 1] || '').trim()}`;
+    result.splice(nameIdx + 1, 1);
   }
   return result;
 }

@@ -5,21 +5,84 @@ import { stripLeadingTitles } from '@/lib/utils/name-matcher';
 
 // ----------------- INSTRUCTORS & AUTH -----------------
 
+export const INSTRUCTORS_SHEET_HEADERS = [
+  'id',
+  'name',
+  'nameEn',
+  'email',
+  'gmail',
+  'department',
+  'instructorType',
+  'role',
+  'isActive',
+  'isSuspended',
+  'aliases',
+  'updatedAt',
+  'isActingOfficer',
+  'ecclesiasticalTitle',
+  'contactAddress',
+  'phoneNumber',
+  'defaultPassword',
+];
+
+function serializeInstructorSheetRow(instructor: InstructorAccount): string[] {
+  return [
+    instructor.id || '',
+    instructor.name || '',
+    instructor.nameEn || '',
+    instructor.email || '',
+    instructor.gmail || '',
+    instructor.department || 'คณะพุทธศาสตร์ มจร',
+    instructor.instructorType || 'อาจารย์ประจำ',
+    instructor.role || 'INSTRUCTOR',
+    instructor.isActive !== false ? 'TRUE' : 'FALSE',
+    instructor.isSuspended ? 'TRUE' : 'FALSE',
+    Array.isArray(instructor.aliases) ? instructor.aliases.join(';') : (instructor.aliases || ''),
+    instructor.updatedAt || new Date().toISOString(),
+    instructor.isActingOfficer ? 'TRUE' : 'FALSE',
+    instructor.ecclesiasticalTitle && instructor.ecclesiasticalTitle !== '-' ? instructor.ecclesiasticalTitle : '',
+    instructor.contactAddress && instructor.contactAddress !== '-' ? instructor.contactAddress : '',
+    instructor.phoneNumber || '',
+    instructor.defaultPassword || instructor.password || 'Fb8323mcu',
+  ];
+}
+
+export async function ensureInstructorsSheetHeader(gClient: NonNullable<ReturnType<typeof getSheetsClient>>): Promise<void> {
+  try {
+    const headerRows = await gClient.getValues('Instructors!A1:Q1');
+    const existingHeader = headerRows?.[0] || [];
+    if (existingHeader.length < INSTRUCTORS_SHEET_HEADERS.length) {
+      await gClient.updateValues('Instructors!A1:Q1', [INSTRUCTORS_SHEET_HEADERS]);
+    }
+  } catch {
+    // Non-fatal if sheet header check fails
+  }
+}
+
 export async function syncInstructorToSheet(instructor: InstructorAccount): Promise<void> {
   const gClient = getSheetsClient();
   if (!gClient) return;
 
   try {
     await gClient.ensureSheetsExist(['Instructors']);
-    const rows = await gClient.getValues('Instructors!A2:E');
+    await ensureInstructorsSheetHeader(gClient);
+    const rows = await gClient.getValues('Instructors!A2:H');
     const cleanId = (instructor.id || '').trim().toLowerCase();
     const cleanEmail = (instructor.email || '').trim().toLowerCase();
     const cleanGmail = (instructor.gmail || '').trim().toLowerCase();
     const cleanName = (instructor.name || '').trim().toLowerCase();
     const cleanNameNoTitle = stripLeadingTitles(cleanName);
+    const isTargetVp = instructor.role === 'VIPASSANA_MASTER';
 
     let rowIndex = -1;
+    let lastOccupiedRowIdx = -1;
     if (rows && rows.length > 0) {
+      rows.forEach((r, idx) => {
+        if ((r[0] || '').trim() || (r[1] || '').trim() || (r[3] || '').trim()) {
+          lastOccupiedRowIdx = idx;
+        }
+      });
+
       rowIndex = rows.findIndex((r) => {
         const rId = (r[0] || '').trim().toLowerCase();
         const rName = (r[1] || '').trim().toLowerCase();
@@ -27,9 +90,14 @@ export async function syncInstructorToSheet(instructor: InstructorAccount): Prom
         const isCol2Email = (r[2] || '').includes('@');
         const rEmail = isCol2Email ? (r[2] || '').trim().toLowerCase() : (r[3] || '').trim().toLowerCase();
         const rGmail = isCol2Email ? (r[3] || '').trim().toLowerCase() : (r[4] || '').trim().toLowerCase();
+        const rRole = isCol2Email ? (r[5] || '').trim().toUpperCase() : (r[7] || '').trim().toUpperCase();
+        const isRowVp = rRole === 'VIPASSANA_MASTER';
 
-        const matchId = cleanId && rId === cleanId;
-        const matchEmail = cleanEmail && rEmail === cleanEmail;
+        if (cleanId && rId === cleanId) return true;
+        if (cleanEmail && rEmail === cleanEmail) return true;
+        // Keep VIPASSANA_MASTER rows isolated from regular faculty INSTRUCTOR rows
+        if (isTargetVp !== isRowVp) return false;
+
         const matchGmail = cleanGmail && rGmail === cleanGmail;
         const matchName = cleanName && (rName === cleanName || (cleanNameNoTitle && rNameNoTitle === cleanNameNoTitle));
         const matchAlias = instructor.aliases?.some((al) => {
@@ -37,35 +105,19 @@ export async function syncInstructorToSheet(instructor: InstructorAccount): Prom
           return cleanAl === rEmail || cleanAl === rGmail || cleanAl === rName;
         });
 
-        return Boolean(matchId || matchEmail || matchGmail || matchName || matchAlias);
+        return Boolean(matchGmail || matchName || matchAlias);
       });
     }
 
-    const rowData = [
-      instructor.id || '',
-      instructor.name || '',
-      instructor.nameEn || '',
-      instructor.email || '',
-      instructor.gmail || '',
-      instructor.department || 'คณะพุทธศาสตร์ มจร',
-      instructor.instructorType || 'อาจารย์ประจำ',
-      instructor.role || 'INSTRUCTOR',
-      instructor.isActive !== false ? 'TRUE' : 'FALSE',
-      instructor.isSuspended ? 'TRUE' : 'FALSE',
-      Array.isArray(instructor.aliases) ? instructor.aliases.join(';') : (instructor.aliases || ''),
-      instructor.updatedAt || new Date().toISOString(),
-      instructor.isActingOfficer ? 'TRUE' : 'FALSE',
-      instructor.ecclesiasticalTitle || '',
-      instructor.contactAddress || '',
-      instructor.phoneNumber || '',
-      instructor.defaultPassword || instructor.password || 'Fb8323mcu',
-    ];
+    const rowData = serializeInstructorSheetRow(instructor);
 
     if (rowIndex !== -1) {
       const sheetRowNum = rowIndex + 2;
       await gClient.updateValues(`Instructors!A${sheetRowNum}:Q${sheetRowNum}`, [rowData]);
     } else {
-      await gClient.appendValues('Instructors!A:Q', [rowData]);
+      // Write explicitly to A{nextRow}:Q{nextRow} instead of appendValues to prevent column-shift bugs
+      const nextSheetRowNum = lastOccupiedRowIdx + 3; // lastOccupiedRowIdx=-1 -> row 2
+      await gClient.updateValues(`Instructors!A${nextSheetRowNum}:Q${nextSheetRowNum}`, [rowData]);
     }
   } catch (err) {
     console.warn('Google Sheets syncInstructorToSheet warning:', err);
@@ -91,6 +143,29 @@ export async function getInstructorAccounts(): Promise<InstructorAccount[]> {
             });
           }
         });
+
+        // Collect archived IDs so previously archived sample/old accounts in local JSON do not resurrect
+        const archivedIds = new Set<string>();
+        try {
+          const localArch = readLocalJson<Array<{ id?: string }>>('instructors_archive.json', []);
+          if (Array.isArray(localArch)) {
+            localArch.forEach((a) => {
+              if (a?.id) archivedIds.add(String(a.id).trim().toLowerCase());
+            });
+          }
+          const sheetArchRows = await gClient.getValues('Instructors_Archive!A2:I');
+          if (Array.isArray(sheetArchRows)) {
+            sheetArchRows.forEach((ar) => {
+              // Distinguish Instructors_Archive rows (col 8 is status text e.g. 'ปกติ'/'ถูกระงับ', not boolean 'TRUE'/'FALSE')
+              const col8 = String(ar[8] || '').trim().toUpperCase();
+              if (ar[0] && col8 !== 'TRUE' && col8 !== 'FALSE') {
+                archivedIds.add(String(ar[0]).trim().toLowerCase());
+              }
+            });
+          }
+        } catch {
+          // Non-fatal if archive sheet does not exist yet
+        }
 
         const seenIds = new Set<string>();
         const merged = rows.flatMap((r): InstructorAccount[] => {
@@ -119,7 +194,7 @@ export async function getInstructorAccounts(): Promise<InstructorAccount[]> {
             isSuspended = r[7] === 'TRUE';
             updatedAt = r[8] || '';
           } else {
-            // Standard 12/13-col schema: id, name, nameEn, email, gmail, department, instructorType, role, isActive, isSuspended, aliases, updatedAt, isActingOfficer
+            // Standard 12/17-col schema: id, name, nameEn, email, gmail, department, instructorType, role, isActive, isSuspended, aliases, updatedAt, isActingOfficer, ecclesiasticalTitle, contactAddress, phoneNumber, defaultPassword
             nameEn = (r[2] || '').trim();
             email = (r[3] || '').trim().toLowerCase();
             gmail = (r[4] || '').trim().toLowerCase();
@@ -133,8 +208,10 @@ export async function getInstructorAccounts(): Promise<InstructorAccount[]> {
             sheetActingOfficer = r[12] !== undefined && r[12] !== '' ? String(r[12]).trim().toUpperCase() : undefined;
           }
 
-          const sheetEcclesiastical = r[13] !== undefined && r[13] !== '' ? String(r[13]).trim() : undefined;
-          const sheetContactAddress = r[14] !== undefined && r[14] !== '' ? String(r[14]).trim() : undefined;
+          const rawEcclesiastical = r[13] !== undefined && r[13] !== '' ? String(r[13]).trim() : undefined;
+          const sheetEcclesiastical = rawEcclesiastical && rawEcclesiastical !== '-' ? rawEcclesiastical : undefined;
+          const rawContactAddress = r[14] !== undefined && r[14] !== '' ? String(r[14]).trim() : undefined;
+          const sheetContactAddress = rawContactAddress && rawContactAddress !== '-' ? rawContactAddress : undefined;
           const sheetPhoneNumber = r[15] !== undefined && r[15] !== '' ? String(r[15]).trim() : undefined;
           const sheetPassword = r[16] !== undefined && r[16] !== '' ? String(r[16]).trim() : undefined;
 
@@ -143,10 +220,19 @@ export async function getInstructorAccounts(): Promise<InstructorAccount[]> {
             return [];
           }
 
-          const localMatch =
-            (id ? localById.get(id.toLowerCase()) : undefined) ||
+          const isSheetVp = role.toUpperCase() === 'VIPASSANA_MASTER';
+          const emailCandidate =
             (email ? localByEmail.get(email.toLowerCase()) : undefined) ||
             (gmail ? localByEmail.get(gmail.toLowerCase()) : undefined);
+          // Do not cross-match a regular INSTRUCTOR sheet row to a VIPASSANA_MASTER local account by email/alias
+          const compatibleEmailMatch =
+            emailCandidate && (emailCandidate.role === 'VIPASSANA_MASTER') === isSheetVp
+              ? emailCandidate
+              : undefined;
+
+          const localMatch =
+            (id ? localById.get(id.toLowerCase()) : undefined) ||
+            compatibleEmailMatch;
 
           // Skip duplicate sheet rows that already merged into an earlier local account (e.g. previousIds)
           const resolvedIdKey = (id || localMatch?.id || '').toLowerCase();
@@ -189,8 +275,8 @@ export async function getInstructorAccounts(): Promise<InstructorAccount[]> {
             gmail: effectiveGmail,
             department: department || localMatch?.department || 'คณะพุทธศาสตร์ มจร',
             instructorType: instructorType || localMatch?.instructorType || 'อาจารย์ประจำ',
-            ecclesiasticalTitle: sheetEcclesiastical || localMatch?.ecclesiasticalTitle || undefined,
-            contactAddress: sheetContactAddress || localMatch?.contactAddress || undefined,
+            ecclesiasticalTitle: sheetEcclesiastical || (localMatch?.ecclesiasticalTitle && localMatch.ecclesiasticalTitle !== '-' ? localMatch.ecclesiasticalTitle : undefined),
+            contactAddress: sheetContactAddress || (localMatch?.contactAddress && localMatch.contactAddress !== '-' ? localMatch.contactAddress : undefined),
             phoneNumber: sheetPhoneNumber || localMatch?.phoneNumber || undefined,
             defaultPassword: sheetPassword || localMatch?.defaultPassword || localMatch?.password || 'Fb8323mcu',
             password: localMatch?.password || sheetPassword || 'Fb8323mcu',
@@ -210,22 +296,25 @@ export async function getInstructorAccounts(): Promise<InstructorAccount[]> {
           } as InstructorAccount];
         });
 
-        // Include any local accounts not yet in Google Sheets
+        // Include any local accounts not yet in Google Sheets (excluding archived ones)
         localAccounts.forEach((acc) => {
           const idKey = (acc.id || '').toLowerCase();
-          if (idKey && !seenIds.has(idKey)) {
+          if (idKey && !seenIds.has(idKey) && !archivedIds.has(idKey)) {
             merged.push(acc);
           }
         });
 
-        // Final deduplication pass to ensure strictly 1 account per instructor name/email
+        // Final deduplication pass scoped by role group so a faculty INSTRUCTOR account
+        // and a project-specific VIPASSANA_MASTER account with the same name coexist safely.
         const deduped: InstructorAccount[] = [];
         const seenCleanNames = new Map<string, number>();
 
         merged.forEach((acc) => {
           const rawName = (acc.name || '').trim();
           const cleanName = stripLeadingTitles(rawName).toLowerCase().replace(/[\s,.*\/()\[\]{}:;]/g, '');
-          const existingIdx = cleanName.length > 2 ? seenCleanNames.get(cleanName) : undefined;
+          const roleScope = acc.role === 'VIPASSANA_MASTER' ? 'VIPASSANA_MASTER' : 'GENERAL';
+          const dedupKey = cleanName.length > 2 ? `${roleScope}::${cleanName}` : '';
+          const existingIdx = dedupKey ? seenCleanNames.get(dedupKey) : undefined;
 
           if (existingIdx !== undefined) {
             const existing = deduped[existingIdx];
@@ -237,8 +326,8 @@ export async function getInstructorAccounts(): Promise<InstructorAccount[]> {
               existing.id = acc.id;
             }
           } else {
-            if (cleanName.length > 2) {
-              seenCleanNames.set(cleanName, deduped.length);
+            if (dedupKey) {
+              seenCleanNames.set(dedupKey, deduped.length);
             }
             deduped.push(acc);
           }
@@ -251,20 +340,22 @@ export async function getInstructorAccounts(): Promise<InstructorAccount[]> {
     }
   }
 
-  // Deduplication pass for local accounts
+  // Deduplication pass for local accounts (role-scoped so VIPASSANA_MASTER and INSTRUCTOR coexist)
   const dedupedLocal: InstructorAccount[] = [];
   const seenLocalNames = new Map<string, number>();
   localAccounts.forEach((acc) => {
     const rawName = (acc.name || '').trim();
     const cleanName = stripLeadingTitles(rawName).toLowerCase().replace(/[\s,.*\/()\[\]{}:;]/g, '');
-    const existingIdx = cleanName.length > 2 ? seenLocalNames.get(cleanName) : undefined;
+    const roleScope = acc.role === 'VIPASSANA_MASTER' ? 'VIPASSANA_MASTER' : 'GENERAL';
+    const dedupKey = cleanName.length > 2 ? `${roleScope}::${cleanName}` : '';
+    const existingIdx = dedupKey ? seenLocalNames.get(dedupKey) : undefined;
     if (existingIdx !== undefined) {
       const existing = dedupedLocal[existingIdx];
       existing.aliases = Array.from(new Set([...(existing.aliases || []), ...(acc.aliases || [])]));
       existing.previousIds = Array.from(new Set([...(existing.previousIds || []), ...(acc.previousIds || []), acc.id]));
     } else {
-      if (cleanName.length > 2) {
-        seenLocalNames.set(cleanName, dedupedLocal.length);
+      if (dedupKey) {
+        seenLocalNames.set(dedupKey, dedupedLocal.length);
       }
       dedupedLocal.push(acc);
     }
@@ -529,11 +620,16 @@ export async function batchImportInstructors(
   errors: string[];
   processed: ProcessedBatchImportItem[];
 }> {
-  const list = readLocalJson<InstructorAccount[]>('instructors.json', []);
+  const gClient = getSheetsClient();
+  // Hydrate from live Google Sheets truth when configured (critical on Vercel serverless)
+  const list = gClient
+    ? await getInstructorAccounts()
+    : readLocalJson<InstructorAccount[]>('instructors.json', []);
   let createdCount = 0;
   let updatedCount = 0;
   const errors: string[] = [];
   const processed: ProcessedBatchImportItem[] = [];
+  const touchedAccounts: InstructorAccount[] = [];
 
   for (const item of items) {
     if (!item.name || !item.name.trim()) {
@@ -544,9 +640,26 @@ export async function batchImportInstructors(
     const cleanName = item.name.trim();
     const cleanEmail = item.email ? item.email.trim().toLowerCase() : '';
     const strippedName = stripLeadingTitles(cleanName);
+    const isIncomingVipassana = item.role === 'VIPASSANA_MASTER';
+    const cleanEcclesiastical =
+      item.ecclesiasticalTitle && item.ecclesiasticalTitle.trim() !== '-'
+        ? item.ecclesiasticalTitle.trim()
+        : '';
+    const cleanContactAddress =
+      item.contactAddress && item.contactAddress.trim() !== '-'
+        ? item.contactAddress.trim()
+        : '';
 
-    // 1. Try to find existing instructor by email OR name
+    // 1. Try to find existing account.
+    //    When importing VIPASSANA_MASTER accounts, only match existing VIPASSANA_MASTER
+    //    accounts so regular faculty INSTRUCTOR accounts are never overwritten or lost.
     const found = list.find((u) => {
+      if (isIncomingVipassana && u.role !== 'VIPASSANA_MASTER') {
+        return false;
+      }
+      if (!isIncomingVipassana && u.role === 'VIPASSANA_MASTER') {
+        return false;
+      }
       if (cleanEmail && ((u.email || '').toLowerCase() === cleanEmail || (u.gmail || '').toLowerCase() === cleanEmail)) {
         return true;
       }
@@ -564,11 +677,11 @@ export async function batchImportInstructors(
       if (item.instructorType && item.instructorType.trim()) {
         found.instructorType = item.instructorType.trim();
       }
-      if (item.ecclesiasticalTitle && item.ecclesiasticalTitle.trim()) {
-        found.ecclesiasticalTitle = item.ecclesiasticalTitle.trim();
+      if (cleanEcclesiastical) {
+        found.ecclesiasticalTitle = cleanEcclesiastical;
       }
-      if (item.contactAddress && item.contactAddress.trim()) {
-        found.contactAddress = item.contactAddress.trim();
+      if (cleanContactAddress) {
+        found.contactAddress = cleanContactAddress;
       }
       if (item.nameEn && item.nameEn.trim()) {
         found.nameEn = item.nameEn.trim();
@@ -598,6 +711,7 @@ export async function batchImportInstructors(
       }
       found.updatedAt = new Date().toISOString();
       updatedCount++;
+      touchedAccounts.push(found);
       processed.push({
         name: cleanName,
         nameEn: found.nameEn,
@@ -637,15 +751,23 @@ export async function batchImportInstructors(
         }
       }
 
-      // Check if assignedEmail is already used by another account, if so add random salt
-      while (list.some((u) => (u.email || '').toLowerCase() === assignedEmail.toLowerCase())) {
-        const salt = Math.floor(1000 + Math.random() * 9000);
-        assignedEmail =
-          item.role === 'VIPASSANA_MASTER'
-            ? `vipassana${salt}@mcu.ac.th`
-            : item.role === 'OFFICER' || item.role === 'STAFF' || item.isActingOfficer
-            ? `officer${salt}@mcu.ac.th`
-            : `teacher${salt}@mcu.ac.th`;
+      // Check if assignedEmail is already used by another account; pick next sequential number cleanly
+      if (list.some((u) => (u.email || '').toLowerCase() === assignedEmail.toLowerCase())) {
+        if (item.role === 'VIPASSANA_MASTER') {
+          let vpSeq = 1;
+          while (list.some((u) => (u.email || '').toLowerCase() === `vipassana${String(vpSeq).padStart(2, '0')}@mcu.ac.th`.toLowerCase())) {
+            vpSeq++;
+          }
+          assignedEmail = `vipassana${String(vpSeq).padStart(2, '0')}@mcu.ac.th`;
+        } else {
+          while (list.some((u) => (u.email || '').toLowerCase() === assignedEmail.toLowerCase())) {
+            const salt = Math.floor(1000 + Math.random() * 9000);
+            assignedEmail =
+              item.role === 'OFFICER' || item.role === 'STAFF' || item.isActingOfficer
+                ? `officer${salt}@mcu.ac.th`
+                : `teacher${salt}@mcu.ac.th`;
+          }
+        }
       }
 
       const fallbackPwd = (item.role === 'OFFICER' || item.role === 'STAFF' || item.isActingOfficer) ? 'Fb8323mcu' : 'mcu123456';
@@ -672,18 +794,20 @@ export async function batchImportInstructors(
         defaultPassword: defaultPwd,
         department: item.department ? item.department.trim() : defaultDept,
         instructorType: item.instructorType ? item.instructorType.trim() : defaultType,
-        ecclesiasticalTitle: item.ecclesiasticalTitle ? item.ecclesiasticalTitle.trim() : undefined,
-        contactAddress: item.contactAddress ? item.contactAddress.trim() : undefined,
+        ecclesiasticalTitle: cleanEcclesiastical || undefined,
+        contactAddress: cleanContactAddress || undefined,
         role: item.role || (item.isActingOfficer ? 'INSTRUCTOR' : 'INSTRUCTOR'),
         isActingOfficer: Boolean(item.isActingOfficer),
         coursesCount: 0,
         isActive: true,
         aliases: [cleanName],
         createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
       };
 
       list.unshift(newAcc);
       createdCount++;
+      touchedAccounts.push(newAcc);
       processed.push({
         name: cleanName,
         nameEn: newAcc.nameEn,
@@ -701,65 +825,57 @@ export async function batchImportInstructors(
 
   writeLocalJson('instructors.json', list);
 
-  // Sync to Google Sheets for new or updated (Awaited for persistent storage on Vercel)
-  const gClient = getSheetsClient();
-  if (gClient && processed.length > 0) {
+  // Sync to Google Sheets for new or updated using explicit row placement (never column-shifted)
+  if (gClient && touchedAccounts.length > 0) {
     try {
       await gClient.ensureSheetsExist(['Instructors']);
-      const rows = await gClient.getValues('Instructors!A2:E');
+      await ensureInstructorsSheetHeader(gClient);
+      const rows = await gClient.getValues('Instructors!A2:H');
       const rowMap = new Map<string, number>();
+      let lastOccupiedRowIdx = -1;
       if (rows && rows.length > 0) {
         rows.forEach((r, idx) => {
           const rId = (r[0] || '').trim().toLowerCase();
+          const rName = (r[1] || '').trim();
           const isCol2Email = (r[2] || '').includes('@');
           const rEmail = isCol2Email ? (r[2] || '').trim().toLowerCase() : (r[3] || '').trim().toLowerCase();
           const rGmail = isCol2Email ? (r[3] || '').trim().toLowerCase() : (r[4] || '').trim().toLowerCase();
-          if (rId) rowMap.set(rId, idx + 2);
-          if (rEmail) rowMap.set(rEmail, idx + 2);
-          if (rGmail) rowMap.set(rGmail, idx + 2);
+          if (rId || rName || rEmail) {
+            lastOccupiedRowIdx = idx;
+          }
+          if (rId) rowMap.set(`id:${rId}`, idx + 2);
+          if (rEmail) rowMap.set(`email:${rEmail}`, idx + 2);
+          if (rGmail) rowMap.set(`gmail:${rGmail}`, idx + 2);
         });
       }
 
-      const rowsToAppend: any[][] = [];
+      const updateBatches: Array<{ range: string; values: unknown[][] }> = [];
+      const rowsToAppend: string[][] = [];
 
-      for (const p of processed) {
-        const acc = list.find((u) => u.email === p.email);
-        if (!acc) continue;
-
-        const rowData = [
-          acc.id || '',
-          acc.name || '',
-          acc.nameEn || '',
-          acc.email || '',
-          acc.gmail || '',
-          acc.department || 'คณะพุทธศาสตร์ มจร',
-          acc.instructorType || 'อาจารย์ประจำ',
-          acc.role || 'INSTRUCTOR',
-          acc.isActive !== false ? 'TRUE' : 'FALSE',
-          acc.isSuspended ? 'TRUE' : 'FALSE',
-          Array.isArray(acc.aliases) ? acc.aliases.join(';') : (acc.aliases || ''),
-          acc.updatedAt || new Date().toISOString(),
-          acc.isActingOfficer ? 'TRUE' : 'FALSE',
-          acc.ecclesiasticalTitle || '',
-          acc.contactAddress || '',
-          acc.phoneNumber || '',
-          acc.defaultPassword || acc.password || 'Fb8323mcu',
-        ];
-
+      for (const acc of touchedAccounts) {
+        const rowData = serializeInstructorSheetRow(acc);
         const existingRowNum =
-          (acc.id ? rowMap.get(acc.id.toLowerCase()) : undefined) ||
-          (acc.email ? rowMap.get(acc.email.toLowerCase()) : undefined) ||
-          (acc.gmail ? rowMap.get(acc.gmail.toLowerCase()) : undefined);
+          (acc.id ? rowMap.get(`id:${acc.id.toLowerCase()}`) : undefined) ||
+          (acc.email ? rowMap.get(`email:${acc.email.toLowerCase()}`) : undefined);
 
         if (existingRowNum) {
-          await gClient.updateValues(`Instructors!A${existingRowNum}:Q${existingRowNum}`, [rowData]);
+          updateBatches.push({
+            range: `Instructors!A${existingRowNum}:Q${existingRowNum}`,
+            values: [rowData],
+          });
         } else {
           rowsToAppend.push(rowData);
         }
       }
 
+      if (updateBatches.length > 0) {
+        await gClient.batchUpdateValues(updateBatches);
+      }
+
       if (rowsToAppend.length > 0) {
-        await gClient.appendValues('Instructors!A:Q', rowsToAppend);
+        const startRow = lastOccupiedRowIdx + 3; // lastOccupiedRowIdx=-1 -> row 2
+        const endRow = startRow + rowsToAppend.length - 1;
+        await gClient.updateValues(`Instructors!A${startRow}:Q${endRow}`, rowsToAppend);
       }
     } catch (err) {
       console.warn('Google Sheets batch sync warning in batchImportInstructors:', err);

@@ -194,7 +194,21 @@ export function parseCSVToVipassanaMasters({
     dataLines = lines;
   }
 
-  // Helper for generating sequential email
+  // Helper to sanitize cell text (strip invisible unicode whitespace/BOM and treat lone '-' as empty)
+  const cleanCell = (v?: string) =>
+    String(v ?? '')
+      .replace(/[\u00A0\u200B\uFEFF]+/g, ' ')
+      .trim();
+  const cleanOptionalField = (v?: string) => {
+    const s = cleanCell(v);
+    return s === '-' ? '' : s;
+  };
+
+  // Match existing accounts ONLY against existing Vipassana Masters so regular faculty
+  // INSTRUCTOR accounts are never overwritten or mixed into the Vipassana Master roster.
+  const existingMastersOnly = existingUsers.filter((u) => u.role === 'VIPASSANA_MASTER');
+
+  // Helper for generating sequential email (avoiding conflicts across ALL existing users)
   const getNextEmail = (offset: number, staged: ParsedMasterItem[]) => {
     return getNextSequentialEmail({
       prefix: 'vipassana',
@@ -269,7 +283,7 @@ export function parseCSVToVipassanaMasters({
       }
     }
 
-    const cleanName = name.trim();
+    const cleanName = cleanCell(name);
     if (!cleanName || cleanName === '-') continue;
 
     // Safety guard: skip any banner or column header echo lines that might be in the data
@@ -287,7 +301,7 @@ export function parseCSVToVipassanaMasters({
     if (isHeaderOrTitleEcho) continue;
 
     // Clean position string
-    let cleanPos = position.trim();
+    let cleanPos = cleanCell(position);
     if (!cleanPos || cleanPos === '-') cleanPos = 'พระวิปัสสนาจารย์';
     if (cleanPos.includes('ประธาน') && !cleanPos.includes('รอง')) cleanPos = 'ประธานพระวิปัสสนาจารย์';
     else if (cleanPos.includes('รองประธาน')) cleanPos = 'รองประธานพระวิปัสสนาจารย์';
@@ -295,10 +309,11 @@ export function parseCSVToVipassanaMasters({
     else if (cleanPos.includes('ผู้ช่วยเลขา')) cleanPos = 'ผู้ช่วยเลขานุการพระวิปัสสนาจารย์';
 
     const stripped = stripLeadingTitles(cleanName);
+    const cleanEmailInput = cleanCell(email).toLowerCase();
 
-    // Check existing
-    const existingMatch = existingUsers.find((u) => {
-      if (email && (u.email || '').toLowerCase() === email.toLowerCase()) return true;
+    // Check existing Vipassana Master only (never overwrite regular faculty accounts)
+    const existingMatch = existingMastersOnly.find((u) => {
+      if (cleanEmailInput && (u.email || '').toLowerCase() === cleanEmailInput) return true;
       if (u.name.trim() === cleanName) return true;
       if (u.aliases && u.aliases.some((al) => al.trim() === cleanName || al.trim() === stripped)) return true;
       if (stripLeadingTitles(u.name || '') === stripped && stripped.length >= 3) return true;
@@ -306,16 +321,20 @@ export function parseCSVToVipassanaMasters({
     });
 
     // Auto generate email if not provided
-    const finalEmail = email.trim() || (existingMatch?.email || getNextEmail(result.length, result));
-    const finalPassword = password.trim() || getPassword(result.length);
+    const finalEmail = cleanEmailInput || (existingMatch?.email || getNextEmail(result.length, result));
+    const finalPassword = cleanCell(password) || getPassword(result.length);
+    const cleanEcclesiastical = cleanOptionalField(ecclesiasticalTitle);
+    const cleanDepartment = cleanOptionalField(department);
+    const cleanContactAddress = cleanOptionalField(contactAddress);
+    const cleanNameEn = cleanOptionalField(nameEn);
 
     result.push({
       name: cleanName,
-      nameEn: nameEn.trim() || existingMatch?.nameEn,
+      nameEn: cleanNameEn || existingMatch?.nameEn,
       position: cleanPos,
-      ecclesiasticalTitle: ecclesiasticalTitle.trim() || existingMatch?.ecclesiasticalTitle || '',
-      department: department.trim() || existingMatch?.department || 'ฝ่ายวิปัสสนาธุระ / พระวิปัสสนาจารย์',
-      contactAddress: contactAddress.trim() || existingMatch?.contactAddress || '',
+      ecclesiasticalTitle: cleanEcclesiastical || (existingMatch?.ecclesiasticalTitle && existingMatch.ecclesiasticalTitle !== '-' ? existingMatch.ecclesiasticalTitle : ''),
+      department: cleanDepartment || existingMatch?.department || 'ฝ่ายวิปัสสนาธุระ / พระวิปัสสนาจารย์',
+      contactAddress: cleanContactAddress || (existingMatch?.contactAddress && existingMatch.contactAddress !== '-' ? existingMatch.contactAddress : ''),
       email: finalEmail,
       password: finalPassword,
       isExisting: !!existingMatch,

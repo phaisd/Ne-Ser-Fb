@@ -441,7 +441,7 @@ export function VipassanaMasterSlipTab({ currentMasters }: VipassanaMasterSlipTa
                           <h4 className={`font-black text-slate-900 ${slipsLayout === 'SIX_PER_PAGE' ? 'text-xs sm:text-[13.5px]' : 'text-sm sm:text-base'} leading-snug tracking-tight`}>
                             {m.name}
                           </h4>
-                          {m.ecclesiasticalTitle && (
+                          {m.ecclesiasticalTitle && m.ecclesiasticalTitle !== '-' && (
                             <span className="text-[9px] sm:text-[10.5px] font-bold text-amber-800 bg-amber-50 px-1.5 py-0.2 rounded border border-amber-200/60">
                               {m.ecclesiasticalTitle}
                             </span>

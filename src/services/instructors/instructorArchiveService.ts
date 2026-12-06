@@ -1,5 +1,6 @@
 import { InstructorAccount, ArchivedInstructor, UserRole } from '@/types';
 import { readLocalJson, writeLocalJson, getSheetsClient } from '../storageHelper';
+import { getInstructorAccounts, syncInstructorToSheet } from './instructorDirectoryService';
 
 // ----------------- ARCHIVE & RESTORE INSTRUCTORS -----------------
 
@@ -14,7 +15,10 @@ export async function archiveInstructors(
   message?: string;
 }> {
   const idsSet = new Set(userIds.map((id) => String(id).trim().toLowerCase()));
-  const localList = readLocalJson<InstructorAccount[]>('instructors.json', []);
+  const gClient = getSheetsClient();
+  const localList = gClient
+    ? await getInstructorAccounts()
+    : readLocalJson<InstructorAccount[]>('instructors.json', []);
   const archiveList = readLocalJson<ArchivedInstructor[]>('instructors_archive.json', []);
 
   const archivedIds: string[] = [];
@@ -61,7 +65,6 @@ export async function archiveInstructors(
   writeLocalJson('instructors_archive.json', updatedArchive);
 
   // 2. Synchronize with Google Sheets (Archive to Instructors_Archive sheet tab)
-  const gClient = getSheetsClient();
   if (gClient && archivedIds.length > 0) {
     try {
       await gClient.ensureSheetsExist(['Instructors_Archive']);
@@ -204,22 +207,11 @@ export async function restoreInstructor(userId: string): Promise<InstructorAccou
   localList.unshift(activeInstructor);
   writeLocalJson('instructors.json', localList);
 
-  // 3. Sync with Google Sheets
+  // 3. Sync with Google Sheets using standard 17-column writer (prevents schema/column shift)
   const gClient = getSheetsClient();
   if (gClient) {
     try {
-      await gClient.ensureSheetsExist(['Instructors']);
-      await gClient.appendValues('Instructors!A:I', [[
-        activeInstructor.id,
-        activeInstructor.name,
-        activeInstructor.email,
-        activeInstructor.gmail || '',
-        activeInstructor.department || '',
-        activeInstructor.role || 'INSTRUCTOR',
-        'TRUE',
-        'FALSE',
-        new Date().toISOString(),
-      ]]);
+      await syncInstructorToSheet(activeInstructor);
 
       // Clear row from Instructors_Archive
       const archiveRows = await gClient.getValues('Instructors_Archive!A2:A');
