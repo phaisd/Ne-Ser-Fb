@@ -2,6 +2,7 @@
 
 import React from 'react';
 import type { MeditationPeriodConfig } from '@/types';
+import { computeEventDayDateInfo, formatAttendanceNumeral } from './attendanceEvalHelpers';
 
 export interface PrintAttendanceRow {
   registrationId: string;
@@ -30,6 +31,7 @@ interface VipassanaAttendancePrintSheetProps {
   printBlankRows: boolean;
   hideCheckmarks?: boolean;
   showPrintDate?: boolean;
+  useThaiNumerals?: boolean;
   customLocation?: string;
   customLocationEn?: string;
   eventStartDate?: string;
@@ -51,6 +53,7 @@ export const VipassanaAttendancePrintSheet: React.FC<VipassanaAttendancePrintShe
   printBlankRows,
   hideCheckmarks = false,
   showPrintDate = true,
+  useThaiNumerals = false,
   customLocation,
   customLocationEn,
   eventStartDate,
@@ -60,20 +63,24 @@ export const VipassanaAttendancePrintSheet: React.FC<VipassanaAttendancePrintShe
   eventYearTh = '2569',
   eventYearCe = '2026',
 }) => {
-  // 1. Calculate Day of Month
-  let computedDayNumber = 11 + (selectedDayNumber || 1); // Default: Day 1 = 12 Dec, Day 2 = 13 Dec ...
-  if (eventStartDate) {
-    try {
-      const startD = new Date(eventStartDate);
-      if (!isNaN(startD.getTime())) {
-        startD.setDate(startD.getDate() + ((selectedDayNumber || 1) - 1));
-        computedDayNumber = startD.getDate();
-      }
-    } catch {}
-  }
+  // 1. Compute synchronized Day/Month/Year from eventStartDate (default: Day 1 = 12 Dec)
+  const dayInfo = computeEventDayDateInfo(
+    eventStartDate,
+    selectedDayNumber || 1,
+    parseInt(eventYearCe, 10) || 2026
+  );
 
-  const dayDisplayTh = showPrintDate && selectedDayNumber ? String(computedDayNumber) : '..........';
-  const dayDisplayEn = showPrintDate && selectedDayNumber ? String(computedDayNumber) : '..........';
+  const fmtTh = (val: string | number | undefined | null) =>
+    formatAttendanceNumeral(val, useThaiNumerals);
+
+  const dayDisplayTh =
+    showPrintDate && selectedDayNumber ? fmtTh(dayInfo.dayOfMonth) : '..........';
+  const dayDisplayEn =
+    showPrintDate && selectedDayNumber ? String(dayInfo.dayOfMonth) : '..........';
+  const monthDisplayTh = dayInfo.monthLongTh;
+  const monthDisplayEn = dayInfo.monthLongEn;
+  const yearDisplayTh = fmtTh(eventYearTh);
+  const groupNumDisplayTh = fmtTh(selectedGroup !== 'ALL' ? selectedGroup : '3');
 
   // 2. Format Thai Location
   const defaultLocationTh = 'อาคารวิปัสสนาธุระ (อาคารสมเด็จพระพุฒาจารย์ (อาจ อาสภมหาเถร) มจร';
@@ -171,7 +178,7 @@ export const VipassanaAttendancePrintSheet: React.FC<VipassanaAttendancePrintShe
               </h3>
               <p className="text-xs">{locationDisplayEn}</p>
               <p className="text-xs pt-1">
-                Date( &nbsp; &nbsp;{dayDisplayEn}&nbsp; &nbsp; / December / {eventYearCe} )
+                Date( &nbsp; &nbsp;{dayDisplayEn}&nbsp; &nbsp; / {monthDisplayEn} / {eventYearCe} )
               </p>
             </div>
 
@@ -317,21 +324,21 @@ export const VipassanaAttendancePrintSheet: React.FC<VipassanaAttendancePrintShe
                 บัญชีเช็คชื่อและเวลาปฏิบัติวิปัสสนากัมมัฏฐาน แต่ละวัน
               </h2>
               <h3 className="text-xs sm:text-sm font-semibold">
-                นิสิตคณะพุทธศาสตร์ ชั้นปีที่ 1 - 4 ปีการศึกษา {eventYearTh} (บรรพชิต)
+                นิสิตคณะพุทธศาสตร์ ชั้นปีที่ {fmtTh('1 - 4')} ปีการศึกษา {yearDisplayTh} (บรรพชิต)
               </h3>
               <p className="text-xs">{locationDisplayTh}</p>
               <p className="text-xs pt-1">
-                วัน ........................... ที่ &nbsp; &nbsp;{dayDisplayTh}&nbsp; &nbsp; เดือน ธันวาคม พ.ศ. {eventYearTh}
+                วัน ........................... ที่ &nbsp; &nbsp;{dayDisplayTh}&nbsp; &nbsp; เดือน {monthDisplayTh} พ.ศ. {yearDisplayTh}
               </p>
             </div>
 
             {/* Subhead: Group and Big Number Watermark */}
             <div className="flex items-center justify-between border-b-2 border-black pb-1">
               <div className="text-base font-bold font-sans">
-                กลุ่มที่ : {selectedGroup !== 'ALL' ? `${selectedGroup} (ไทย)` : '3 (ไทย)'}
+                กลุ่มที่ : {groupNumDisplayTh} (ไทย)
               </div>
               <div className="text-2xl font-black font-sans px-2 border border-black rounded">
-                {selectedGroup !== 'ALL' ? selectedGroup : '3'}
+                {groupNumDisplayTh}
               </div>
             </div>
 
@@ -356,19 +363,19 @@ export const VipassanaAttendancePrintSheet: React.FC<VipassanaAttendancePrintShe
                 <tr className="border-b border-black text-[9px]">
                   <th className="border-r border-black p-1 w-[70px]">
                     <div>{p1Conf.nameTh}</div>
-                    <div className="font-mono text-[8px]">{p1Conf.time}</div>
+                    <div className="font-mono text-[8px]">{fmtTh(p1Conf.time)}</div>
                   </th>
                   <th className="border-r border-black p-1 w-[70px]">
                     <div>{p2Conf.nameTh}</div>
-                    <div className="font-mono text-[8px]">{p2Conf.time}</div>
+                    <div className="font-mono text-[8px]">{fmtTh(p2Conf.time)}</div>
                   </th>
                   <th className="border-r border-black p-1 w-[70px]">
                     <div>{p3Conf.nameTh}</div>
-                    <div className="font-mono text-[8px]">{p3Conf.time}</div>
+                    <div className="font-mono text-[8px]">{fmtTh(p3Conf.time)}</div>
                   </th>
                   <th className="border-r border-black p-1 w-[70px]">
                     <div>{p4Conf.nameTh}</div>
-                    <div className="font-mono text-[8px]">{p4Conf.time}</div>
+                    <div className="font-mono text-[8px]">{fmtTh(p4Conf.time)}</div>
                   </th>
                 </tr>
               </thead>
@@ -376,11 +383,11 @@ export const VipassanaAttendancePrintSheet: React.FC<VipassanaAttendancePrintShe
                 {printBlankRows
                   ? Array.from({ length: 22 }, (_, idx) => (
                       <tr key={idx} className="border-b border-black/70 h-7 text-[9.5px]">
-                        <td className="border-r border-black/70 font-mono text-[9px]">{idx + 1}</td>
+                        <td className="border-r border-black/70 font-mono text-[9px]">{fmtTh(idx + 1)}</td>
                         <td className="border-r border-black/70"></td>
                         <td className="border-r border-black/70"></td>
                         <td className="border-r border-black/70"></td>
-                        <td className="border-r border-black/70">{selectedGroup !== 'ALL' ? selectedGroup : ''}</td>
+                        <td className="border-r border-black/70">{selectedGroup !== 'ALL' ? fmtTh(selectedGroup) : ''}</td>
                         <td className="border-r border-black/70"></td>
                         <td className="border-r border-black/70"></td>
                         <td className="border-r border-black/70"></td>
@@ -390,14 +397,14 @@ export const VipassanaAttendancePrintSheet: React.FC<VipassanaAttendancePrintShe
                     ))
                   : attendanceRows.map((row, idx) => (
                       <tr key={idx} className="border-b border-black/70 h-6 text-[9.5px]">
-                        <td className="border-r border-black/70 font-mono text-[9px] p-0.5">{idx + 1}</td>
+                        <td className="border-r border-black/70 font-mono text-[9px] p-0.5">{fmtTh(idx + 1)}</td>
                         <td className="border-r border-black/70 font-mono p-0.5 font-bold text-slate-900">{row.groupSpecificCode || '-'}</td>
-                        <td className="border-r border-black/70 font-mono p-0.5 font-semibold">{row.studentCode}</td>
+                        <td className="border-r border-black/70 font-mono p-0.5 font-semibold">{fmtTh(row.studentCode)}</td>
                         <td className="border-r border-black/70 text-left px-1.5 p-0.5 truncate max-w-[170px]">
                           {row.studentName}
                         </td>
                         <td className="border-r border-black/70 p-0.5">
-                          {row.groupNumber || (selectedGroup !== 'ALL' ? selectedGroup : '')}
+                          {fmtTh(row.groupNumber || (selectedGroup !== 'ALL' ? selectedGroup : ''))}
                         </td>
                         <td className="border-r border-black/70 p-0.5 text-center">
                           {!hideCheckmarks && (row.p1 === 'PRESENT' ? '✓' : row.p1 === 'LATE' ? 'สาย' : row.p1 === 'SICK' ? 'ป่วย' : row.p1 === 'ABSENT' ? 'ขาด' : '')}
@@ -433,7 +440,7 @@ export const VipassanaAttendancePrintSheet: React.FC<VipassanaAttendancePrintShe
                   ) : (
                     '................................................................./...........................................................................'
                   )}{' '}
-                  อาจารย์ประจำกลุ่ม กลุ่มที่ : {selectedGroup !== 'ALL' ? selectedGroup : '3'}
+                  อาจารย์ประจำกลุ่ม กลุ่มที่ : {groupNumDisplayTh}
                 </div>
 
                 {/* ช่องชื่อของอาจารย์ผู้ดูแล หรือเจ้าหน้าที่ ที่สแกนตรวจเช็ค (กรณีสแกน QR Code) */}
@@ -456,7 +463,7 @@ export const VipassanaAttendancePrintSheet: React.FC<VipassanaAttendancePrintShe
                     <div>• นิสิตจะต้องลงชื่อตามช่วงเวลาที่กำหนดให้ข้างต้นนี้ หากไม่ลงชื่อตามช่วงเวลาที่กำหนด ถือว่าขาดในช่วงระยะเวลานั้น ๆ</div>
                     <div>• หากขาด ๔ ช่วงเวลา เท่ากับว่าขาด ๑ วัน และถือว่าไม่ผ่านการปฏิบัติ</div>
                   </div>
-                  <span className="font-mono font-bold text-xs">1</span>
+                  <span className="font-mono font-bold text-xs">{fmtTh(1)}</span>
                 </div>
               </div>
             </div>

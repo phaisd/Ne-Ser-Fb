@@ -4,6 +4,124 @@ import type {
   PeriodStatus,
   StudentAttendanceRow,
 } from './attendance-sheet';
+import { toThaiDigits } from '@/lib/utils/thai-formatters';
+
+const THAI_MONTHS_SHORT = [
+  'ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.',
+  'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.',
+] as const;
+
+const THAI_MONTHS_LONG = [
+  'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน',
+  'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม',
+] as const;
+
+const ENGLISH_MONTHS_LONG = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
+] as const;
+
+export interface EventDayDateInfo {
+  dayNumber: number;
+  dayOfMonth: number;
+  monthIndex: number;
+  monthShortTh: string;
+  monthLongTh: string;
+  monthLongEn: string;
+  yearCe: string;
+  yearTh: string;
+}
+
+/**
+ * Parses an event date string (`YYYY-MM-DD`, ISO timestamp, or `DD/MM/YYYY` CE/BE)
+ * into a local Date without UTC midnight timezone drift.
+ */
+export function parseEventDateLocal(dateStr?: string | null): Date | null {
+  if (!dateStr) return null;
+  const trimmed = String(dateStr).trim();
+  if (!trimmed) return null;
+
+  // 1. ISO date prefix: YYYY-MM-DD (or YYYY-MM-DDTHH:mm...)
+  const isoMatch = trimmed.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (isoMatch) {
+    let year = parseInt(isoMatch[1], 10);
+    const month = parseInt(isoMatch[2], 10);
+    const day = parseInt(isoMatch[3], 10);
+    if (year > 2400) year -= 543;
+    const d = new Date(year, month - 1, day);
+    if (!isNaN(d.getTime())) return d;
+  }
+
+  // 2. Slash format: DD/MM/YYYY (supports Buddhist Era e.g. 12/12/2569)
+  const slashMatch = trimmed.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  if (slashMatch) {
+    const day = parseInt(slashMatch[1], 10);
+    const month = parseInt(slashMatch[2], 10);
+    let year = parseInt(slashMatch[3], 10);
+    if (year > 2400) year -= 543;
+    const d = new Date(year, month - 1, day);
+    if (!isNaN(d.getTime())) return d;
+  }
+
+  const parsed = new Date(trimmed);
+  return isNaN(parsed.getTime()) ? null : parsed;
+}
+
+/**
+ * Computes exact calendar date info for Day N (1-based) of an event,
+ * ensuring the dropdown selector, live scanner, and printed A4 sheet stay 100% synchronized.
+ */
+export function computeEventDayDateInfo(
+  eventStartDate: string | undefined,
+  dayNumber: number,
+  fallbackYearCe: number = 2026
+): EventDayDateInfo {
+  const safeDay = Math.max(1, Math.floor(dayNumber || 1));
+  const baseDate = parseEventDateLocal(eventStartDate) || new Date(fallbackYearCe, 11, 12); // Default: 12 Dec
+  const target = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate() + (safeDay - 1));
+  const monthIdx = target.getMonth();
+  const yearCeNum = target.getFullYear();
+
+  return {
+    dayNumber: safeDay,
+    dayOfMonth: target.getDate(),
+    monthIndex: monthIdx,
+    monthShortTh: THAI_MONTHS_SHORT[monthIdx] || 'ธ.ค.',
+    monthLongTh: THAI_MONTHS_LONG[monthIdx] || 'ธันวาคม',
+    monthLongEn: ENGLISH_MONTHS_LONG[monthIdx] || 'December',
+    yearCe: String(yearCeNum),
+    yearTh: String(yearCeNum + 543),
+  };
+}
+
+/**
+ * Computes how many day options should appear in the selector (at least minDays, up to 31).
+ */
+export function computeEventTotalDays(
+  eventStartDate?: string,
+  eventEndDate?: string,
+  minDays: number = 12
+): number {
+  const start = parseEventDateLocal(eventStartDate);
+  const end = parseEventDateLocal(eventEndDate);
+  if (start && end && end >= start) {
+    const diffDays = Math.round((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1;
+    return Math.max(minDays, Math.min(31, diffDays));
+  }
+  return minDays;
+}
+
+/**
+ * Formats numbers as Thai numerals (๐-๙) or standard Arabic numerals (0-9).
+ */
+export function formatAttendanceNumeral(
+  value: string | number | undefined | null,
+  useThaiNumerals: boolean
+): string {
+  if (value === undefined || value === null) return '';
+  const text = String(value);
+  return useThaiNumerals ? toThaiDigits(text) : text;
+}
 
 export type AttendancePeriodKey = 'p1' | 'p2' | 'p3' | 'p4';
 

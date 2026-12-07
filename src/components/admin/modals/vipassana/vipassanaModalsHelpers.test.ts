@@ -7,7 +7,11 @@ import {
 } from './evaluationExportHelpers';
 import {
   computeDailyAttendanceStats,
+  computeEventDayDateInfo,
+  computeEventTotalDays,
   evaluateLateAttendanceState,
+  formatAttendanceNumeral,
+  parseEventDateLocal,
   parseStartMinutes,
 } from './attendanceEvalHelpers';
 import type { StudentEvaluationRow } from '../evaluation';
@@ -186,5 +190,41 @@ describe('attendanceEvalHelpers', () => {
       sickCount: 1,
       riskCount: 1,
     });
+  });
+
+  it('parses event start dates without timezone shift and syncs Day 1 to Dec 12 (not Dec 11)', () => {
+    const parsedIso = parseEventDateLocal('2026-12-12');
+    expect(parsedIso?.getFullYear()).toBe(2026);
+    expect(parsedIso?.getMonth()).toBe(11); // December
+    expect(parsedIso?.getDate()).toBe(12);
+
+    const parsedThaiSlash = parseEventDateLocal('12/12/2569');
+    expect(parsedThaiSlash?.getFullYear()).toBe(2026);
+    expect(parsedThaiSlash?.getDate()).toBe(12);
+
+    const day1 = computeEventDayDateInfo('2026-12-12', 1);
+    expect(day1.dayOfMonth).toBe(12);
+    expect(day1.monthShortTh).toBe('ธ.ค.');
+    expect(day1.monthLongTh).toBe('ธันวาคม');
+    expect(day1.monthLongEn).toBe('December');
+    expect(day1.yearTh).toBe('2569');
+
+    const day10 = computeEventDayDateInfo('2026-12-12', 10);
+    expect(day10.dayOfMonth).toBe(21);
+
+    // Fallback when startDate is missing also starts at Dec 12
+    expect(computeEventDayDateInfo(undefined, 1).dayOfMonth).toBe(12);
+
+    // Total days calculation
+    expect(computeEventTotalDays('2026-12-12', '2026-12-21', 12)).toBe(12);
+    expect(computeEventTotalDays('2026-12-12', '2026-12-26', 12)).toBe(15);
+  });
+
+  it('formats numerals in Thai or Arabic depending on toggle', () => {
+    expect(formatAttendanceNumeral('12', true)).toBe('๑๒');
+    expect(formatAttendanceNumeral('04.00-04.30', true)).toBe('๐๔.๐๐-๐๔.๓๐');
+    expect(formatAttendanceNumeral('2569', true)).toBe('๒๕๖๙');
+    expect(formatAttendanceNumeral('12', false)).toBe('12');
+    expect(formatAttendanceNumeral(3, true)).toBe('๓');
   });
 });

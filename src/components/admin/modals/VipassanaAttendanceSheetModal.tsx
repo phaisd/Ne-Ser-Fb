@@ -40,7 +40,10 @@ import { VipassanaCombinedEvaluationModal } from './VipassanaCombinedEvaluationM
 import { VipassanaAttendancePrintSheet, VipassanaGroupAssignmentModal } from './vipassana';
 import {
   computeDailyAttendanceStats,
+  computeEventDayDateInfo,
+  computeEventTotalDays,
   evaluateLateAttendanceState,
+  formatAttendanceNumeral,
 } from './vipassana/attendanceEvalHelpers';
 import { VipassanaAttendancePrintControls } from './vipassana/VipassanaAttendancePrintControls';
 import {
@@ -86,6 +89,20 @@ export function VipassanaAttendanceSheetModal({
   const [printBlankRows, setPrintBlankRows] = useState(false);
   const [hideCheckmarks, setHideCheckmarks] = useState(false);
   const [showPrintDate, setShowPrintDate] = useState(true);
+  const [useThaiNumerals, setUseThaiNumerals] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    try {
+      return window.localStorage.getItem('mcu_attendance_thai_numerals_v1') === 'true';
+    } catch {
+      return false;
+    }
+  });
+  const handleSetUseThaiNumerals = (val: boolean) => {
+    setUseThaiNumerals(val);
+    try {
+      window.localStorage.setItem('mcu_attendance_thai_numerals_v1', String(val));
+    } catch {}
+  };
   const [customLocation, setCustomLocation] = useState<string>(
     event.location || 'อาคารวิปัสสนาธุระ (อาคารสมเด็จพระพุฒาจารย์ (อาจ อาสภมหาเถร) มจร'
   );
@@ -642,21 +659,74 @@ export function VipassanaAttendanceSheetModal({
                 </select>
               </div>
 
-              {/* Day Selector */}
+              {/* Day Selector (Synchronized with event.startDate + Manual Blank '.......' option) */}
               <div className="flex items-center gap-1 bg-white px-2.5 py-1 rounded-xl border border-slate-300 shadow-2xs">
                 <Calendar className="w-3.5 h-3.5 text-amber-600 shrink-0" />
                 <span className="font-bold text-slate-700">วันที่:</span>
                 <select
-                  value={selectedDayNumber}
-                  onChange={(e) => setSelectedDayNumber(parseInt(e.target.value, 10))}
+                  value={showPrintDate ? String(selectedDayNumber) : 'BLANK'}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (val === 'BLANK') {
+                      setShowPrintDate(false);
+                    } else {
+                      setSelectedDayNumber(parseInt(val, 10));
+                      setShowPrintDate(true);
+                    }
+                  }}
                   className="bg-transparent font-bold text-amber-950 outline-none cursor-pointer"
                 >
-                  {Array.from({ length: 12 }, (_, i) => i + 1).map((d) => (
-                    <option key={d} value={d}>
-                      วันที่ {d} ({10 + d} ธ.ค.)
-                    </option>
-                  ))}
+                  <option value="BLANK">....... (เว้นว่างให้กรอกวันที่เอง)</option>
+                  {Array.from(
+                    { length: computeEventTotalDays(event.startDate, event.endDate, 12) },
+                    (_, i) => i + 1
+                  ).map((d) => {
+                    const info = computeEventDayDateInfo(
+                      event.startDate,
+                      d,
+                      parseInt(eventYearCe, 10) || 2026
+                    );
+                    const dText = formatAttendanceNumeral(d, useThaiNumerals);
+                    const domText = formatAttendanceNumeral(info.dayOfMonth, useThaiNumerals);
+                    return (
+                      <option key={d} value={String(d)}>
+                        วันที่ {dText} ({domText} {info.monthShortTh})
+                      </option>
+                    );
+                  })}
                 </select>
+              </div>
+
+              {/* Thai / Arabic Numeral Toggle for Official Document */}
+              <div
+                className="flex items-center gap-1 bg-white px-2 py-0.5 rounded-xl border border-slate-300 shadow-2xs"
+                title="เลือกรูปแบบตัวเลขบนเอกสารทางการ (เลขอารบิก 0-9 หรือ เลขไทย ๐-๙)"
+              >
+                <span className="font-bold text-slate-600 text-[11px] px-0.5">ตัวเลข:</span>
+                <div className="inline-flex rounded-lg bg-slate-100 p-0.5 gap-0.5">
+                  <button
+                    type="button"
+                    onClick={() => handleSetUseThaiNumerals(false)}
+                    className={`px-2 py-0.5 rounded-md text-[11px] font-bold transition cursor-pointer ${
+                      !useThaiNumerals
+                        ? 'bg-purple-700 text-white shadow-2xs'
+                        : 'text-slate-600 hover:bg-white'
+                    }`}
+                  >
+                    123
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleSetUseThaiNumerals(true)}
+                    className={`px-2 py-0.5 rounded-md text-[11px] font-bold transition cursor-pointer ${
+                      useThaiNumerals
+                        ? 'bg-amber-600 text-white shadow-2xs'
+                        : 'text-slate-600 hover:bg-white'
+                    }`}
+                  >
+                    ๑๒๓ ไทย
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -1075,6 +1145,7 @@ export function VipassanaAttendanceSheetModal({
                 eventYearTh={eventYearTh}
                 eventYearCe={eventYearCe}
                 showPrintDate={showPrintDate}
+                useThaiNumerals={useThaiNumerals}
                 customLocation={customLocation}
                 eventStartDate={event.startDate}
               />
@@ -1118,6 +1189,7 @@ export function VipassanaAttendanceSheetModal({
                 eventYearTh={eventYearTh}
                 eventYearCe={eventYearCe}
                 showPrintDate={showPrintDate}
+                useThaiNumerals={useThaiNumerals}
                 customLocation={customLocation}
                 eventStartDate={event.startDate}
               />

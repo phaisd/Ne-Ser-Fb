@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import type { StudentEvent, EventRegistration } from '@/types/event';
 import { formatGroupDisplay } from '@/lib/events/groupImport';
+import { computeEventDayDateInfo, computeEventTotalDays } from '../attendanceEvalHelpers';
 import { PERIOD_CONFIG, type PeriodKey } from './types';
 
 export interface ScannerHeaderControlsProps {
@@ -213,11 +214,17 @@ export const ScannerHeaderControls: React.FC<ScannerHeaderControlsProps> = ({
                 onChange={(e) => setSelectedDayNumber(parseInt(e.target.value, 10))}
                 className="bg-transparent font-bold text-amber-950 focus:outline-hidden cursor-pointer"
               >
-                {Array.from({ length: 12 }, (_, i) => i + 1).map((d) => (
-                  <option key={d} value={d}>
-                    วันที่ {d} ({10 + d} ธ.ค.)
-                  </option>
-                ))}
+                {Array.from(
+                  { length: computeEventTotalDays(event.startDate, event.endDate, 12) },
+                  (_, i) => i + 1
+                ).map((d) => {
+                  const info = computeEventDayDateInfo(event.startDate, d);
+                  return (
+                    <option key={d} value={d}>
+                      วันที่ {d} ({info.dayOfMonth} {info.monthShortTh})
+                    </option>
+                  );
+                })}
               </select>
             </div>
 
