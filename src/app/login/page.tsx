@@ -406,6 +406,7 @@ function LoginForm() {
             pendingChangeUser?.id ||
             pendingChangeUser?.email ||
             email,
+          email: pendingChangeUser?.email || email,
           role: pendingChangeUser?.role,
           newPassword,
           confirmPassword,

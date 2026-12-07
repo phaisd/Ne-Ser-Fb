@@ -404,8 +404,13 @@ export async function POST(request: Request) {
         }
       } else {
         updatedOk = await updateInstructorPassword(targetId, newPassword);
+        if (!updatedOk && email && email !== targetId) {
+          updatedOk = await updateInstructorPassword(email, newPassword);
+        }
         if (updatedOk) {
-          updatedUser = await authenticateInstructor(targetId, newPassword);
+          updatedUser =
+            (await authenticateInstructor(targetId, newPassword)) ||
+            (email && email !== targetId ? await authenticateInstructor(email, newPassword) : null);
         }
       }
 

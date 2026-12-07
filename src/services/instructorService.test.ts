@@ -250,4 +250,73 @@ describe('instructorService & Authentication', () => {
     expect(accounts.find((a) => a.role === 'VIPASSANA_MASTER')?.email).toBe('vipassana06@mcu.ac.th');
     expect(accounts.find((a) => a.role === 'INSTRUCTOR')?.email).toBe('yongyut.dhi@mcu.ac.th');
   });
+
+  it('updates password and persists hash + hasChangedPassword to Google Sheets when Vipassana Master exists only in Sheets (Vercel cold start)', async () => {
+    const sheetRows: string[][] = [
+      [
+        'vp-yongyut-06',
+        'พระมหายงยุทธ ธีรธมฺโม, ผศ.ดร.',
+        'Phramaha Yongyut',
+        'vipassana06@mcu.ac.th',
+        '',
+        'คณะพุทธศาสตร์',
+        'พระวิปัสสนาจารย์',
+        'VIPASSANA_MASTER',
+        'TRUE',
+        'FALSE',
+        'พระมหายงยุทธ ธีรธมฺโม, ผศ.ดร.;vipassana06@mcu.ac.th',
+        '2026-12-07T00:00:00Z',
+        'FALSE',
+        '',
+        'คณะพุทธศาสตร์',
+        '',
+        'Vp@2569#06',
+      ],
+    ];
+
+    let savedSheetRow: string[] | null = null;
+    const mockSheetsClient = {
+      ensureSheetsExist: vi.fn().mockResolvedValue(undefined),
+      getValues: vi.fn(async (range: string) => {
+        if (range.startsWith('Instructors!A1:')) {
+          return [['id', 'name']];
+        }
+        if (range.startsWith('Instructors_Archive!')) {
+          return [];
+        }
+        return savedSheetRow ? [savedSheetRow] : sheetRows;
+      }),
+      updateValues: vi.fn(async (range: string, values: string[][]) => {
+        if (range.startsWith('Instructors!A2:S2') && values?.[0]) {
+          savedSheetRow = values[0];
+        }
+      }),
+      appendValues: vi.fn(),
+    };
+
+    vi.mocked(storageHelper.getSheetsClient).mockReturnValue(mockSheetsClient as any);
+    // Simulate Vercel cold start where bundled instructors.json does NOT contain the newly imported Vipassana Master
+    const ephemeralLocal: InstructorAccount[] = [];
+    vi.mocked(storageHelper.readLocalJson).mockImplementation((file: string) =>
+      file === 'instructors.json' ? ephemeralLocal : ([] as any)
+    );
+
+    const ok = await instructorService.updateInstructorPassword('vp-yongyut-06', 'YongyutNew@2569');
+    expect(ok).toBe(true);
+    expect(savedSheetRow).not.toBeNull();
+    expect(savedSheetRow?.[16]).toBe('Vp@2569#06'); // defaultPassword preserved
+    expect(savedSheetRow?.[17]).toMatch(/^\$2[aby]\$\d{2}\$/); // persisted bcrypt hash
+    expect(savedSheetRow?.[18]).toBe('TRUE'); // hasChangedPassword persisted
+
+    // Simulate brand-new Vercel cold start (empty local JSON) authenticating with the new password
+    vi.mocked(storageHelper.readLocalJson).mockReturnValue([] as any);
+    const authed = await instructorService.authenticateInstructor(
+      'vipassana06@mcu.ac.th',
+      'YongyutNew@2569'
+    );
+    expect(authed).not.toBeNull();
+    expect(authed?.id).toBe('vp-yongyut-06');
+    expect(authed?.role).toBe('VIPASSANA_MASTER');
+    expect(authed?.hasChangedPassword).toBe(true);
+  });
 });

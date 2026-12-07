@@ -576,7 +576,28 @@ export async function toggleUserSuspension(
   reason?: string
 ): Promise<{ success: boolean; message: string; user?: InstructorAccount }> {
   const list = readLocalJson<InstructorAccount[]>('instructors.json', []);
-  const idx = list.findIndex((u) => u.id === userId || u.email === userId);
+  const cleanId = (userId || '').trim().toLowerCase();
+  let idx = list.findIndex(
+    (u) =>
+      (u.id || '').toLowerCase() === cleanId ||
+      (u.email || '').toLowerCase() === cleanId ||
+      (u.gmail || '').toLowerCase() === cleanId
+  );
+
+  if (idx === -1) {
+    const allInstructors = await getInstructorAccounts();
+    const matched = allInstructors.find(
+      (u) =>
+        (u.id || '').toLowerCase() === cleanId ||
+        (u.email || '').toLowerCase() === cleanId ||
+        (u.gmail || '').toLowerCase() === cleanId
+    );
+    if (matched) {
+      list.push({ ...matched });
+      idx = list.length - 1;
+    }
+  }
+
   if (idx === -1) {
     return { success: false, message: 'ไม่พบบัญชีผู้ใช้งานที่ระบุ' };
   }
@@ -607,27 +628,67 @@ export async function toggleUserSuspension(
 
 export async function resetUserPassword(userId: string, newPassword: string = 'mcu123456'): Promise<boolean> {
   const list = readLocalJson<InstructorAccount[]>('instructors.json', []);
-  const idx = list.findIndex((u) => u.id === userId || u.email === userId);
+  const cleanId = (userId || '').trim().toLowerCase();
+  let idx = list.findIndex(
+    (u) =>
+      (u.id || '').toLowerCase() === cleanId ||
+      (u.email || '').toLowerCase() === cleanId ||
+      (u.gmail || '').toLowerCase() === cleanId ||
+      u.previousIds?.some((p) => p.toLowerCase() === cleanId)
+  );
+
+  if (idx === -1) {
+    const allInstructors = await getInstructorAccounts();
+    const matched = allInstructors.find(
+      (u) =>
+        (u.id || '').toLowerCase() === cleanId ||
+        (u.email || '').toLowerCase() === cleanId ||
+        (u.gmail || '').toLowerCase() === cleanId ||
+        u.previousIds?.some((p) => p.toLowerCase() === cleanId)
+    );
+    if (matched) {
+      list.push({ ...matched });
+      idx = list.length - 1;
+    }
+  }
+
   if (idx === -1) return false;
   if (list[idx].email === 'phaisal.dis@mcu.ac.th' || list[idx].isSuperAdmin) {
     return false; // ไม่อนุญาตให้รีเซ็ตรหัสผ่านบัญชี Super Admin ผ่านปุ่มนี้
   }
   list[idx].password = newPassword;
+  list[idx].defaultPassword = newPassword;
   list[idx].hasChangedPassword = false;
   list[idx].updatedAt = new Date().toISOString();
   writeLocalJson('instructors.json', list);
+  await syncInstructorToSheet(list[idx]);
   return true;
 }
 
 export async function updateInstructorPassword(userId: string, newPassword: string): Promise<boolean> {
   const list = readLocalJson<InstructorAccount[]>('instructors.json', []);
   const cleanId = (userId || '').trim().toLowerCase();
-  const idx = list.findIndex(
-    (u) =>
-      (u.id || '').toLowerCase() === cleanId ||
-      (u.email || '').toLowerCase() === cleanId ||
-      u.previousIds?.some((p) => p.toLowerCase() === cleanId)
-  );
+  if (!cleanId) return false;
+
+  const matchesAccount = (u: InstructorAccount) =>
+    (u.id || '').toLowerCase() === cleanId ||
+    (u.email || '').toLowerCase() === cleanId ||
+    (u.gmail || '').toLowerCase() === cleanId ||
+    u.previousIds?.some((p) => p.toLowerCase() === cleanId) ||
+    u.aliases?.some((al) => al.toLowerCase() === cleanId);
+
+  let idx = list.findIndex(matchesAccount);
+
+  // Cloud fallback for Vercel serverless / freshly imported accounts (e.g. Vipassana Masters in Google Sheets)
+  if (idx === -1) {
+    const allInstructors = await getInstructorAccounts();
+    const matched = allInstructors.find(matchesAccount);
+    if (matched) {
+      list.push({ ...matched });
+      idx = list.length - 1;
+    }
+  }
+
   if (idx === -1) return false;
 
   const hashedPassword = await hashPassword(newPassword);
@@ -723,8 +784,8 @@ export async function deleteInstructorAccount(
           const targetEmail = (target.email || '').trim().toLowerCase();
           if (rId === cleanId || (targetEmail && rEmail === targetEmail)) {
             const rowNum = i + 2;
-            const emptyRow = Array(17).fill('');
-            await gClient.updateValues(`Instructors!A${rowNum}:Q${rowNum}`, [emptyRow]);
+            const emptyRow = Array(19).fill('');
+            await gClient.updateValues(`Instructors!A${rowNum}:S${rowNum}`, [emptyRow]);
           }
         }
       }
@@ -817,8 +878,8 @@ export async function mergeDuplicateInstructors(
           const rId = (rows[i][0] || '').trim().toLowerCase();
           if (rId === cleanDuplicate) {
             const rowNum = i + 2;
-            const emptyRow = Array(17).fill('');
-            await gClient.updateValues(`Instructors!A${rowNum}:Q${rowNum}`, [emptyRow]);
+            const emptyRow = Array(19).fill('');
+            await gClient.updateValues(`Instructors!A${rowNum}:S${rowNum}`, [emptyRow]);
           }
         }
       }

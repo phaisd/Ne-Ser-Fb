@@ -23,9 +23,28 @@ export const INSTRUCTORS_SHEET_HEADERS = [
   'contactAddress',
   'phoneNumber',
   'defaultPassword',
+  'passwordHash',
+  'hasChangedPassword',
 ];
 
+function isBcryptHashValue(val?: string): boolean {
+  return typeof val === 'string' && val.startsWith('$2') && val.length > 25;
+}
+
 function serializeInstructorSheetRow(instructor: InstructorAccount): string[] {
+  const safeDefaultPassword =
+    instructor.defaultPassword && !isBcryptHashValue(instructor.defaultPassword)
+      ? instructor.defaultPassword
+      : instructor.password && !isBcryptHashValue(instructor.password)
+      ? instructor.password
+      : 'Fb8323mcu';
+  const persistedHash =
+    instructor.hasChangedPassword && instructor.password
+      ? instructor.password
+      : isBcryptHashValue(instructor.password)
+      ? instructor.password || ''
+      : '';
+
   return [
     instructor.id || '',
     instructor.name || '',
@@ -43,16 +62,18 @@ function serializeInstructorSheetRow(instructor: InstructorAccount): string[] {
     instructor.ecclesiasticalTitle && instructor.ecclesiasticalTitle !== '-' ? instructor.ecclesiasticalTitle : '',
     instructor.contactAddress && instructor.contactAddress !== '-' ? instructor.contactAddress : '',
     instructor.phoneNumber || '',
-    instructor.defaultPassword || instructor.password || 'Fb8323mcu',
+    safeDefaultPassword,
+    persistedHash,
+    instructor.hasChangedPassword ? 'TRUE' : 'FALSE',
   ];
 }
 
 export async function ensureInstructorsSheetHeader(gClient: NonNullable<ReturnType<typeof getSheetsClient>>): Promise<void> {
   try {
-    const headerRows = await gClient.getValues('Instructors!A1:Q1');
+    const headerRows = await gClient.getValues('Instructors!A1:S1');
     const existingHeader = headerRows?.[0] || [];
     if (existingHeader.length < INSTRUCTORS_SHEET_HEADERS.length) {
-      await gClient.updateValues('Instructors!A1:Q1', [INSTRUCTORS_SHEET_HEADERS]);
+      await gClient.updateValues('Instructors!A1:S1', [INSTRUCTORS_SHEET_HEADERS]);
     }
   } catch {
     // Non-fatal if sheet header check fails
@@ -113,11 +134,11 @@ export async function syncInstructorToSheet(instructor: InstructorAccount): Prom
 
     if (rowIndex !== -1) {
       const sheetRowNum = rowIndex + 2;
-      await gClient.updateValues(`Instructors!A${sheetRowNum}:Q${sheetRowNum}`, [rowData]);
+      await gClient.updateValues(`Instructors!A${sheetRowNum}:S${sheetRowNum}`, [rowData]);
     } else {
-      // Write explicitly to A{nextRow}:Q{nextRow} instead of appendValues to prevent column-shift bugs
+      // Write explicitly to A{nextRow}:S{nextRow} instead of appendValues to prevent column-shift bugs
       const nextSheetRowNum = lastOccupiedRowIdx + 3; // lastOccupiedRowIdx=-1 -> row 2
-      await gClient.updateValues(`Instructors!A${nextSheetRowNum}:Q${nextSheetRowNum}`, [rowData]);
+      await gClient.updateValues(`Instructors!A${nextSheetRowNum}:S${nextSheetRowNum}`, [rowData]);
     }
   } catch (err) {
     console.warn('Google Sheets syncInstructorToSheet warning:', err);
@@ -129,7 +150,7 @@ export async function getInstructorAccounts(): Promise<InstructorAccount[]> {
   const gClient = getSheetsClient();
   if (gClient) {
     try {
-      const rows = await gClient.getValues('Instructors!A2:Q');
+      const rows = await gClient.getValues('Instructors!A2:S');
       if (rows && rows.length > 0) {
         const localById = new Map<string, InstructorAccount>();
         const localByEmail = new Map<string, InstructorAccount>();
@@ -214,6 +235,9 @@ export async function getInstructorAccounts(): Promise<InstructorAccount[]> {
           const sheetContactAddress = rawContactAddress && rawContactAddress !== '-' ? rawContactAddress : undefined;
           const sheetPhoneNumber = r[15] !== undefined && r[15] !== '' ? String(r[15]).trim() : undefined;
           const sheetPassword = r[16] !== undefined && r[16] !== '' ? String(r[16]).trim() : undefined;
+          const sheetPasswordHash = r[17] !== undefined && r[17] !== '' ? String(r[17]).trim() : undefined;
+          const sheetHasChangedPassword =
+            r[18] !== undefined && r[18] !== '' ? String(r[18]).trim().toUpperCase() : undefined;
 
           // Skip completely empty cleared rows
           if (!id && !name && !email && !gmail) {
@@ -266,6 +290,26 @@ export async function getInstructorAccounts(): Promise<InstructorAccount[]> {
             ].filter(Boolean))
           );
 
+          const resolvedHasChangedPassword =
+            sheetHasChangedPassword === 'TRUE'
+              ? true
+              : sheetHasChangedPassword === 'FALSE'
+              ? false
+              : Boolean(localMatch?.hasChangedPassword);
+          const resolvedDefaultPassword =
+            sheetPassword ||
+            localMatch?.defaultPassword ||
+            (localMatch?.password && !isBcryptHashValue(localMatch.password) ? localMatch.password : undefined) ||
+            'Fb8323mcu';
+          const resolvedPassword =
+            sheetHasChangedPassword === 'FALSE'
+              ? resolvedDefaultPassword
+              : sheetPasswordHash ||
+                (localMatch?.hasChangedPassword && localMatch?.password ? localMatch.password : undefined) ||
+                localMatch?.password ||
+                sheetPassword ||
+                'Fb8323mcu';
+
           return [{
             ...(localMatch || {}),
             id: id || localMatch?.id || 'inst-' + Date.now(),
@@ -278,8 +322,9 @@ export async function getInstructorAccounts(): Promise<InstructorAccount[]> {
             ecclesiasticalTitle: sheetEcclesiastical || (localMatch?.ecclesiasticalTitle && localMatch.ecclesiasticalTitle !== '-' ? localMatch.ecclesiasticalTitle : undefined),
             contactAddress: sheetContactAddress || (localMatch?.contactAddress && localMatch.contactAddress !== '-' ? localMatch.contactAddress : undefined),
             phoneNumber: sheetPhoneNumber || localMatch?.phoneNumber || undefined,
-            defaultPassword: sheetPassword || localMatch?.defaultPassword || localMatch?.password || 'Fb8323mcu',
-            password: localMatch?.password || sheetPassword || 'Fb8323mcu',
+            defaultPassword: resolvedDefaultPassword,
+            password: resolvedPassword,
+            hasChangedPassword: resolvedHasChangedPassword,
             role: isSuper ? 'SUPER_ADMIN' : effectiveRole,
             isActive: isActive,
             isSuspended: isSuspended,
@@ -860,7 +905,7 @@ export async function batchImportInstructors(
 
         if (existingRowNum) {
           updateBatches.push({
-            range: `Instructors!A${existingRowNum}:Q${existingRowNum}`,
+            range: `Instructors!A${existingRowNum}:S${existingRowNum}`,
             values: [rowData],
           });
         } else {
@@ -875,7 +920,7 @@ export async function batchImportInstructors(
       if (rowsToAppend.length > 0) {
         const startRow = lastOccupiedRowIdx + 3; // lastOccupiedRowIdx=-1 -> row 2
         const endRow = startRow + rowsToAppend.length - 1;
-        await gClient.updateValues(`Instructors!A${startRow}:Q${endRow}`, rowsToAppend);
+        await gClient.updateValues(`Instructors!A${startRow}:S${endRow}`, rowsToAppend);
       }
     } catch (err) {
       console.warn('Google Sheets batch sync warning in batchImportInstructors:', err);
