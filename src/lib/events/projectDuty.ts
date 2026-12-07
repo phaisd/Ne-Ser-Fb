@@ -52,8 +52,12 @@ export function hasProjectDuty(
     .filter(Boolean)
     .map((e) => String(e).toLowerCase().trim());
 
+  const stripRoleSuffix = (raw: string) =>
+    raw.replace(/\s*\((?:อาจารย์ผู้สอน|ผู้ดูแลระบบสูงสุด|ผู้ดูแลระบบ|เจ้าหน้าที่|พระวิปัสสนาจารย์|อาจารย์ผู้สอน\s*•\s*ช่วยงานเจ้าหน้าที่)\)\s*$/g, '').trim();
+
   const userNames = [
     user.name,
+    user.name ? stripRoleSuffix(String(user.name)) : undefined,
     user.nameEn,
     user.fullName,
     ...(user.aliases || []),
@@ -63,7 +67,7 @@ export function hasProjectDuty(
 
   const userTokens = new Set<string>();
   userNames.forEach((name) => {
-    getSubstantiveTokens(name).forEach((tok) => userTokens.add(tok.toLowerCase()));
+    getSubstantiveTokens(stripRoleSuffix(name)).forEach((tok) => userTokens.add(tok.toLowerCase()));
   });
   userEmails.forEach((email) => {
     const localPart = email.split('@')[0] || '';

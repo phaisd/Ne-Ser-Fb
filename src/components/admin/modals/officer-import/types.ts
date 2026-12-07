@@ -28,4 +28,5 @@ export interface OfficerExportTabProps {
   onCopyAllTable: () => void;
   onExportXlsx: () => void;
   onExportCsv: () => void;
+  onOpenIdCardsTab?: () => void;
 }

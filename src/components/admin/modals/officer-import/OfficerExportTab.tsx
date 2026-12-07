@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Search, Copy, FileSpreadsheet, Download } from 'lucide-react';
+import { Search, Copy, FileSpreadsheet, Download, IdCard } from 'lucide-react';
 import { UserAccount } from '@/types';
 import { OfficerExportTabProps } from './types';
 
@@ -17,6 +17,7 @@ export function OfficerExportTab({
   onCopyAllTable,
   onExportXlsx,
   onExportCsv,
+  onOpenIdCardsTab,
 }: OfficerExportTabProps) {
   return (
     <div className="p-6 overflow-y-auto flex-1 space-y-4 text-xs">
@@ -49,7 +50,19 @@ export function OfficerExportTab({
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {onOpenIdCardsTab && (
+            <button
+              type="button"
+              onClick={onOpenIdCardsTab}
+              className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-teal-700 to-emerald-700 hover:from-teal-800 hover:to-emerald-800 text-white font-bold transition flex items-center gap-1.5 cursor-pointer shadow-xs"
+              title="ออกบัตรประจำตัวเจ้าหน้าที่ พร้อม QR Code เข้าระบบ (6:1 / 4:1, PDF / PNG / พิมพ์)"
+            >
+              <IdCard className="w-3.5 h-3.5 text-teal-100" />
+              <span>ออกบัตรประจำตัว (QR)</span>
+            </button>
+          )}
+
           <button
             type="button"
             onClick={onCopyAllTable}

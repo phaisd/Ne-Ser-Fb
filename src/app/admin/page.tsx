@@ -174,6 +174,7 @@ export default function AdminConsolePage() {
   const [attendanceList, setAttendanceList] = useState<any[]>([]);
   const [eventsList, setEventsList] = useState<any[]>([]);
   const [eventRegistrationsList, setEventRegistrationsList] = useState<any[]>([]);
+  const [eventsLoaded, setEventsLoaded] = useState(false);
 
   // Distinct Academic Years for teaching and courses (sorted latest first)
   const availableAcademicYears = useMemo(() => {
@@ -344,7 +345,10 @@ export default function AdminConsolePage() {
           setEventRegistrationsList(evtRes.registrations || []);
         }
       })
-      .finally(() => setLoading(false));
+      .finally(() => {
+        setEventsLoaded(true);
+        setLoading(false);
+      });
   };
 
   // Admin Custom Hooks
@@ -487,16 +491,21 @@ export default function AdminConsolePage() {
       handleTabChange('EVENTS');
     }
     if (isInstructorOnly) {
-      const hasExplicitDuty = Boolean(
-        currentUser?.isProjectCoordinator || currentUser?.isMeditationStaff
+      const hasDuty = Boolean(
+        isProjectDutyHolder ||
+          currentUser?.isProjectCoordinator ||
+          currentUser?.isMeditationStaff
       );
-      if (!hasExplicitDuty && activeTab !== 'ATTENDANCE') {
+      if (!eventsLoaded && activeTab === 'EVENTS') {
+        return;
+      }
+      if (!hasDuty && activeTab !== 'ATTENDANCE') {
         handleTabChange('ATTENDANCE');
-      } else if (hasExplicitDuty && activeTab !== 'EVENTS' && activeTab !== 'ATTENDANCE') {
+      } else if (hasDuty && activeTab !== 'EVENTS' && activeTab !== 'ATTENDANCE') {
         handleTabChange('ATTENDANCE');
       }
     }
-  }, [isOfficer, isVipassanaMaster, isInstructorOnly, isProjectDutyHolder, activeTab, handleTabChange]);
+  }, [isOfficer, isVipassanaMaster, isInstructorOnly, isProjectDutyHolder, eventsLoaded, currentUser, activeTab, handleTabChange]);
 
   const handleArchiveYear = async () => {
     if (!confirm(`ยืนยันการสรุปปิดยอดและจัดเก็บประวัติปีการศึกษา ${archivingYear} หรือไม่?`)) return;

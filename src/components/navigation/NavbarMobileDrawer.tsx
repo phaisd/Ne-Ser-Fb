@@ -157,6 +157,8 @@ export const NavbarMobileDrawer: React.FC<NavbarMobileDrawerProps> = ({
                     ? 'หน้าสอบอารมณ์'
                     : userHasProjectDuty && activeVipassanaStation
                     ? 'หน้าสแกน/สอบอารมณ์'
+                    : isInstructorOnly && userHasProjectDuty
+                    ? 'ปฏิบัติธรรม 4 รอบ'
                     : isInstructorOnly
                     ? 'ระบบเวลาเรียน'
                     : 'ระบบ Admin'}

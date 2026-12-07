@@ -68,6 +68,10 @@ export default function Navbar() {
     action: string;
     url: string;
   } | null>(null);
+  const [projectEventsData, setProjectEventsData] = useState<{
+    events: any[];
+    registrations: any[];
+  }>({ events: [], registrations: [] });
 
   useEffect(() => {
     try {
@@ -300,14 +304,46 @@ export default function Navbar() {
       !currentUser.isActingOfficer &&
       currentUser.email?.toLowerCase() !== 'phaisal.dis@mcu.ac.th'
   );
+
+  // Load events automatically for logged-in instructors so group advisors get the meditation menu without manual Project Duty toggle
+  useEffect(() => {
+    if (!isInstructorOnly) {
+      setProjectEventsData({ events: [], registrations: [] });
+      return;
+    }
+
+    let cancelled = false;
+    const loadEventsForDuty = () => {
+      fetch('/api/events')
+        .then((r) => r.json())
+        .then((d) => {
+          if (!cancelled && d?.success) {
+            setProjectEventsData({
+              events: Array.isArray(d.events) ? d.events : [],
+              registrations: Array.isArray(d.registrations) ? d.registrations : [],
+            });
+          }
+        })
+        .catch(() => {});
+    };
+
+    loadEventsForDuty();
+    window.addEventListener('mcu_events_updated', loadEventsForDuty);
+    return () => {
+      cancelled = true;
+      window.removeEventListener('mcu_events_updated', loadEventsForDuty);
+    };
+  }, [isInstructorOnly, currentUser?.email, currentUser?.id]);
+
   const userHasProjectDuty = Boolean(
     currentUser &&
       (isAdminOrOfficer(currentUser) ||
         currentUser.role === 'VIPASSANA_MASTER' ||
         (currentUser as any).isProjectCoordinator === true ||
         (currentUser as any).isMeditationStaff === true ||
-        (!isInstructorOnly && hasProjectDuty(currentUser)))
+        hasProjectDuty(currentUser, projectEventsData.events, projectEventsData.registrations))
   );
+  const showInstructorMeditationNav = Boolean(isInstructorOnly && userHasProjectDuty);
 
   const isStudent = Boolean(
     currentUser &&
@@ -373,6 +409,9 @@ export default function Navbar() {
   const publicNavItems = [
     { href: '/', label: t.navHome, icon: LayoutDashboard },
     ...(isStaffOrInstructor ? [{ href: '/workload', label: 'ภาระงานสอนของฉัน', icon: Briefcase }] : []),
+    ...(showInstructorMeditationNav
+      ? [{ href: '/admin?tab=EVENTS', label: 'กิจกรรม / ปฏิบัติธรรม 4 รอบ', icon: Award }]
+      : []),
     ...(settings?.showEnrollmentMenu !== false ? [{ href: '/enroll', label: 'สมัครเรียน/นิสิตใหม่', icon: GraduationCap }] : []),
     ...(settings?.showCertificatesMenu !== false ? [{ href: '/certificates', label: t.navCertificates, icon: FileText }] : []),
     ...(settings?.showCoursesMenu !== false ? [{ href: '/courses', label: t.navCourses, icon: BookOpen }] : []),
@@ -383,6 +422,9 @@ export default function Navbar() {
   const adminNavItems = [
     ...(canAccessAdminConsole(currentUser) ? [{ href: '/admin', label: t.navAdmin, icon: ShieldCheck }] : []),
     ...(isStaffOrInstructor ? [{ href: '/workload', label: 'ภาระงานสอนของฉัน', icon: Briefcase }] : []),
+    ...(showInstructorMeditationNav
+      ? [{ href: '/admin?tab=EVENTS', label: 'กิจกรรม / ปฏิบัติธรรม 4 รอบ', icon: Award }]
+      : []),
     ...(settings?.showCoursesMenu !== false ? [{ href: '/courses', label: t.navCourses, icon: BookOpen }] : []),
     { href: '/attendance', label: t.navAttendance, icon: CheckSquare },
     ...(settings?.showEventsMenu === true ? [{ href: '/events', label: 'กิจกรรมนิสิต', icon: Award }] : []),
@@ -592,6 +634,8 @@ export default function Navbar() {
                     ? 'หน้าสอบอารมณ์'
                     : userHasProjectDuty && activeVipassanaStation
                     ? 'กลับหน้าสแกน/สอบอารมณ์'
+                    : isInstructorOnly && userHasProjectDuty
+                    ? 'ปฏิบัติธรรม 4 รอบ'
                     : isInstructorOnly
                     ? 'ระบบเวลาเรียน'
                     : 'หลังบ้าน'}
@@ -692,11 +736,23 @@ export default function Navbar() {
               </Link>
             ) : canAccessAdminConsole(currentUser) ? (
               <Link
-                href={isInstructorOnly && !userHasProjectDuty ? '/admin?tab=ATTENDANCE' : '/admin'}
+                href={
+                  isInstructorOnly && userHasProjectDuty
+                    ? activeVipassanaStation?.url || '/admin?tab=EVENTS'
+                    : isInstructorOnly
+                    ? '/admin?tab=ATTENDANCE'
+                    : '/admin'
+                }
                 className="sm:hidden inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-slate-900 text-white whitespace-nowrap shrink-0"
               >
                 <Lock className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                <span>{isInstructorOnly && !userHasProjectDuty ? 'ระบบเวลาเรียน' : 'ระบบหลังบ้าน'}</span>
+                <span>
+                  {isInstructorOnly && userHasProjectDuty
+                    ? 'ปฏิบัติธรรม 4 รอบ'
+                    : isInstructorOnly
+                    ? 'ระบบเวลาเรียน'
+                    : 'ระบบหลังบ้าน'}
+                </span>
               </Link>
             ) : null}
           </nav>

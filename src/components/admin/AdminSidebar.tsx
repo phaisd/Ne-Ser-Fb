@@ -131,7 +131,7 @@ export function AdminSidebar({
             {isVipassanaMaster
               ? 'ระบบสอบอารมณ์วิปัสสนา'
               : isInstructorOnly
-              ? Boolean(currentUser?.isProjectCoordinator || currentUser?.isMeditationStaff)
+              ? Boolean(hasProjectDuty || currentUser?.isProjectCoordinator || currentUser?.isMeditationStaff)
                 ? 'ระบบการสอน & ปฏิบัติธรรม'
                 : 'ระบบภาระงานสอน & วัดผล'
               : 'ระบบหลัก (Operations)'}
@@ -271,7 +271,12 @@ export function AdminSidebar({
               </button>
             )}
 
-            {(!isInstructorOnly || Boolean(currentUser?.isProjectCoordinator || currentUser?.isMeditationStaff)) && (
+            {(!isInstructorOnly ||
+              Boolean(
+                hasProjectDuty ||
+                  currentUser?.isProjectCoordinator ||
+                  currentUser?.isMeditationStaff
+              )) && (
               <button
                 onClick={() => {
                   setActiveTab('EVENTS');

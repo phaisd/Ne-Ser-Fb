@@ -221,7 +221,7 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
             type="button"
             onClick={() => setIsOfficerModalOpen(true)}
             className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-gradient-to-r from-teal-600 via-teal-700 to-teal-800 hover:from-teal-700 hover:to-teal-900 text-white rounded-xl text-xs font-bold shadow-md shadow-teal-600/20 transition cursor-pointer"
-            title="นำเข้า/ส่งออก เจ้าหน้าที่หลักสูตร และผู้ช่วยเจ้าหน้าที่"
+            title="นำเข้า/ส่งออก เจ้าหน้าที่หลักสูตร ผู้ช่วยเจ้าหน้าที่ และออกบัตรประจำตัวพร้อม QR เข้าระบบ (6:1 / 4:1)"
           >
             <UserCog className="w-3.5 h-3.5 text-teal-200" />
             <span>📋 เจ้าหน้าที่ & ผู้ช่วย (Excel & รหัสผ่าน)</span>

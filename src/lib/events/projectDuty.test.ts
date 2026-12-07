@@ -118,4 +118,20 @@ describe('hasProjectDuty', () => {
     };
     expect(hasProjectDuty(supapanFallback, dummyEvents)).toBe(false);
   });
+
+  it('matches group advisor even when session display name has role suffix appended', () => {
+    const formattedAdvisor: AuthUser = {
+      name: 'พระครูสมุห์รัชกฤช ภทฺทปญฺโญ (อาจารย์ผู้สอน)',
+      email: 'ratchakrit.pat@mcu.ac.th',
+      role: 'INSTRUCTOR',
+    };
+    expect(hasProjectDuty(formattedAdvisor, dummyEvents)).toBe(true);
+
+    const formattedUnassigned: AuthUser = {
+      name: 'ผศ.พิเศษ ดร.สุภาพรรณ เพิ่มพูน (อาจารย์ผู้สอน)',
+      email: 'supapan.per@mcu.ac.th',
+      role: 'INSTRUCTOR',
+    };
+    expect(hasProjectDuty(formattedUnassigned, dummyEvents)).toBe(false);
+  });
 });

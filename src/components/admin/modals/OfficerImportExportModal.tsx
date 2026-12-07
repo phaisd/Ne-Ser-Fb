@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useRef, useMemo, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import {
   X,
   Upload,
@@ -25,6 +26,7 @@ import {
   Check,
   Building,
   Phone,
+  IdCard,
 } from 'lucide-react';
 import { UserAccount } from '@/types';
 import {
@@ -37,7 +39,12 @@ import { stripLeadingTitles } from '@/lib/utils/name-matcher';
 import { downloadXlsx, type XlsxSheet } from '@/lib/utils/xlsx-export';
 import { readSpreadsheetFile, getNextSequentialEmail } from '@/lib/utils/file-import-helpers';
 import { downloadCsvFile } from '@/lib/utils';
-import { OfficerExportTab, OfficerImportTab, type ParsedOfficerItem } from './officer-import';
+import {
+  OfficerExportTab,
+  OfficerImportTab,
+  OfficerIdCardTab,
+  type ParsedOfficerItem,
+} from './officer-import';
 
 export type { ParsedOfficerItem };
 
@@ -63,7 +70,7 @@ export const OfficerImportExportModal: React.FC<OfficerImportExportModalProps> =
   existingUsers,
   onSuccess,
 }) => {
-  const [activeTab, setActiveTab] = useState<'IMPORT' | 'EXPORT'>('IMPORT');
+  const [activeTab, setActiveTab] = useState<'IMPORT' | 'EXPORT' | 'CARDS'>('IMPORT');
 
   // ===================== IMPORT TAB STATES =====================
   const [rawText, setRawText] = useState('');
@@ -596,19 +603,19 @@ export const OfficerImportExportModal: React.FC<OfficerImportExportModalProps> =
     setTimeout(() => setCopiedLineId(null), 2500);
   };
 
-  if (!isOpen) return null;
+  if (!isOpen || typeof document === 'undefined') return null;
 
-  return (
-    <div className="fixed inset-0 z-60 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in">
-      <div className="bg-white rounded-3xl max-w-5xl w-full max-h-[92vh] flex flex-col overflow-hidden shadow-2xl border border-slate-200">
+  return createPortal(
+    <div className="fixed inset-0 z-60 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in print:static print:inset-auto print:p-0 print:bg-white print:block">
+      <div className="bg-white rounded-3xl max-w-5xl w-full max-h-[92vh] flex flex-col overflow-hidden shadow-2xl border border-slate-200 print:max-w-none print:max-h-none print:shadow-none print:border-none print:rounded-none print:overflow-visible print:block">
         {/* Modal Header */}
-        <div className="flex items-center justify-between border-b px-6 py-4 bg-gradient-to-r from-teal-800 via-emerald-800 to-slate-900 text-white shrink-0">
+        <div className="flex items-center justify-between border-b px-6 py-4 bg-gradient-to-r from-teal-800 via-emerald-800 to-slate-900 text-white shrink-0 print:hidden">
           <div className="flex items-center gap-3">
             <div className="p-2.5 rounded-2xl bg-white/10 text-teal-300 border border-white/20 shadow-inner">
               <UserCog className="w-5 h-5" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
                 <h3 className="font-extrabold text-base tracking-tight text-white">
                   ระบบจัดการและนำเข้า/ส่งออก เจ้าหน้าที่หลักสูตร &amp; ผู้ช่วยเจ้าหน้าที่
                 </h3>
@@ -617,21 +624,21 @@ export const OfficerImportExportModal: React.FC<OfficerImportExportModalProps> =
                 </span>
               </div>
               <p className="text-xs text-teal-200/90 mt-0.5">
-                สร้างไอดี officerXX@mcu.ac.th และรหัสผ่านอัตโนมัติ (Fb8323mcu) รองรับเจ้าหน้าที่หลักสูตรและผู้ช่วยงาน
+                สร้างไอดี officerXX@mcu.ac.th รหัสผ่านอัตโนมัติ (Fb8323mcu) และออกบัตรประจำตัวพร้อม QR เข้าระบบ (6:1 / 4:1)
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white/90 hover:text-white font-bold transition cursor-pointer"
+            className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white/90 hover:text-white font-bold transition cursor-pointer shrink-0"
           >
             ✕
           </button>
         </div>
 
         {/* Tab Switcher */}
-        <div className="flex items-center border-b border-slate-200 bg-slate-50 px-6 shrink-0 text-xs font-bold">
+        <div className="flex items-center flex-wrap border-b border-slate-200 bg-slate-50 px-6 shrink-0 text-xs font-bold print:hidden">
           <button
             type="button"
             onClick={() => setActiveTab('IMPORT')}
@@ -655,6 +662,21 @@ export const OfficerImportExportModal: React.FC<OfficerImportExportModalProps> =
           >
             <Download className="w-4 h-4 text-emerald-600" />
             <span>📤 ส่งออกรายชื่อและรหัสผ่าน (Export Excel: {currentOfficers.length} ท่าน)</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('CARDS')}
+            className={`py-3 px-4 border-b-2 transition flex items-center gap-2 cursor-pointer ${
+              activeTab === 'CARDS'
+                ? 'border-teal-600 text-teal-900 bg-white'
+                : 'border-transparent text-slate-500 hover:text-slate-900'
+            }`}
+          >
+            <IdCard className="w-4 h-4 text-teal-600" />
+            <span>🪪 ออกบัตรประจำตัว ({currentOfficers.length} ท่าน)</span>
+            <span className="px-1.5 py-0.5 rounded-full text-[9.5px] font-extrabold bg-teal-100 text-teal-800">
+              QR เข้าระบบ • 6:1 / 4:1
+            </span>
           </button>
         </div>
 
@@ -693,14 +715,22 @@ export const OfficerImportExportModal: React.FC<OfficerImportExportModalProps> =
             onCopyAllTable={handleCopyLineBroadcast}
             onExportXlsx={handleExportXlsx}
             onExportCsv={handleExportCsv}
+            onOpenIdCardsTab={() => setActiveTab('CARDS')}
           />
         )}
 
+        {/* Tab 3: OFFICER ID CARDS WITH LOGIN QR */}
+        {activeTab === 'CARDS' && (
+          <OfficerIdCardTab currentOfficers={currentOfficers} />
+        )}
+
         {/* Modal Footer */}
-        <div className="flex items-center justify-between px-6 py-4 border-t bg-slate-50 shrink-0">
+        <div className="flex items-center justify-between px-6 py-4 border-t bg-slate-50 shrink-0 print:hidden">
           <div className="text-xs text-slate-500">
             {activeTab === 'IMPORT' ? (
               <span>ระบบรองรับการสร้างไอดีอัตโนมัติ officerXX@mcu.ac.th พร้อมรหัสผ่าน Fb8323mcu</span>
+            ) : activeTab === 'CARDS' ? (
+              <span>รองรับการจัดพิมพ์บัตรประจำตัวเจ้าหน้าที่พร้อม QR เข้าระบบ อัตราส่วน 6:1 และ 4:1 (PDF / PNG / พิมพ์ A4)</span>
             ) : (
               <span>แสดงทั้งหมด {filteredOfficers.length} ท่าน จาก {currentOfficers.length} ท่านในระบบ</span>
             )}
@@ -737,6 +767,7 @@ export const OfficerImportExportModal: React.FC<OfficerImportExportModalProps> =
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

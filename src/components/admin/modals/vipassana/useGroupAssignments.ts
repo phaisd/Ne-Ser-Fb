@@ -315,6 +315,9 @@ export function useGroupAssignments({
 
       event.meditationConfig = updatedMeditationConfig;
       setSaveSuccess(true);
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new Event('mcu_events_updated'));
+      }
       if (onAssignmentsSaved) {
         onAssignmentsSaved({
           ...event,
