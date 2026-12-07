@@ -6,6 +6,7 @@ import { Printer, X, Image as ImageIcon, Loader2 } from 'lucide-react';
 import type { StudentEvent, EventRegistration, EventSeatingConfig } from '@/types/event';
 import { normalizeSeatCode } from '@/services/events/seatingUtils';
 import { getErrorMessage } from '@/lib/utils/error';
+import { toast } from '@/lib/toast';
 import type {
   DocLanguageMode,
   PrintColorMode,
@@ -16,6 +17,10 @@ import type {
   VisibleColumnsState,
 } from './seat-map-print/types';
 import {
+  DEFAULT_STUDENT_ROW_HEIGHT_PX,
+  DEFAULT_ADVISOR_SIGN_HEIGHT_PX,
+  clampStudentRowHeight,
+  clampAdvisorSignHeight,
   computeSeatMapStats,
   buildZonePrintPages,
   buildGroupRosterList,
@@ -43,6 +48,42 @@ const DEFAULT_VISIBLE_COLUMNS: VisibleColumnsState = {
   status: true,
   signature: true,
 };
+
+const ROSTER_HEIGHTS_STORAGE_KEY = 'mcu_seatmap_roster_heights_v1';
+
+interface SavedRosterHeights {
+  autoFitStudentRows: boolean;
+  studentRowHeightPx: number;
+  advisorSignHeightPx: number;
+}
+
+function readSavedRosterHeights(): SavedRosterHeights {
+  const defaults: SavedRosterHeights = {
+    autoFitStudentRows: true,
+    studentRowHeightPx: DEFAULT_STUDENT_ROW_HEIGHT_PX,
+    advisorSignHeightPx: DEFAULT_ADVISOR_SIGN_HEIGHT_PX,
+  };
+  if (typeof window === 'undefined') return defaults;
+  try {
+    const raw = window.localStorage.getItem(ROSTER_HEIGHTS_STORAGE_KEY);
+    if (!raw) return defaults;
+    const parsed = JSON.parse(raw) as Partial<SavedRosterHeights>;
+    return {
+      autoFitStudentRows:
+        typeof parsed.autoFitStudentRows === 'boolean' ? parsed.autoFitStudentRows : true,
+      studentRowHeightPx:
+        typeof parsed.studentRowHeightPx === 'number'
+          ? clampStudentRowHeight(parsed.studentRowHeightPx)
+          : DEFAULT_STUDENT_ROW_HEIGHT_PX,
+      advisorSignHeightPx:
+        typeof parsed.advisorSignHeightPx === 'number'
+          ? clampAdvisorSignHeight(parsed.advisorSignHeightPx)
+          : DEFAULT_ADVISOR_SIGN_HEIGHT_PX,
+    };
+  } catch {
+    return defaults;
+  }
+}
 
 export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProps> = ({
   isOpen,
@@ -74,10 +115,48 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
   const [visibleColumns, setVisibleColumns] = useState<VisibleColumnsState>(DEFAULT_VISIBLE_COLUMNS);
   const [showColumnDropdown, setShowColumnDropdown] = useState(false);
   const [docLanguage, setDocLanguage] = useState<DocLanguageMode>('AUTO');
+  const [rosterHeights, setRosterHeights] = useState<SavedRosterHeights>(readSavedRosterHeights);
+
+  const { autoFitStudentRows, studentRowHeightPx, advisorSignHeightPx } = rosterHeights;
+
+  const setAutoFitStudentRows = (val: boolean) => {
+    setRosterHeights((prev) => ({ ...prev, autoFitStudentRows: val }));
+  };
+
+  const setStudentRowHeightPx = (val: number) => {
+    setRosterHeights((prev) => ({
+      ...prev,
+      studentRowHeightPx: clampStudentRowHeight(val),
+    }));
+  };
+
+  const setAdvisorSignHeightPx = (val: number) => {
+    setRosterHeights((prev) => ({
+      ...prev,
+      advisorSignHeightPx: clampAdvisorSignHeight(val),
+    }));
+  };
+
+  const handleResetRosterHeights = () => {
+    setRosterHeights({
+      autoFitStudentRows: true,
+      studentRowHeightPx: DEFAULT_STUDENT_ROW_HEIGHT_PX,
+      advisorSignHeightPx: DEFAULT_ADVISOR_SIGN_HEIGHT_PX,
+    });
+  };
 
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  useEffect(() => {
+    if (!mounted) return;
+    try {
+      window.localStorage.setItem(ROSTER_HEIGHTS_STORAGE_KEY, JSON.stringify(rosterHeights));
+    } catch {
+      // Ignore storage quota / private mode errors
+    }
+  }, [mounted, rosterHeights]);
 
   const visibleColCount = useMemo(
     () =>
@@ -210,7 +289,7 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
       });
     } catch (err: unknown) {
       console.error('Save to PNG failed:', err);
-      alert(getErrorMessage(err) || 'บันทึกรูปภาพ PNG ไม่สำเร็จ');
+      toast.error(getErrorMessage(err) || 'บันทึกรูปภาพ PNG ไม่สำเร็จ');
     } finally {
       setIsExportingPng(false);
       setPngProgress(null);
@@ -423,6 +502,13 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
           setColorMode={setColorMode}
           orientation={orientation}
           setOrientation={setOrientation}
+          autoFitStudentRows={autoFitStudentRows}
+          setAutoFitStudentRows={setAutoFitStudentRows}
+          studentRowHeightPx={studentRowHeightPx}
+          setStudentRowHeightPx={setStudentRowHeightPx}
+          advisorSignHeightPx={advisorSignHeightPx}
+          setAdvisorSignHeightPx={setAdvisorSignHeightPx}
+          onResetRosterHeights={handleResetRosterHeights}
         />
 
         {/* PRINT PREVIEW SCROLL CONTAINER */}
@@ -478,6 +564,7 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
                 resetAllColumns={resetAllColumns}
                 colorMode={colorMode}
                 printDateStr={printDateStr}
+                studentRowHeightPx={studentRowHeightPx}
               />
             )}
 
@@ -497,6 +584,10 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
                 toggleColumn={toggleColumn}
                 resetAllColumns={resetAllColumns}
                 colorMode={colorMode}
+                orientation={orientation}
+                autoFitStudentRows={autoFitStudentRows}
+                studentRowHeightPx={studentRowHeightPx}
+                advisorSignHeightPx={advisorSignHeightPx}
               />
             )}
           </div>

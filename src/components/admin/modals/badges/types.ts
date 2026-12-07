@@ -228,6 +228,56 @@ export function formatBadgeFooterLocation(locationText: string | undefined, isEn
 }
 
 /**
+ * Binds year/edition/batch keywords to their trailing number using a non-breaking space (\u00A0)
+ * so browsers never orphan a lonely year/number (e.g. "๒๕๖๙") on a second line.
+ */
+export function bindNonBreakingYearPhrases(text: string): string {
+  return text
+    .replace(/(ปีการศึกษา|ประจำปีการศึกษา|ประจำปี|ปี|พ\.ศ\.|ค\.ศ\.|รุ่นที่|รุ่น|ครั้งที่)\s+([0-9๐-๙]+)/g, '$1\u00A0$2')
+    .replace(/\b(Year|Practice|Meditation|Batch|Edition|No\.)\s+(\d+)/gi, '$1\u00A0$2');
+}
+
+/**
+ * Formats the badge header project title for Thai/English cards:
+ * - Uses admin custom text when provided (supports `|` or `\n` for manual 2-line breaks)
+ * - Falls back to the localized default project title when blank
+ * - Applies non-breaking spaces to year/edition tokens to prevent awkward orphan wrapping
+ */
+export function formatBadgeProjectTitle(params: {
+  customTitle?: string;
+  isEnglish: boolean;
+  eventYearTh: string;
+  eventAcademicYear?: string;
+  variant?: 'VERTICAL' | 'HORIZONTAL';
+}): string {
+  const { customTitle, isEnglish, eventYearTh, eventAcademicYear, variant = 'VERTICAL' } = params;
+  const normalizedCustom = (customTitle || '')
+    .replace(/\\n|\|/g, '\n')
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line, idx, arr) => line.length > 0 || (idx > 0 && idx < arr.length - 1))
+    .join('\n')
+    .trim();
+
+  const defaultThai = `โครงการปฏิบัติวิปัสสนากัมมัฏฐาน ปี ${eventYearTh}`;
+  const defaultEnglish =
+    variant === 'HORIZONTAL'
+      ? 'Annual Vipassana Meditation'
+      : `Annual Vipassana Practice ${eventAcademicYear || '2026'}`;
+
+  if (!normalizedCustom) {
+    return bindNonBreakingYearPhrases(isEnglish ? defaultEnglish : defaultThai);
+  }
+
+  // If custom text exactly matches the standard Thai title, still localize English cards automatically
+  if (isEnglish && normalizedCustom.replace(/\s+/g, ' ') === defaultThai.replace(/\s+/g, ' ')) {
+    return bindNonBreakingYearPhrases(defaultEnglish);
+  }
+
+  return bindNonBreakingYearPhrases(normalizedCustom);
+}
+
+/**
  * Exact A4 portrait canvas pixel dimensions (at 96 DPI: 210mm x 297mm -> 794px x 1123px)
  * Used for both screen preview and PDF/PNG capture so Front (With QR) and Back (No QR)
  * produce 100% identical card frame coordinates with 0mm vertical/horizontal drift.

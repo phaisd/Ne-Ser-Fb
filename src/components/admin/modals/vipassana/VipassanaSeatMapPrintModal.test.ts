@@ -2,6 +2,15 @@ import { describe, it, expect } from 'vitest';
 import type { EventRegistration, SeatZone, StudentEvent, EventSeatingConfig } from '@/types/event';
 import { chunkRowIndices, formatSeatCode, getZoneColumnSections } from './seat-map/seatGridUtils';
 import {
+  DEFAULT_STUDENT_ROW_HEIGHT_PX,
+  DEFAULT_ADVISOR_SIGN_HEIGHT_PX,
+  MIN_STUDENT_ROW_HEIGHT_PX,
+  MAX_STUDENT_ROW_HEIGHT_PX,
+  MIN_ADVISOR_SIGN_HEIGHT_PX,
+  MAX_ADVISOR_SIGN_HEIGHT_PX,
+  clampStudentRowHeight,
+  clampAdvisorSignHeight,
+  computeEffectiveStudentRowHeight,
   computeSeatMapStats,
   buildZonePrintPages,
   buildGroupRosterList,
@@ -226,6 +235,60 @@ describe('Vipassana SeatMap Print Modal - Group Roster Logic', () => {
       expect(getVenueText(mockEvent, mockConfig, true)).toContain('Bodhinyana');
       expect(getEffectiveAdvisor(mockEvent, {}, '1', 1).effectiveAdvisor).toBe('พระอาจารย์ ก');
       expect(getEffectiveAdvisor(mockEvent, { '1': 'อาจารย์ใหม่' }, '1', 1).effectiveAdvisor).toBe('อาจารย์ใหม่');
+    });
+
+    it('clamps student row & advisor sign-off heights and computes A4 auto-fit row height', () => {
+      expect(clampStudentRowHeight(10)).toBe(MIN_STUDENT_ROW_HEIGHT_PX);
+      expect(clampStudentRowHeight(99)).toBe(MAX_STUDENT_ROW_HEIGHT_PX);
+      expect(clampStudentRowHeight(Number.NaN)).toBe(DEFAULT_STUDENT_ROW_HEIGHT_PX);
+
+      expect(clampAdvisorSignHeight(20)).toBe(MIN_ADVISOR_SIGN_HEIGHT_PX);
+      expect(clampAdvisorSignHeight(250)).toBe(MAX_ADVISOR_SIGN_HEIGHT_PX);
+      expect(clampAdvisorSignHeight(Number.POSITIVE_INFINITY)).toBe(DEFAULT_ADVISOR_SIGN_HEIGHT_PX);
+
+      // 18 students in A4 portrait with default 72px advisor box: floor((970 - 215 - 72) / 18) = 37px
+      expect(
+        computeEffectiveStudentRowHeight({
+          autoFit: true,
+          manualHeightPx: 34,
+          studentCount: 18,
+          advisorSignHeightPx: DEFAULT_ADVISOR_SIGN_HEIGHT_PX,
+          orientation: 'PORTRAIT',
+        })
+      ).toBe(37);
+
+      // Small group (5 students) caps at comfortable 42px
+      expect(
+        computeEffectiveStudentRowHeight({
+          autoFit: true,
+          manualHeightPx: 34,
+          studentCount: 5,
+          advisorSignHeightPx: 72,
+          orientation: 'PORTRAIT',
+        })
+      ).toBe(42);
+
+      // Dense group (35 students) floors at compact 24px
+      expect(
+        computeEffectiveStudentRowHeight({
+          autoFit: true,
+          manualHeightPx: 34,
+          studentCount: 35,
+          advisorSignHeightPx: 72,
+          orientation: 'PORTRAIT',
+        })
+      ).toBe(24);
+
+      // Manual mode respects admin's chosen height (clamped)
+      expect(
+        computeEffectiveStudentRowHeight({
+          autoFit: false,
+          manualHeightPx: 46,
+          studentCount: 18,
+          advisorSignHeightPx: 96,
+          orientation: 'PORTRAIT',
+        })
+      ).toBe(46);
     });
   });
 });

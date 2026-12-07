@@ -15,10 +15,53 @@ import type {
   DocLanguageMode,
   GroupRosterItem,
   PrintMode,
+  PrintOrientation,
   PrintSideFilter,
   SeatMapStats,
   ZonePrintPageItem,
 } from './types';
+
+export const DEFAULT_STUDENT_ROW_HEIGHT_PX = 34;
+export const MIN_STUDENT_ROW_HEIGHT_PX = 22;
+export const MAX_STUDENT_ROW_HEIGHT_PX = 56;
+
+export const DEFAULT_ADVISOR_SIGN_HEIGHT_PX = 72;
+export const MIN_ADVISOR_SIGN_HEIGHT_PX = 44;
+export const MAX_ADVISOR_SIGN_HEIGHT_PX = 140;
+
+export function clampStudentRowHeight(px: number): number {
+  if (!Number.isFinite(px)) return DEFAULT_STUDENT_ROW_HEIGHT_PX;
+  return Math.max(MIN_STUDENT_ROW_HEIGHT_PX, Math.min(MAX_STUDENT_ROW_HEIGHT_PX, Math.round(px)));
+}
+
+export function clampAdvisorSignHeight(px: number): number {
+  if (!Number.isFinite(px)) return DEFAULT_ADVISOR_SIGN_HEIGHT_PX;
+  return Math.max(MIN_ADVISOR_SIGN_HEIGHT_PX, Math.min(MAX_ADVISOR_SIGN_HEIGHT_PX, Math.round(px)));
+}
+
+/**
+ * Computes the student row height (px) for a single A4 group roster sheet.
+ * When `autoFit` is enabled, expands rows comfortably to utilize available A4 height
+ * without spilling onto a second page (capped at 42px for small groups, min 24px for dense groups).
+ */
+export function computeEffectiveStudentRowHeight(params: {
+  autoFit: boolean;
+  manualHeightPx: number;
+  studentCount: number;
+  advisorSignHeightPx: number;
+  orientation: PrintOrientation;
+}): number {
+  if (!params.autoFit) {
+    return clampStudentRowHeight(params.manualHeightPx);
+  }
+  const pageBudgetPx = params.orientation === 'PORTRAIT' ? 970 : 660;
+  const fixedOverheadPx = 215;
+  const advisorPx = clampAdvisorSignHeight(params.advisorSignHeightPx);
+  const availablePx = Math.max(240, pageBudgetPx - fixedOverheadPx - advisorPx);
+  const count = Math.max(1, params.studentCount);
+  const idealPx = Math.floor(availablePx / count);
+  return Math.max(24, Math.min(42, idealPx));
+}
 
 export function isGroupEnglish(
   group: GroupRosterItem,

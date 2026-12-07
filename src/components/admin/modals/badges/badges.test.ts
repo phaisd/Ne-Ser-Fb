@@ -4,6 +4,8 @@ import {
   formatBadgeGroupLabel,
   formatBadgeDegree,
   formatBadgeFooterLocation,
+  bindNonBreakingYearPhrases,
+  formatBadgeProjectTitle,
   DEFAULT_NO_QR_SETTINGS,
   A4_SHEET_WIDTH_PX,
   A4_SHEET_HEIGHT_PX,
@@ -131,6 +133,67 @@ describe('Vipassana Badges Formatting Helpers', () => {
       expect(formatBadgeFooterLocation('ศาลา 1', false)).toBe('ศาลา 1');
       expect(formatBadgeFooterLocation('สถานที่ปฏิบัติ\\nอาคารวิปัสสนาธุระ', false)).toBe('สถานที่ปฏิบัติ\nอาคารวิปัสสนาธุระ');
       expect(formatBadgeFooterLocation('สถานที่ปฏิบัติ|อาคารวิปัสสนาธุระ', false)).toBe('สถานที่ปฏิบัติ\nอาคารวิปัสสนาธุระ');
+    });
+  });
+
+  describe('formatBadgeProjectTitle & bindNonBreakingYearPhrases', () => {
+    it('binds year/edition phrases with non-breaking spaces so trailing numbers never orphan', () => {
+      expect(bindNonBreakingYearPhrases('โครงการปฏิบัติวิปัสสนากัมมัฏฐาน ปี ๒๕๖๙')).toBe(
+        'โครงการปฏิบัติวิปัสสนากัมมัฏฐาน ปี\u00A0๒๕๖๙'
+      );
+      expect(bindNonBreakingYearPhrases('โครงการอบรม รุ่นที่ 12 พ.ศ. 2569')).toBe(
+        'โครงการอบรม รุ่นที่\u00A012 พ.ศ.\u00A02569'
+      );
+      expect(bindNonBreakingYearPhrases('Annual Vipassana Practice 2026')).toBe(
+        'Annual Vipassana Practice\u00A02026'
+      );
+    });
+
+    it('falls back to localized Thai/English defaults when customTitle is blank', () => {
+      expect(
+        formatBadgeProjectTitle({
+          customTitle: '',
+          isEnglish: false,
+          eventYearTh: '๒๕๖๙',
+        })
+      ).toBe('โครงการปฏิบัติวิปัสสนากัมมัฏฐาน ปี\u00A0๒๕๖๙');
+
+      expect(
+        formatBadgeProjectTitle({
+          customTitle: '   ',
+          isEnglish: true,
+          eventYearTh: '๒๕๖๙',
+          eventAcademicYear: '2026',
+          variant: 'VERTICAL',
+        })
+      ).toBe('Annual Vipassana Practice\u00A02026');
+
+      expect(
+        formatBadgeProjectTitle({
+          customTitle: '',
+          isEnglish: true,
+          eventYearTh: '๒๕๖๙',
+          variant: 'HORIZONTAL',
+        })
+      ).toBe('Annual Vipassana Meditation');
+    });
+
+    it('supports admin custom title with explicit | or \\n line breaks and NBSP binding', () => {
+      expect(
+        formatBadgeProjectTitle({
+          customTitle: 'โครงการปฏิบัติวิปัสสนากัมมัฏฐาน | ประจำปีการศึกษา ๒๕๖๙',
+          isEnglish: false,
+          eventYearTh: '๒๕๖๙',
+        })
+      ).toBe('โครงการปฏิบัติวิปัสสนากัมมัฏฐาน\nประจำปีการศึกษา\u00A0๒๕๖๙');
+
+      expect(
+        formatBadgeProjectTitle({
+          customTitle: 'Vipassana Retreat\\nYear 2026',
+          isEnglish: true,
+          eventYearTh: '๒๕๖๙',
+        })
+      ).toBe('Vipassana Retreat\nYear\u00A02026');
     });
   });
 

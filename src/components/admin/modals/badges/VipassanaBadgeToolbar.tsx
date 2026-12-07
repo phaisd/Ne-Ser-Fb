@@ -77,6 +77,9 @@ interface VipassanaBadgeToolbarProps {
   setShowQrCode: (v: boolean) => void;
   noQrSettings: BadgeNoQrCustomSettings;
   setNoQrSettings: React.Dispatch<React.SetStateAction<BadgeNoQrCustomSettings>>;
+  headerProjectTitle: string;
+  setHeaderProjectTitle: (val: string) => void;
+  defaultEventYearTh?: string;
   footerLocationText: string;
   setFooterLocationText: (val: string) => void;
   searchQuery: string;
@@ -128,6 +131,9 @@ export const VipassanaBadgeToolbar: React.FC<VipassanaBadgeToolbarProps> = ({
   setShowQrCode,
   noQrSettings,
   setNoQrSettings,
+  headerProjectTitle,
+  setHeaderProjectTitle,
+  defaultEventYearTh,
   footerLocationText,
   setFooterLocationText,
   searchQuery,
@@ -500,6 +506,30 @@ export const VipassanaBadgeToolbar: React.FC<VipassanaBadgeToolbarProps> = ({
                 {showQrCode ? 'เปิดแสดง' : 'ปิดซ่อน'}
               </span>
             </button>
+
+            {/* Header Project Title Text Input */}
+            <div className="flex items-center gap-1.5 bg-white px-2.5 py-1 rounded-lg border border-purple-200 shadow-2xs">
+              <span className="font-bold text-purple-900 whitespace-nowrap">ชื่อโครงการ (หัวป้าย):</span>
+              <input
+                type="text"
+                value={headerProjectTitle}
+                maxLength={120}
+                onChange={(e) => setHeaderProjectTitle(e.target.value)}
+                placeholder={`โครงการปฏิบัติวิปัสสนากัมมัฏฐาน ปี ${defaultEventYearTh || '๒๕๖๙'} (พิมพ์ | ขึ้นแถวใหม่)`}
+                title="แก้ไขชื่อโครงการที่แสดงบนหัวป้าย (เว้นว่างเพื่อใช้ชื่อมาตรฐานอัตโนมัติ หรือพิมพ์ | หรือ \n เพื่อกำหนดจุดขึ้นแถวที่ 2)"
+                className="w-52 sm:w-72 text-xs font-semibold text-purple-950 focus:outline-none"
+              />
+              {headerProjectTitle && (
+                <button
+                  type="button"
+                  onClick={() => setHeaderProjectTitle('')}
+                  className="text-slate-400 hover:text-rose-600 transition cursor-pointer shrink-0"
+                  title="ล้างข้อความกลับไปใช้ชื่อโครงการมาตรฐานอัตโนมัติ"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
 
             {/* Footer Practice Location Text Input */}
             <div className="flex items-center gap-1.5 bg-white px-2.5 py-1 rounded-lg border border-slate-300 shadow-2xs">

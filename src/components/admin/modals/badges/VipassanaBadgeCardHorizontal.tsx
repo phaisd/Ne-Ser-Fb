@@ -10,6 +10,7 @@ import {
   formatBadgeGroupLabel,
   formatBadgeDegree,
   formatBadgeFooterLocation,
+  formatBadgeProjectTitle,
 } from './types';
 
 interface VipassanaBadgeCardHorizontalProps {
@@ -22,6 +23,8 @@ interface VipassanaBadgeCardHorizontalProps {
   systemLogoUrl: string;
   isEnglish: boolean;
   eventYearTh: string;
+  eventAcademicYear?: string;
+  headerProjectTitle?: string;
   themeConfig: BadgeThemeStyles;
   fontScale: BadgeFontScale;
   qrDimension: number;
@@ -45,6 +48,8 @@ export const VipassanaBadgeCardHorizontal: React.FC<VipassanaBadgeCardHorizontal
   systemLogoUrl,
   isEnglish,
   eventYearTh,
+  eventAcademicYear,
+  headerProjectTitle,
   themeConfig,
   fontScale,
   qrDimension,
@@ -67,6 +72,18 @@ export const VipassanaBadgeCardHorizontal: React.FC<VipassanaBadgeCardHorizontal
     const stripped = reg.major.replace(/^(?:สาขาวิชา|สาขา)\s*:?\s*/gi, '').trim();
     return stripped || (isEnglish ? 'Buddhist Studies' : 'พระพุทธศาสนา');
   }, [reg.major, isEnglish]);
+
+  const projectTitleText = React.useMemo(
+    () =>
+      formatBadgeProjectTitle({
+        customTitle: headerProjectTitle,
+        isEnglish,
+        eventYearTh,
+        eventAcademicYear,
+        variant: 'HORIZONTAL',
+      }),
+    [headerProjectTitle, isEnglish, eventYearTh, eventAcademicYear]
+  );
 
   return (
     <div
@@ -102,8 +119,11 @@ export const VipassanaBadgeCardHorizontal: React.FC<VipassanaBadgeCardHorizontal
           )}
           <span>{isEnglish ? 'Faculty of Buddhism • MCU' : 'คณะพุทธศาสตร์ มจร'}</span>
         </div>
-        <div className={`${fontScale.headerProject} font-bold ${themeConfig.headerProject} leading-[1.35] pt-0.5 break-words`}>
-          {isEnglish ? 'Annual Vipassana Meditation' : `โครงการปฏิบัติวิปัสสนากัมมัฏฐาน ปี ${eventYearTh}`}
+        <div
+          className={`${fontScale.headerProject} font-bold ${themeConfig.headerProject} tracking-tight leading-[1.35] pt-0.5 whitespace-pre-line break-words [text-wrap:balance]`}
+          title={projectTitleText.replace(/\n/g, ' ')}
+        >
+          {projectTitleText}
         </div>
       </div>
 

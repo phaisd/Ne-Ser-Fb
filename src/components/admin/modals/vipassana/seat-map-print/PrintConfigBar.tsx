@@ -63,6 +63,13 @@ interface PrintConfigBarProps {
   setColorMode: (val: PrintColorMode) => void;
   orientation: PrintOrientation;
   setOrientation: (val: PrintOrientation) => void;
+  autoFitStudentRows: boolean;
+  setAutoFitStudentRows: (val: boolean) => void;
+  studentRowHeightPx: number;
+  setStudentRowHeightPx: (val: number) => void;
+  advisorSignHeightPx: number;
+  setAdvisorSignHeightPx: (val: number) => void;
+  onResetRosterHeights: () => void;
 }
 
 export const PrintConfigBar: React.FC<PrintConfigBarProps> = ({
@@ -104,6 +111,13 @@ export const PrintConfigBar: React.FC<PrintConfigBarProps> = ({
   setColorMode,
   orientation,
   setOrientation,
+  autoFitStudentRows,
+  setAutoFitStudentRows,
+  studentRowHeightPx,
+  setStudentRowHeightPx,
+  advisorSignHeightPx,
+  setAdvisorSignHeightPx,
+  onResetRosterHeights,
 }) => {
   return (
     <div className="bg-slate-50 border-b border-slate-200 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs shrink-0 no-print">
@@ -331,6 +345,129 @@ export const PrintConfigBar: React.FC<PrintConfigBarProps> = ({
               <option value="SEATED_ONLY">เฉพาะผู้มีที่นั่งแล้ว</option>
             </select>
           </div>
+
+          {/* Admin Controls: Student Row Height & Advisor Sign-Off Box Height */}
+          <div className="flex flex-wrap items-center gap-2 bg-white px-2.5 py-1 rounded-xl border border-indigo-200 shadow-2xs">
+            <span className="font-bold text-indigo-900">สูงแถวนิสิต:</span>
+            <button
+              type="button"
+              onClick={() => setAutoFitStudentRows(!autoFitStudentRows)}
+              className={`px-2 py-0.5 rounded-md text-[11px] font-bold transition cursor-pointer border ${
+                autoFitStudentRows
+                  ? 'bg-indigo-600 text-white border-indigo-600'
+                  : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+              }`}
+              title="ปรับความสูงแถวนิสิตให้อัตโนมัติพอดีกับพื้นที่ว่างของแต่ละหน้า A4"
+            >
+              พอดีหน้าอัตโนมัติ
+            </button>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setAutoFitStudentRows(false);
+                  setStudentRowHeightPx(Math.max(22, studentRowHeightPx - 2));
+                }}
+                className="w-6 h-6 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 font-black flex items-center justify-center cursor-pointer"
+                title="ลดความสูงแถวลงชื่อนิสิต (-2px)"
+              >
+                −
+              </button>
+              <span className="font-mono font-bold text-slate-800 min-w-[44px] text-center">
+                {autoFitStudentRows ? 'AUTO' : `${studentRowHeightPx}px`}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setAutoFitStudentRows(false);
+                  setStudentRowHeightPx(Math.min(56, studentRowHeightPx + 2));
+                }}
+                className="w-6 h-6 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 font-black flex items-center justify-center cursor-pointer"
+                title="เพิ่มความสูงแถวลงชื่อนิสิต (+2px)"
+              >
+                +
+              </button>
+            </div>
+
+            <span className="text-slate-300">|</span>
+
+            <span className="font-bold text-rose-900">สูงช่องลงนามอาจารย์:</span>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => setAdvisorSignHeightPx(Math.max(44, advisorSignHeightPx - 4))}
+                className="w-6 h-6 rounded-md bg-rose-50 hover:bg-rose-100 text-rose-800 font-black flex items-center justify-center cursor-pointer border border-rose-200"
+                title="ลดความสูงช่องลงนามอาจารย์/เจ้าหน้าที่ (-4px)"
+              >
+                −
+              </button>
+              <span className="font-mono font-bold text-rose-900 min-w-[42px] text-center">
+                {advisorSignHeightPx}px
+              </span>
+              <button
+                type="button"
+                onClick={() => setAdvisorSignHeightPx(Math.min(140, advisorSignHeightPx + 4))}
+                className="w-6 h-6 rounded-md bg-rose-50 hover:bg-rose-100 text-rose-800 font-black flex items-center justify-center cursor-pointer border border-rose-200"
+                title="เพิ่มความสูงช่องลงนามอาจารย์/เจ้าหน้าที่ (+4px)"
+              >
+                +
+              </button>
+            </div>
+            <div className="hidden sm:flex items-center gap-1">
+              {[
+                { label: 'พอดี', px: 72 },
+                { label: 'กว้าง', px: 96 },
+                { label: 'กว้างมาก', px: 120 },
+              ].map((preset) => (
+                <button
+                  key={preset.px}
+                  type="button"
+                  onClick={() => setAdvisorSignHeightPx(preset.px)}
+                  className={`px-1.5 py-0.5 rounded text-[10.5px] font-bold transition cursor-pointer border ${
+                    advisorSignHeightPx === preset.px
+                      ? 'bg-rose-600 text-white border-rose-600'
+                      : 'bg-white text-slate-600 border-slate-200 hover:bg-rose-50'
+                  }`}
+                >
+                  {preset.label}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={onResetRosterHeights}
+              className="text-[10.5px] text-slate-400 hover:text-slate-700 font-medium flex items-center gap-0.5 cursor-pointer"
+              title="คืนค่าความสูงเริ่มต้น (แถวนิสิตพอดีหน้าอัตโนมัติ, ช่องลงนาม 72px)"
+            >
+              <RotateCcw className="w-2.5 h-2.5" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Student row height control for ROSTER_TABLE mode */}
+      {printMode === 'ROSTER_TABLE' && (
+        <div className="flex items-center gap-1.5 bg-white px-2.5 py-1 rounded-xl border border-indigo-200 shadow-2xs">
+          <span className="font-bold text-indigo-900">สูงแถวนิสิต:</span>
+          <button
+            type="button"
+            onClick={() => setStudentRowHeightPx(Math.max(22, studentRowHeightPx - 2))}
+            className="w-6 h-6 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 font-black flex items-center justify-center cursor-pointer"
+            title="ลดความสูงแถว (-2px)"
+          >
+            −
+          </button>
+          <span className="font-mono font-bold text-slate-800 min-w-[40px] text-center">
+            {studentRowHeightPx}px
+          </span>
+          <button
+            type="button"
+            onClick={() => setStudentRowHeightPx(Math.min(56, studentRowHeightPx + 2))}
+            className="w-6 h-6 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 font-black flex items-center justify-center cursor-pointer"
+            title="เพิ่มความสูงแถว (+2px)"
+          >
+            +
+          </button>
         </div>
       )}
 

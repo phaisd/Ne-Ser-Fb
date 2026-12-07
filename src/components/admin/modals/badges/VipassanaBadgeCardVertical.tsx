@@ -10,6 +10,7 @@ import {
   formatBadgeGroupLabel,
   formatBadgeDegree,
   formatBadgeFooterLocation,
+  formatBadgeProjectTitle,
 } from './types';
 
 interface VipassanaBadgeCardVerticalProps {
@@ -23,6 +24,7 @@ interface VipassanaBadgeCardVerticalProps {
   isEnglish: boolean;
   eventYearTh: string;
   eventAcademicYear?: string;
+  headerProjectTitle?: string;
   themeConfig: BadgeThemeStyles;
   fontScale: BadgeFontScale;
   qrDimension: number;
@@ -45,6 +47,7 @@ export const VipassanaBadgeCardVertical: React.FC<VipassanaBadgeCardVerticalProp
   isEnglish,
   eventYearTh,
   eventAcademicYear,
+  headerProjectTitle,
   themeConfig,
   fontScale,
   qrDimension,
@@ -66,6 +69,18 @@ export const VipassanaBadgeCardVertical: React.FC<VipassanaBadgeCardVerticalProp
     return stripped || (isEnglish ? 'Buddhist Studies' : 'พระพุทธศาสนา');
   }, [reg.major, isEnglish]);
 
+  const projectTitleText = React.useMemo(
+    () =>
+      formatBadgeProjectTitle({
+        customTitle: headerProjectTitle,
+        isEnglish,
+        eventYearTh,
+        eventAcademicYear,
+        variant: 'VERTICAL',
+      }),
+    [headerProjectTitle, isEnglish, eventYearTh, eventAcademicYear]
+  );
+
   return (
     <div
       className={`${cardFontClass} h-full min-h-0 w-full min-w-0 border-2 border-dashed border-slate-300 rounded-2xl bg-white p-2.5 sm:p-3 print:p-2 print:border-slate-300 print:rounded-2xl flex flex-col justify-between shadow-2xs hover:border-purple-400 transition print:break-inside-avoid print:page-break-inside-avoid relative overflow-hidden ${printCardHeight}`}
@@ -85,7 +100,7 @@ export const VipassanaBadgeCardVertical: React.FC<VipassanaBadgeCardVerticalProp
         </div>
       )}
 
-      {/* 1. Top: Official 3-Line Header with Emblem */}
+      {/* 1. Top: Official Header (2-Line Institution beside Emblem + Full-Width Project Title) */}
       <div className={`border-b ${themeConfig.headerBorder} pb-1 shrink-0 relative z-10`}>
         <div className="flex items-center gap-1.5">
           {systemLogoUrl ? (
@@ -113,10 +128,14 @@ export const VipassanaBadgeCardVertical: React.FC<VipassanaBadgeCardVerticalProp
             >
               {isEnglish ? 'Mahachulalongkornrajavidyalaya University' : 'มหาวิทยาลัยมหาจุฬาลงกรณราชวิทยาลัย'}
             </div>
-            <div className={`${fontScale.headerProject} font-black ${themeConfig.headerProject} break-words leading-[1.35] pt-0.5`}>
-              {isEnglish ? `Annual Vipassana Practice ${eventAcademicYear || '2026'}` : `โครงการปฏิบัติวิปัสสนากัมมัฏฐาน ปี ${eventYearTh}`}
-            </div>
           </div>
+        </div>
+        {/* Full-width Project Title: fits comfortably on 1 line and balances cleanly if 2 lines */}
+        <div
+          className={`${fontScale.headerProject} font-black ${themeConfig.headerProject} w-full text-center tracking-tight leading-[1.3] pt-0.5 whitespace-pre-line break-words [text-wrap:balance]`}
+          title={projectTitleText.replace(/\n/g, ' ')}
+        >
+          {projectTitleText}
         </div>
       </div>
 

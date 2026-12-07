@@ -17,6 +17,7 @@ interface RosterTableViewProps {
   resetAllColumns: () => void;
   colorMode: PrintColorMode;
   printDateStr: string;
+  studentRowHeightPx: number;
 }
 
 export const RosterTableView: React.FC<RosterTableViewProps> = ({
@@ -30,6 +31,7 @@ export const RosterTableView: React.FC<RosterTableViewProps> = ({
   resetAllColumns,
   colorMode,
   printDateStr,
+  studentRowHeightPx,
 }) => {
   return (
     <div
@@ -203,6 +205,7 @@ export const RosterTableView: React.FC<RosterTableViewProps> = ({
               return (
                 <tr
                   key={reg.id || idx}
+                  style={{ height: `${studentRowHeightPx}px` }}
                   className={`border-b border-slate-200 ${idx % 2 === 1 ? 'bg-slate-50/60' : 'bg-white'}`}
                 >
                   <td className="border-r border-slate-300 px-1 py-1 text-center font-medium text-slate-500 text-[11px] whitespace-nowrap">

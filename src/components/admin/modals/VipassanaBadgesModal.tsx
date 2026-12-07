@@ -82,6 +82,7 @@ export function VipassanaBadgesModal({
   const [showQrCode, setShowQrCode] = useState(true);
   const [noQrSettings, setNoQrSettings] = useState<BadgeNoQrCustomSettings>(DEFAULT_NO_QR_SETTINGS);
   const [isToolbarCollapsed, setIsToolbarCollapsed] = useState(false);
+  const [headerProjectTitle, setHeaderProjectTitle] = useState<string>('');
   const [footerLocationText, setFooterLocationText] = useState<string>('');
   const [qrCodeUrls, setQrCodeUrls] = useState<Record<string, string>>({});
 
@@ -96,9 +97,15 @@ export function VipassanaBadgesModal({
       return true;
     });
   }, [registrations, event?.id]);
-  // Admin types the footer text manually (no auto-fetch of long event location).
-  // Saved per event in localStorage so it persists between sessions.
+  // Admin types the header project title & footer text manually.
+  // Saved per event in localStorage so they persist between sessions.
   useEffect(() => {
+    try {
+      const savedHeader = localStorage.getItem(`mcu_badge_header_project_${event.id}`);
+      setHeaderProjectTitle(savedHeader !== null ? savedHeader : '');
+    } catch {
+      setHeaderProjectTitle('');
+    }
     try {
       const saved = localStorage.getItem(`mcu_badge_footer_text_${event.id}`);
       setFooterLocationText(saved !== null ? saved : 'สถานที่ปฏิบัติ');
@@ -106,6 +113,13 @@ export function VipassanaBadgesModal({
       setFooterLocationText('สถานที่ปฏิบัติ');
     }
   }, [event.id]);
+
+  const handleHeaderProjectTitleChange = (val: string) => {
+    setHeaderProjectTitle(val);
+    try {
+      localStorage.setItem(`mcu_badge_header_project_${event.id}`, val);
+    } catch {}
+  };
 
   const handleFooterTextChange = (val: string) => {
     setFooterLocationText(val);
@@ -648,6 +662,9 @@ export function VipassanaBadgesModal({
           setShowQrCode={setShowQrCode}
           noQrSettings={noQrSettings}
           setNoQrSettings={setNoQrSettings}
+          headerProjectTitle={headerProjectTitle}
+          setHeaderProjectTitle={handleHeaderProjectTitleChange}
+          defaultEventYearTh={eventYearTh}
           footerLocationText={footerLocationText}
           setFooterLocationText={handleFooterTextChange}
           searchQuery={searchQuery}
@@ -881,6 +898,7 @@ export function VipassanaBadgesModal({
                             isEnglish={isEnglish}
                             eventYearTh={eventYearTh}
                             eventAcademicYear={event.academicYear}
+                            headerProjectTitle={headerProjectTitle}
                             themeConfig={themeConfig}
                             fontScale={fontScale}
                             qrDimension={qrDimension}
@@ -906,6 +924,8 @@ export function VipassanaBadgesModal({
                           systemLogoUrl={systemLogoUrl}
                           isEnglish={isEnglish}
                           eventYearTh={eventYearTh}
+                          eventAcademicYear={event.academicYear}
+                          headerProjectTitle={headerProjectTitle}
                           themeConfig={themeConfig}
                           fontScale={fontScale}
                           qrDimension={qrDimension}

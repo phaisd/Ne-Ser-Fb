@@ -11,11 +11,13 @@ import {
   getVenueText,
   getPeriodText,
   getEffectiveAdvisor,
+  computeEffectiveStudentRowHeight,
 } from './printHelpers';
 import type {
   DocLanguageMode,
   GroupRosterItem,
   PrintColorMode,
+  PrintOrientation,
   VisibleColumnsState,
 } from './types';
 
@@ -34,6 +36,10 @@ interface RosterByGroupViewProps {
   toggleColumn: (key: keyof VisibleColumnsState) => void;
   resetAllColumns: () => void;
   colorMode: PrintColorMode;
+  orientation: PrintOrientation;
+  autoFitStudentRows: boolean;
+  studentRowHeightPx: number;
+  advisorSignHeightPx: number;
 }
 
 export const RosterByGroupView: React.FC<RosterByGroupViewProps> = ({
@@ -51,6 +57,10 @@ export const RosterByGroupView: React.FC<RosterByGroupViewProps> = ({
   toggleColumn,
   resetAllColumns,
   colorMode,
+  orientation,
+  autoFitStudentRows,
+  studentRowHeightPx,
+  advisorSignHeightPx,
 }) => {
   return (
     <div className="flex flex-col gap-8 print:gap-0 w-full">
@@ -81,6 +91,14 @@ export const RosterByGroupView: React.FC<RosterByGroupViewProps> = ({
             ? Math.max(1, Math.min(3, Math.floor(visibleColCount / 2.5)))
             : 1;
           const leftColSpan = Math.max(1, visibleColCount - rightColSpan);
+
+          const effectiveRowHeightPx = computeEffectiveStudentRowHeight({
+            autoFit: autoFitStudentRows,
+            manualHeightPx: studentRowHeightPx,
+            studentCount: group.registrations.length,
+            advisorSignHeightPx,
+            orientation,
+          });
 
           return (
             <div
@@ -262,7 +280,7 @@ export const RosterByGroupView: React.FC<RosterByGroupViewProps> = ({
                           </th>
                         )}
                         {visibleColumns.signature && (
-                          <th className="px-1.5 py-1.5 w-24 text-center whitespace-nowrap">
+                          <th className="px-1.5 py-1.5 w-28 sm:w-32 text-center whitespace-nowrap">
                             <div className="flex items-center justify-center gap-0.5 group">
                               <span className="whitespace-nowrap text-[10px] font-bold leading-none">
                                 {isEn ? 'Signature' : 'ลายมือชื่อ / เช็คอิน'}
@@ -289,20 +307,21 @@ export const RosterByGroupView: React.FC<RosterByGroupViewProps> = ({
                         return (
                           <tr
                             key={reg.id || idx}
+                            style={{ height: `${effectiveRowHeightPx}px` }}
                             className={`border-b border-slate-200 ${
                               idx % 2 === 1 ? 'bg-slate-50/60' : 'bg-white'
                             }`}
                           >
-                            <td className="border-r border-slate-300 px-1 py-1 text-center font-medium text-slate-500 text-[11px] whitespace-nowrap">
+                            <td className="border-r border-slate-300 px-1 py-1 text-center font-medium text-slate-500 text-[11px] whitespace-nowrap align-middle">
                               {idx + 1}
                             </td>
                             {visibleColumns.seatNumber && (
-                              <td className="border-r border-slate-300 px-1 py-1 text-center font-black text-slate-900 whitespace-nowrap text-[11px]">
+                              <td className="border-r border-slate-300 px-1 py-1 text-center font-black text-slate-900 whitespace-nowrap text-[11px] align-middle">
                                 {reg.seatNumber || '—'}
                               </td>
                             )}
                             {visibleColumns.groupSpecificCode && (
-                              <td className="border-r border-slate-300 px-1 py-1 text-center font-bold text-slate-800 whitespace-nowrap text-[11px]">
+                              <td className="border-r border-slate-300 px-1 py-1 text-center font-bold text-slate-800 whitespace-nowrap text-[11px] align-middle">
                                 {reg.groupSpecificCode ||
                                   (reg.groupNumber
                                     ? isEn
@@ -312,15 +331,15 @@ export const RosterByGroupView: React.FC<RosterByGroupViewProps> = ({
                               </td>
                             )}
                             {visibleColumns.studentCode && (
-                              <td className="border-r border-slate-300 px-1 py-1 font-mono text-slate-700 whitespace-nowrap text-center text-[10px]">
+                              <td className="border-r border-slate-300 px-1 py-1 font-mono text-slate-700 whitespace-nowrap text-center text-[10px] align-middle">
                                 {reg.studentCode || '—'}
                               </td>
                             )}
-                            <td className="border-r border-slate-300 px-2 py-1 font-bold text-slate-900 whitespace-nowrap text-[11px]">
+                            <td className="border-r border-slate-300 px-2 py-1 font-bold text-slate-900 whitespace-nowrap text-[11px] align-middle">
                               {reg.studentName}
                             </td>
                             {visibleColumns.major && (
-                              <td className="border-r border-slate-300 px-1.5 py-1 text-slate-600 text-[9.5px] whitespace-nowrap leading-tight">
+                              <td className="border-r border-slate-300 px-1.5 py-1 text-slate-600 text-[9.5px] whitespace-nowrap leading-tight align-middle">
                                 {reg.major || reg.department || '—'}{' '}
                                 {reg.yearLevel
                                   ? isEn
@@ -330,7 +349,7 @@ export const RosterByGroupView: React.FC<RosterByGroupViewProps> = ({
                               </td>
                             )}
                             {visibleColumns.status && (
-                              <td className="border-r border-slate-300 px-1 py-1 text-center whitespace-nowrap">
+                              <td className="border-r border-slate-300 px-1 py-1 text-center whitespace-nowrap align-middle">
                                 <span
                                   className={`inline-block px-1 py-0.5 rounded-xs text-[8.5px] font-bold ${
                                     colorMode === 'COLOR' && theme
@@ -347,14 +366,14 @@ export const RosterByGroupView: React.FC<RosterByGroupViewProps> = ({
                               </td>
                             )}
                             {visibleColumns.signature && (
-                              <td className="px-1.5 py-1 text-center text-xs whitespace-nowrap">
+                              <td className="px-2 py-1 text-center text-xs whitespace-nowrap align-bottom">
                                 {isChecked ? (
-                                  <span className="text-emerald-700 font-bold text-[10px]">
+                                  <span className="inline-block pb-0.5 text-emerald-700 font-bold text-[10px]">
                                     {isEn ? '✓ Checked' : '✓ เช็คอินแล้ว'}
                                   </span>
                                 ) : (
-                                  <span className="text-slate-300 font-mono text-[10px]">
-                                    [ &nbsp; &nbsp; &nbsp; &nbsp; ]
+                                  <span className="inline-block w-full border-b border-dotted border-slate-400 mb-1 select-none text-transparent">
+                                    .
                                   </span>
                                 )}
                               </td>
@@ -363,13 +382,16 @@ export const RosterByGroupView: React.FC<RosterByGroupViewProps> = ({
                         );
                       })}
 
-                      {/* Advisor Sign-Off Row */}
-                      <tr className="border-t-2 border-slate-700 bg-slate-50 font-medium print:bg-white break-inside-avoid">
+                      {/* Advisor Sign-Off Row (Generous height above dotted line for handwritten signature) */}
+                      <tr
+                        style={{ height: `${advisorSignHeightPx}px` }}
+                        className="border-t-2 border-slate-700 bg-slate-50 font-medium print:bg-white break-inside-avoid"
+                      >
                         <td
                           colSpan={leftColSpan}
-                          className="border-r border-slate-300 px-2.5 py-2 text-left text-xs text-slate-800 align-middle"
+                          className="border-r border-slate-300 px-3 pt-4 pb-2.5 text-left text-xs text-slate-800 align-bottom"
                         >
-                          <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
+                          <div className="flex items-end gap-2 flex-wrap sm:flex-nowrap">
                             <span className="font-bold text-slate-900 shrink-0 text-xs">
                               {isEn ? 'Group Advisor / Instructor:' : 'อาจารย์ดูแลกลุ่ม:'}
                             </span>
@@ -392,7 +414,7 @@ export const RosterByGroupView: React.FC<RosterByGroupViewProps> = ({
                                     ? 'Advisor name or leave dotted line...'
                                     : 'ระบุชื่ออาจารย์ดูแลกลุ่ม หรือเว้นว่างเป็นจุดไข่ปลา...'
                                 }
-                                className="bg-transparent border-b border-dashed border-slate-300 hover:border-blue-400 focus:border-blue-500 focus:outline-hidden text-xs font-semibold text-slate-900 w-full max-w-[240px]"
+                                className="bg-transparent border-b border-dashed border-slate-300 hover:border-blue-400 focus:border-blue-500 focus:outline-hidden text-xs font-semibold text-slate-900 w-full max-w-[260px]"
                                 title={
                                   isEn
                                     ? 'Click to edit advisor name'
@@ -409,14 +431,14 @@ export const RosterByGroupView: React.FC<RosterByGroupViewProps> = ({
                         </td>
                         <td
                           colSpan={rightColSpan}
-                          className="px-2.5 py-2 text-center text-xs text-slate-800 align-middle"
+                          className="px-3 pt-4 pb-2.5 text-center text-xs text-slate-800 align-bottom"
                         >
-                          <div className="flex items-center justify-center gap-1.5 whitespace-nowrap">
+                          <div className="flex items-end justify-center gap-2 whitespace-nowrap">
                             <span className="font-bold text-slate-900 shrink-0 text-xs">
                               {isEn ? 'Signature:' : 'ลงลายมือชื่อ:'}
                             </span>
-                            <span className="inline-block border-b border-dotted border-slate-600 w-28 text-transparent select-none">
-                              ...................................
+                            <span className="inline-block border-b border-dotted border-slate-600 w-36 sm:w-44 text-transparent select-none overflow-hidden">
+                              &nbsp;
                             </span>
                           </div>
                         </td>
