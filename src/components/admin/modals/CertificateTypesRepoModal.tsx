@@ -47,39 +47,18 @@ import {
   serializeCertificateTypesToCsv,
 } from '@/lib/certificates/certTypeCsv';
 import { CertificateTypesQrModal } from './CertificateTypesQrModal';
-
-interface CertificateType extends CertificateTypeRecord {
-  targetAudience: 'THAI' | 'INTERNATIONAL' | 'STAFF' | 'CANDIDATE' | 'ALL';
-}
+import {
+  AUDIENCE_OPTIONS,
+  type CertificateType,
+} from './cert-repo/certRepoConstants';
+import { CertTypeCsvPreviewDrawer } from './cert-repo/CertTypeCsvPreviewDrawer';
+import { CertTypeFormDrawer } from './cert-repo/CertTypeFormDrawer';
 
 interface CertificateTypesRepoModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccessMessage?: (msg: string) => void;
 }
-
-const AVAILABLE_ICONS = [
-  { name: 'GraduationCap', label: 'หมวกบัณฑิต (GraduationCap)' },
-  { name: 'FileText', label: 'เอกสาร (FileText)' },
-  { name: 'FileCheck', label: 'เอกสารผ่านการตรวจ (FileCheck)' },
-  { name: 'Globe', label: 'ลูกโลก / วีซ่า (Globe)' },
-  { name: 'PlaneTakeoff', label: 'เครื่องบิน / เดินทาง (PlaneTakeoff)' },
-  { name: 'Landmark', label: 'ธนาคาร / อาคาร (Landmark)' },
-  { name: 'Smartphone', label: 'สมาร์ทโฟน / แอพ (Smartphone)' },
-  { name: 'Home', label: 'หอพัก / บ้าน (Home)' },
-  { name: 'Award', label: 'รางวัล / ทุน (Award)' },
-  { name: 'BookOpen', label: 'วิชาการ / ตำรา (BookOpen)' },
-  { name: 'UserCheck', label: 'อาจารย์ / บุคลากร (UserCheck)' },
-  { name: 'ShieldCheck', label: 'ความปลอดภัย / รับรอง (ShieldCheck)' },
-];
-
-const AUDIENCE_OPTIONS = [
-  { value: 'ALL', label: 'ทั้งหมด (ทุกกลุ่ม)' },
-  { value: 'THAI', label: 'นิสิตไทย' },
-  { value: 'INTERNATIONAL', label: 'นิสิตต่างชาติ' },
-  { value: 'STAFF', label: 'อาจารย์และเจ้าหน้าที่' },
-  { value: 'CANDIDATE', label: 'ผู้ผ่านการคัดเลือก' },
-];
 
 export function CertificateTypesRepoModal({
   isOpen,
@@ -638,451 +617,32 @@ export function CertificateTypesRepoModal({
 
         {/* CSV Import Preview Drawer */}
         {csvPreview && (
-          <div className="p-4 sm:p-5 border-b border-indigo-200 bg-indigo-50/50 shrink-0 max-h-[45vh] overflow-y-auto space-y-3 text-xs">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h3 className="text-sm font-black text-indigo-950 flex items-center gap-2">
-                  <FileSpreadsheet className="w-4 h-4 text-indigo-600" />
-                  ตรวจสอบข้อมูลก่อนนำเข้า CSV: <span className="font-mono text-indigo-700">{csvFileName}</span>
-                </h3>
-                <p className="text-[11px] text-slate-600 mt-0.5">
-                  จับคู่รายการเดิมจาก <code className="bg-white px-1 rounded">id</code> หรือ{' '}
-                  <code className="bg-white px-1 rounded">code</code> อัตโนมัติ (แถวที่ตรงจะอัปเดต แถวใหม่จะเพิ่มเข้าคลัง)
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setCsvPreview(null);
-                  setCsvFileName('');
-                }}
-                className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 font-semibold cursor-pointer"
-              >
-                ปิดพรีวิว
-              </button>
-            </div>
-
-            {csvPreview.globalError ? (
-              <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 font-bold">
-                ⚠️ {csvPreview.globalError}
-              </div>
-            ) : (
-              <>
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-900 font-bold">
-                    + เพิ่มใหม่: {csvPreview.createCount} รายการ
-                  </span>
-                  <span className="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 font-bold">
-                    ✎ แก้ไขรายการเดิม: {csvPreview.updateCount} รายการ
-                  </span>
-                  {csvPreview.errorCount > 0 && (
-                    <span className="px-2.5 py-1 rounded-lg bg-red-100 text-red-800 font-bold">
-                      ⚠️ ข้อมูลไม่ครบ (ข้าม): {csvPreview.errorCount} รายการ
-                    </span>
-                  )}
-                  <span className="text-[11px] text-slate-500">
-                    คอลัมน์ที่พบ: {csvPreview.detectedColumns.join(', ')}
-                  </span>
-                </div>
-
-                <div className="bg-white rounded-xl border border-indigo-200/80 overflow-x-auto max-h-48 overflow-y-auto">
-                  <table className="w-full text-left text-[11px]">
-                    <thead className="bg-slate-50 border-b text-slate-600 font-bold sticky top-0">
-                      <tr>
-                        <th className="px-2.5 py-2">แถว</th>
-                        <th className="px-2.5 py-2">การดำเนินการ</th>
-                        <th className="px-2.5 py-2">รหัส</th>
-                        <th className="px-2.5 py-2">ชื่อหนังสือ (ไทย / อังกฤษ)</th>
-                        <th className="px-2.5 py-2">กลุ่มเป้าหมาย</th>
-                        <th className="px-2.5 py-2">ภาษา</th>
-                        <th className="px-2.5 py-2">ข้อความต้นฉบับ</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100">
-                      {csvPreview.items.map((item) => {
-                        const lang = normalizeIssueLanguage(item.record.issueLanguage, item.record);
-                        const hasBody = Boolean(
-                          item.record.bodyTemplateTh || item.record.bodyTemplateEn
-                        );
-                        return (
-                          <tr
-                            key={item.rowNumber}
-                            className={item.errors.length > 0 ? 'bg-red-50/70' : 'hover:bg-slate-50'}
-                          >
-                            <td className="px-2.5 py-1.5 font-mono text-slate-500">#{item.rowNumber}</td>
-                            <td className="px-2.5 py-1.5">
-                              {item.errors.length > 0 ? (
-                                <span className="text-red-700 font-bold">{item.errors.join(', ')}</span>
-                              ) : item.action === 'UPDATE' ? (
-                                <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-bold">
-                                  แก้ไขเดิม
-                                </span>
-                              ) : (
-                                <span className="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold">
-                                  เพิ่มใหม่
-                                </span>
-                              )}
-                            </td>
-                            <td className="px-2.5 py-1.5 font-mono font-bold text-purple-800">
-                              {item.record.code}
-                            </td>
-                            <td className="px-2.5 py-1.5">
-                              <div className="font-bold text-slate-900">{item.record.name}</div>
-                              {item.record.nameEn && (
-                                <div className="text-[10px] text-slate-500">{item.record.nameEn}</div>
-                              )}
-                            </td>
-                            <td className="px-2.5 py-1.5 font-semibold">{item.record.targetAudience}</td>
-                            <td className="px-2.5 py-1.5">
-                              <span
-                                className={`px-1.5 py-0.5 rounded border text-[10px] font-bold ${CERT_ISSUE_LANGUAGE_META[lang].badgeClass}`}
-                              >
-                                {CERT_ISSUE_LANGUAGE_META[lang].shortLabel}
-                              </span>
-                            </td>
-                            <td className="px-2.5 py-1.5 text-[10px] text-slate-500">
-                              {hasBody ? '✨ มีข้อความต้นฉบับ' : 'ค่าเริ่มต้นระบบ'}
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-
-                <div className="flex justify-end gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setCsvPreview(null)}
-                    className="px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 font-semibold cursor-pointer"
-                  >
-                    ยกเลิก
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleConfirmCsvImport}
-                    disabled={isImportingCsv || csvPreview.createCount + csvPreview.updateCount === 0}
-                    className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold flex items-center gap-1.5 shadow-sm cursor-pointer disabled:opacity-50"
-                  >
-                    <Check className="w-4 h-4" />
-                    <span>
-                      {isImportingCsv
-                        ? 'กำลังนำเข้าและซิงค์ Sheets...'
-                        : `ยืนยันนำเข้า ${csvPreview.createCount + csvPreview.updateCount} รายการ`}
-                    </span>
-                  </button>
-                </div>
-              </>
-            )}
-          </div>
+          <CertTypeCsvPreviewDrawer
+            csvPreview={csvPreview}
+            csvFileName={csvFileName}
+            isImportingCsv={isImportingCsv}
+            onClose={() => {
+              setCsvPreview(null);
+              setCsvFileName('');
+            }}
+            onConfirmImport={handleConfirmCsvImport}
+          />
         )}
 
         {/* Form Drawer (Add / Edit) */}
         {isEditing && (
-          <form
+          <CertTypeFormDrawer
+            editingId={editingId}
+            formData={formData}
+            setFormData={setFormData}
+            showBodyTemplates={showBodyTemplates}
+            setShowBodyTemplates={setShowBodyTemplates}
+            isSubmitting={isSubmitting}
+            onAudienceChange={handleAudienceChange}
+            onAppendPlaceholder={appendPlaceholder}
             onSubmit={handleSaveForm}
-            className="p-5 border-b border-purple-200 bg-purple-50/40 shrink-0 space-y-4 max-h-[54vh] overflow-y-auto"
-          >
-            <div className="flex items-center justify-between border-b border-purple-100 pb-2">
-              <h3 className="text-sm font-bold text-purple-900 flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-purple-600" />
-                {editingId ? 'แก้ไขข้อมูลประเภทหนังสือรับรอง' : 'เพิ่มประเภทหนังสือรับรองใหม่'}
-              </h3>
-              <button
-                type="button"
-                onClick={() => setIsEditing(false)}
-                className="text-xs text-slate-500 hover:text-slate-800 font-medium px-2 py-1 rounded-lg hover:bg-slate-200/50 cursor-pointer"
-              >
-                ยกเลิก
-              </button>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-xs">
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1">
-                  รหัสเอกสาร (Code) <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="เช่น TH-05, INT-04"
-                  value={formData.code || ''}
-                  onChange={(e) => setFormData({ ...formData, code: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-purple-500/20 font-mono font-bold"
-                />
-              </div>
-
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1">
-                  กลุ่มเป้าหมาย (Audience)
-                </label>
-                <select
-                  value={formData.targetAudience || 'THAI'}
-                  onChange={(e) => handleAudienceChange(e.target.value as any)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-purple-500/20 font-medium"
-                >
-                  <option value="THAI">นิสิตไทย (THAI)</option>
-                  <option value="INTERNATIONAL">นิสิตต่างชาติ (INTERNATIONAL)</option>
-                  <option value="STAFF">อาจารย์/บุคลากร (STAFF)</option>
-                  <option value="CANDIDATE">ผู้ผ่านคัดเลือก (CANDIDATE)</option>
-                  <option value="ALL">ทุกคน (ALL)</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1">
-                  ภาษาของหนังสือที่ออกได้ <span className="text-red-500">*</span>
-                </label>
-                <select
-                  value={formData.issueLanguage || 'TH'}
-                  onChange={(e) =>
-                    setFormData({ ...formData, issueLanguage: e.target.value as CertIssueLanguage })
-                  }
-                  className="w-full px-3 py-2 rounded-xl border border-indigo-300 bg-indigo-50/40 font-bold text-indigo-950 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-                >
-                  <option value="TH">🇹🇭 เฉพาะภาษาไทย (TH)</option>
-                  <option value="EN">🌐 เฉพาะภาษาอังกฤษ (EN)</option>
-                  <option value="BOTH">🇹🇭🌐 ออกได้ทั้ง 2 ภาษา (BOTH)</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1">หมวดหมู่ (Category)</label>
-                <input
-                  type="text"
-                  placeholder="ACADEMIC, VISA, BANK, DORM"
-                  value={formData.category || ''}
-                  onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-purple-500/20"
-                />
-              </div>
-
-              <div className="md:col-span-2">
-                <label className="block font-semibold text-slate-700 mb-1">
-                  ชื่อหนังสือรับรอง ภาษาไทย (Name TH) <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="เช่น หนังสือรับรองสถานภาพความเป็นนิสิต"
-                  value={formData.name || ''}
-                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-purple-500/20 font-medium"
-                />
-              </div>
-
-              <div className="md:col-span-2">
-                <label className="block font-semibold text-slate-700 mb-1">
-                  ชื่อหนังสือรับรอง ภาษาอังกฤษ (Name EN)
-                </label>
-                <input
-                  type="text"
-                  placeholder="e.g., Student Status Certificate (Bonafide)"
-                  value={formData.nameEn || ''}
-                  onChange={(e) => setFormData({ ...formData, nameEn: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-purple-500/20"
-                />
-              </div>
-
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1">ป้ายกำกับ (Badge)</label>
-                <input
-                  type="text"
-                  placeholder="เช่น นิสิตไทย, International"
-                  value={formData.badge || ''}
-                  onChange={(e) => setFormData({ ...formData, badge: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-purple-500/20"
-                />
-              </div>
-
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1">ไอคอน (Icon)</label>
-                <select
-                  value={formData.iconName || 'FileText'}
-                  onChange={(e) => setFormData({ ...formData, iconName: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-purple-500/20"
-                >
-                  {AVAILABLE_ICONS.map((ic) => (
-                    <option key={ic.name} value={ic.name}>
-                      {ic.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1">
-                  แบบฟอร์มพิมพ์ภาษาไทย (Template TH)
-                </label>
-                <select
-                  value={formData.templateTypeTh || 'THAI_STANDARD'}
-                  onChange={(e) => setFormData({ ...formData, templateTypeTh: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-purple-500/20"
-                >
-                  <option value="THAI_STANDARD">หนังสือรับรองมาตรฐานไทย (THAI_STANDARD)</option>
-                  <option value="BANK_LETTER">หนังสือขอความอนุเคราะห์ธนาคาร (BANK_LETTER)</option>
-                  <option value="INTERNAL_MEMO">บันทึกข้อความราชการ (INTERNAL_MEMO)</option>
-                  <option value="STAFF_CERT">หนังสือรับรองบุคลากร (STAFF_CERT)</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1">
-                  แบบฟอร์มพิมพ์ภาษาอังกฤษ (Template EN)
-                </label>
-                <select
-                  value={formData.templateTypeEn || 'ENG_CERT'}
-                  onChange={(e) => setFormData({ ...formData, templateTypeEn: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-purple-500/20"
-                >
-                  <option value="ENG_CERT">TO WHOM IT MAY CONCERN (ENG_CERT)</option>
-                  <option value="STAFF_CERT">Staff Certificate (STAFF_CERT)</option>
-                </select>
-              </div>
-
-              <div className="md:col-span-2">
-                <label className="block font-semibold text-slate-700 mb-1">
-                  คำอธิบายภาษาไทย (Description TH)
-                </label>
-                <textarea
-                  rows={2}
-                  placeholder="คำอธิบายสั้นๆ สำหรับแสดงบนการ์ด..."
-                  value={formData.description || ''}
-                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-purple-500/20"
-                />
-              </div>
-
-              <div className="md:col-span-2">
-                <label className="block font-semibold text-slate-700 mb-1">
-                  คำอธิบายภาษาอังกฤษ (Description EN)
-                </label>
-                <textarea
-                  rows={2}
-                  placeholder="Short English description shown on cards and English QR..."
-                  value={formData.descriptionEn || ''}
-                  onChange={(e) => setFormData({ ...formData, descriptionEn: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-purple-500/20"
-                />
-              </div>
-
-              {/* Advanced: Custom Letter Body Templates (TH / EN) */}
-              <div className="md:col-span-4">
-                <button
-                  type="button"
-                  onClick={() => setShowBodyTemplates(!showBodyTemplates)}
-                  className="w-full px-3 py-2 rounded-xl border border-purple-200 bg-white hover:bg-purple-50/70 text-purple-900 font-bold flex items-center justify-between cursor-pointer transition"
-                >
-                  <span>
-                    📝 ข้อความเนื้อหาจดหมายต้นฉบับ (bodyTemplateTh / bodyTemplateEn — ไม่บังคับ, แก้ไขผ่าน CSV ได้)
-                  </span>
-                  {showBodyTemplates ? (
-                    <ChevronUp className="w-4 h-4" />
-                  ) : (
-                    <ChevronDown className="w-4 h-4" />
-                  )}
-                </button>
-
-                {showBodyTemplates && (
-                  <div className="mt-2 p-3.5 rounded-2xl border border-purple-200 bg-white space-y-3">
-                    <div className="text-[11px] text-slate-500">
-                      ตัวแปรที่ระบบแทนค่าให้อัตโนมัติตอนพิมพ์ (คลิกเพื่อแทรกในช่องภาษาไทย หรือคัดลอกไปใช้ใน CSV):
-                    </div>
-                    <div className="flex flex-wrap gap-1">
-                      {CERT_BODY_PLACEHOLDERS.map((ph) => (
-                        <button
-                          key={ph.key}
-                          type="button"
-                          onClick={() => appendPlaceholder('bodyTemplateTh', ph.key)}
-                          className="px-2 py-0.5 rounded-md bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 font-mono text-[10px] cursor-pointer"
-                          title={`แทรก ${ph.label}`}
-                        >
-                          {ph.key}
-                        </button>
-                      ))}
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                      <div>
-                        <label className="block font-bold text-blue-900 mb-1">
-                          🇹🇭 ข้อความเนื้อหาต้นฉบับ (ภาษาไทย)
-                        </label>
-                        <textarea
-                          rows={3}
-                          placeholder="เว้นว่างไว้เพื่อใช้ข้อความมาตรฐานของระบบ หรือพิมพ์ข้อความกำหนดเอง เช่น โดยหนังสือนี้ขอรับรองว่า {{fullName}} รหัสนิสิต {{studentCode}} ..."
-                          value={formData.bodyTemplateTh || ''}
-                          onChange={(e) =>
-                            setFormData({ ...formData, bodyTemplateTh: e.target.value })
-                          }
-                          className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/40 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block font-bold text-indigo-900 mb-1">
-                          🌐 ข้อความเนื้อหาต้นฉบับ (ภาษาอังกฤษ)
-                        </label>
-                        <textarea
-                          rows={3}
-                          placeholder="Leave blank to use default English template, or enter custom text e.g. This is to certify that {{fullName}}, Passport No. {{passportNo}}..."
-                          value={formData.bodyTemplateEn || ''}
-                          onChange={(e) =>
-                            setFormData({ ...formData, bodyTemplateEn: e.target.value })
-                          }
-                          className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/40 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-                        />
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              <div className="md:col-span-2">
-                <label className="block font-semibold text-slate-700 mb-1">
-                  รหัสเทมเพลตอ้างอิง (Template Code)
-                </label>
-                <input
-                  type="text"
-                  placeholder="THAI_BONAFIDE, INT_VISA_EXT"
-                  value={formData.templateType || ''}
-                  onChange={(e) => setFormData({ ...formData, templateType: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-purple-500/20 font-mono"
-                />
-              </div>
-
-              <div className="md:col-span-2 flex flex-col justify-end">
-                <label className="flex items-center gap-2 cursor-pointer p-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 transition">
-                  <input
-                    type="checkbox"
-                    checked={formData.isActive !== false}
-                    onChange={(e) => setFormData({ ...formData, isActive: e.target.checked })}
-                    className="w-4 h-4 rounded text-purple-600 focus:ring-purple-500"
-                  />
-                  <span className="font-semibold text-slate-800">
-                    เปิดให้นิสิต/บุคลากรยื่นคำร้องประเภทนี้
-                  </span>
-                </label>
-              </div>
-            </div>
-
-            <div className="flex justify-end gap-2 pt-2 border-t border-purple-100">
-              <button
-                type="button"
-                onClick={() => setIsEditing(false)}
-                className="px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 font-medium transition cursor-pointer text-xs"
-              >
-                ยกเลิก
-              </button>
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="px-5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold transition cursor-pointer text-xs flex items-center gap-1.5 shadow-sm disabled:opacity-50"
-              >
-                <Check className="w-4 h-4" />
-                <span>{isSubmitting ? 'กำลังบันทึก...' : 'บันทึกประเภทหนังสือรับรอง'}</span>
-              </button>
-            </div>
-          </form>
+            onCancel={() => setIsEditing(false)}
+          />
         )}
 
         {/* Filter and Search Bar */}
