@@ -232,9 +232,7 @@ export function OfficerIdCardTab({ currentOfficers }: OfficerIdCardTabProps) {
   return (
     <div className="p-4 sm:p-6 overflow-y-auto flex-1 space-y-4 bg-slate-50 print:p-0 print:bg-white print:overflow-visible print:space-y-0">
       {/* Embedded A4 Print Stylesheet */}
-      <style
-        dangerouslySetInnerHTML={{
-          __html: `
+      <style>{`
             @media print {
               @page {
                 size: A4 portrait;
@@ -269,9 +267,7 @@ export function OfficerIdCardTab({ currentOfficers }: OfficerIdCardTabProps) {
                 break-after: auto !important;
               }
             }
-          `,
-        }}
-      />
+          `}</style>
 
       {/* Export Progress Notification */}
       {exportProgress && (

@@ -580,7 +580,9 @@ export async function sendNotification(
 
   // 4. Email Notification
   if (payload.toEmail) {
-    console.log(`[EMAIL NOTIFICATION TO: ${payload.toEmail}]\nSubject: ผลการยื่นคำร้องหนังสือรับรอง\n${notificationText}`);
+    if (process.env.NODE_ENV !== 'test') {
+      console.info(`[EMAIL NOTIFICATION TO: ${payload.toEmail}] Subject: ผลการยื่นคำร้องหนังสือรับรอง`);
+    }
     emailSuccess = true;
     messages.push(`ส่งอีเมลแจ้งไปยัง ${payload.toEmail}`);
   }

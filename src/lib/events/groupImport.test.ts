@@ -320,7 +320,6 @@ describe('groupImport helpers', () => {
 8\tB8E10\t6701501030\t"\tApolu Barua "\tปริญญาตรี\tENGLISH\tReligion & Philosophy\t3`;
 
     const res = parseGroupedParticipantsText(fullText);
-    console.log('Detected delimiter and count:', res.items.length);
     expect(res.items.length).toBeGreaterThan(30);
   });
 

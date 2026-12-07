@@ -12,7 +12,7 @@ export async function getEventRegistrations(
   const events = await getEvents();
   const eventTitleMap = new Map(events.map((e) => [e.id, e.title]));
 
-  let studentMap = new Map<string, any>();
+  const studentMap = new Map<string, any>();
   try {
     const students = await getStudents();
     students.forEach((s) => {
@@ -57,7 +57,7 @@ export async function getEventRegistrations(
           seenInSheets.add(cleanKey);
 
           const local = localMap.get(id) || {};
-          let dailyAttendance: Record<string, any> = { ...(local.dailyAttendance || {}) };
+          const dailyAttendance: Record<string, any> = { ...(local.dailyAttendance || {}) };
           if (r[17]) {
             try {
               const parsed = typeof r[17] === 'string' ? JSON.parse(r[17]) : r[17];
@@ -459,8 +459,8 @@ export async function batchImportEventRegistrations(
   const targetEvent = events.find((e) => String(e.id || '').trim() === targetEventId);
   const eventTitle = targetEvent?.title || 'โครงการปฏิบัติวิปัสสนากัมมัฏฐาน';
 
-  let studentMap = new Map<string, any>();
-  let studentNameMap = new Map<string, any>();
+  const studentMap = new Map<string, any>();
+  const studentNameMap = new Map<string, any>();
   const normalizeStudentName = (name: string) =>
     name
       .replace(/^(พระมหา|พระครู|พระ|สามเณร|แม่ชี|นาย|นางสาว|นาง|ดร\.)\s*/, '')
@@ -576,7 +576,7 @@ export async function batchImportEventRegistrations(
   const updatedItems: EventRegistration[] = [];
   let updatedCount = 0;
   let skippedCount = 0;
-  let replacedCount = (mode === 'REPLACE_ALL' || mode === 'REPLACE_EVENT') ? local.length : 0;
+  const replacedCount = (mode === 'REPLACE_ALL' || mode === 'REPLACE_EVENT') ? local.length : 0;
 
   const seenCodesInBatch = new Set<string>();
   const seenGroupsInBatch = new Set<string>();

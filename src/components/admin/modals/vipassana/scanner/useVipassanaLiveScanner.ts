@@ -381,7 +381,7 @@ export function useVipassanaLiveScanner({
       setInputCode('');
 
       const now = new Date();
-      let checkInTime = `${String(now.getHours()).padStart(2, '0')}:${String(
+      const checkInTime = `${String(now.getHours()).padStart(2, '0')}:${String(
         now.getMinutes()
       ).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
       let targetStatus: 'PRESENT' | 'LATE' | 'SICK' = 'PRESENT';

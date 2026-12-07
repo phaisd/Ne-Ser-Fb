@@ -227,9 +227,7 @@ export const BatchStudentAccessSlipsModal: React.FC<BatchStudentAccessSlipsModal
         </div>
 
         {/* Embedded print stylesheet for perfect A4 page breaks */}
-        <style
-          dangerouslySetInnerHTML={{
-            __html: `
+        <style>{`
               @media print {
                 @page {
                   size: A4 portrait;
@@ -240,9 +238,7 @@ export const BatchStudentAccessSlipsModal: React.FC<BatchStudentAccessSlipsModal
                   print-color-adjust: exact !important;
                 }
               }
-            `,
-          }}
-        />
+            `}</style>
 
         {/* Printable Cards Grid Area */}
         <div className="space-y-4 print:space-y-0">

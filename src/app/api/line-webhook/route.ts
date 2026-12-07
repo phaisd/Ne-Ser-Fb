@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getSystemSettings, updateSystemSettings } from '@/lib/data-store';
 import { buildAcknowledgeFlexMessage } from '@/lib/notifier';
+import { verifyLineSignature, safeDecodeURIComponent } from '@/lib/line-webhook';
 
 export const dynamic = 'force-dynamic';
 
@@ -26,9 +27,45 @@ interface LineWebhookEvent {
 
 export async function POST(request: Request) {
   try {
-    const body = await request.json().catch(() => ({}));
-    const events: LineWebhookEvent[] = Array.isArray(body?.events) ? body.events : [];
+    const rawBody = await request.text();
     const settings = await getSystemSettings();
+    const channelSecret = (
+      settings.lineChannelSecret ||
+      process.env.LINE_CHANNEL_SECRET ||
+      ''
+    ).trim();
+
+    if (!channelSecret) {
+      console.error(
+        '[LINE Webhook] LINE_CHANNEL_SECRET is not configured; rejecting unverified webhook request.'
+      );
+      return NextResponse.json(
+        { success: false, error: 'LINE webhook channel secret is not configured' },
+        { status: 503 }
+      );
+    }
+
+    const signature = request.headers.get('x-line-signature');
+    if (!verifyLineSignature(rawBody, signature, channelSecret)) {
+      return NextResponse.json(
+        { success: false, error: 'Invalid LINE webhook signature' },
+        { status: 401 }
+      );
+    }
+
+    let body: { events?: unknown } = {};
+    try {
+      body = rawBody ? (JSON.parse(rawBody) as { events?: unknown }) : {};
+    } catch {
+      return NextResponse.json(
+        { success: false, error: 'Invalid JSON payload' },
+        { status: 400 }
+      );
+    }
+
+    const events: LineWebhookEvent[] = Array.isArray(body?.events)
+      ? (body.events as LineWebhookEvent[])
+      : [];
     const channelToken = (settings.lineChannelAccessToken || process.env.LINE_CHANNEL_ACCESS_TOKEN || '').trim();
 
     for (const event of events) {
@@ -45,7 +82,7 @@ export async function POST(request: Request) {
 
         if (action === 'acknowledge') {
           const studentCode = params.get('studentCode') || '';
-          const studentName = decodeURIComponent(params.get('studentName') || '');
+          const studentName = safeDecodeURIComponent(params.get('studentName') || '');
           const nowBkk = new Date().toLocaleString('th-TH', {
             timeZone: 'Asia/Bangkok',
             hour: '2-digit',

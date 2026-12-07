@@ -502,8 +502,8 @@ export async function scanTimetableInstructors() {
       });
     } else {
       const isEnglishName = /^[a-zA-Z\s\.,\-]+$/.test(rawName);
-      let nameTh = isEnglishName ? rawName : rawName;
-      let nameEn = isEnglishName ? rawName : '';
+      const nameTh = rawName;
+      const nameEn = isEnglishName ? rawName : '';
 
       let emailPrefix = '';
       if (isEnglishName) {

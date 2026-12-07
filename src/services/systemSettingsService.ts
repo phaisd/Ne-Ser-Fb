@@ -22,6 +22,11 @@ export async function getSystemSettings(): Promise<SystemSettings> {
               localSettings?.lineChannelAccessToken ||
               process.env.LINE_CHANNEL_ACCESS_TOKEN ||
               '',
+            lineChannelSecret:
+              parsedFromSheet.lineChannelSecret ||
+              localSettings?.lineChannelSecret ||
+              process.env.LINE_CHANNEL_SECRET ||
+              '',
             lineTargetUserId:
               parsedFromSheet.lineTargetUserId ||
               localSettings?.lineTargetUserId ||

@@ -157,7 +157,7 @@ export async function POST(request: Request) {
 
     // Trigger Notification for new request with rich details (await so serverless functions don't terminate prematurely)
     try {
-      const notifRes = await sendNotification({
+      await sendNotification({
         toEmail: email,
         studentName: fullName,
         studentCode,
@@ -170,7 +170,6 @@ export async function POST(request: Request) {
         status: 'PENDING',
         actionUrl: process.env.NEXTAUTH_URL || 'https://ne-ser-fb.vercel.app/admin',
       });
-      console.log('[POST /api/certificates] Notification sent result:', notifRes);
     } catch (e) {
       console.error('[POST /api/certificates] Notification error on POST:', e);
     }

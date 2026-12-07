@@ -54,6 +54,7 @@ export interface SystemSettings {
   // LINE & Admin Real-Time Notifications
   lineNotifyToken?: string;
   lineChannelAccessToken?: string;
+  lineChannelSecret?: string;
   lineTargetUserId?: string;
   lineWebhookUrl?: string;
   admissionPeriodOpen?: boolean;

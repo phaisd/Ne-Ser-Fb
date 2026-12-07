@@ -18,7 +18,7 @@ export default function AutoLogoutManager() {
   // timeoutMinutes: 15, 30, 60, or 0 (0 = OFF / Personal computer mode)
   const [timeoutMinutes, setTimeoutMinutes] = useState(15);
 
-  const lastActivityRef = useRef<number>(Date.now());
+  const lastActivityRef = useRef<number>(0);
   const isLoggingOutRef = useRef<boolean>(false);
 
   // Load configured timeout preference if stored
@@ -37,6 +37,7 @@ export default function AutoLogoutManager() {
   }, []);
 
   useEffect(() => {
+    lastActivityRef.current = Date.now();
     loadTimeoutPreference();
   }, [loadTimeoutPreference]);
 

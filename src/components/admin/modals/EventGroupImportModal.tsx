@@ -59,8 +59,6 @@ export const EventGroupImportModal: React.FC<EventGroupImportModalProps> = ({
   registrationsList,
   onImported,
 }) => {
-  if (!isOpen) return null;
-
   const defaultTargetId = useMemo(() => {
     if (initialEventId && initialEventId !== 'ALL') return initialEventId;
     return eventsList[0]?.id || '';

@@ -655,9 +655,7 @@ export function VipassanaBadgesModal({
         />
 
         {/* EMBEDDED PRINT STYLES FOR EXACT MULTI-PAGE A4 OUTPUT WITHOUT BLANK PAGES */}
-        <style
-          dangerouslySetInnerHTML={{
-            __html: `
+        <style>{`
               @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Sarabun:wght@300;400;500;600;700;800&display=swap');
 
               .badge-font-th {
@@ -727,9 +725,7 @@ export function VipassanaBadgesModal({
                   break-after: auto !important;
                 }
               }
-            `,
-          }}
-        />
+            `}</style>
 
         {/* BADGES CONTAINER */}
         <div id="vipassana-badges-print-area" className="flex-1 overflow-auto p-3 sm:p-6 bg-slate-100/70 print:p-0 print:bg-white print:overflow-visible">

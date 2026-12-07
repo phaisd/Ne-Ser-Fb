@@ -13,6 +13,7 @@ vi.mock('@/lib/data-store', () => ({
     logoUrl: '/uploads/logo.png',
     lineNotifyToken: 'secret-line-token',
     lineChannelAccessToken: 'secret-channel-token',
+    lineChannelSecret: 'secret-channel-secret',
     lineTargetUserId: 'U123456',
     lineWebhookUrl: 'https://example.com/hook',
   })),
@@ -37,6 +38,7 @@ describe('/api/system-settings secret masking & RBAC', () => {
     expect(data.data.facultyNameTh).toBe('คณะพุทธศาสตร์');
     expect(data.data.lineNotifyToken).toBeUndefined();
     expect(data.data.lineChannelAccessToken).toBeUndefined();
+    expect(data.data.lineChannelSecret).toBeUndefined();
     expect(data.data.lineTargetUserId).toBeUndefined();
     expect(data.data.lineWebhookUrl).toBeUndefined();
   });

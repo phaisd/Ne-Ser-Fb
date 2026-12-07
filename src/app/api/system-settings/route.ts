@@ -16,6 +16,7 @@ export async function GET(request: Request) {
       const {
         lineNotifyToken: _lnt,
         lineChannelAccessToken: _lcat,
+        lineChannelSecret: _lcs,
         lineTargetUserId: _ltuid,
         lineWebhookUrl: _lwu,
         ...publicSettings
@@ -85,7 +86,6 @@ export async function POST(request: Request) {
     }
 
     const updated = await updateSystemSettings(body);
-    console.log(`[POST /api/system-settings] Successfully saved system settings. Logo: ${updated.logoUrl}`);
     return NextResponse.json({
       success: true,
       data: updated,
