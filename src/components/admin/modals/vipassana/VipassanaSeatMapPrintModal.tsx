@@ -84,6 +84,7 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
   const [orientation, setOrientation] = useState<'LANDSCAPE' | 'PORTRAIT'>('LANDSCAPE');
   const [showNames, setShowNames] = useState<boolean>(true);
   const [showGroupCode, setShowGroupCode] = useState<boolean>(true);
+  const [showStudentCode, setShowStudentCode] = useState<boolean>(true);
   const [showMajor, setShowMajor] = useState<boolean>(false);
   const [colorMode, setColorMode] = useState<'COLOR' | 'INK_SAVER'>('COLOR');
   const [isPrinting, setIsPrinting] = useState<boolean>(false);
@@ -1042,7 +1043,7 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
           )}
 
           {/* Display & Styling Options */}
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             {/* Column Selector for ROSTER_TABLE & ROSTER_BY_GROUP */}
             {(printMode === 'ROSTER_TABLE' || printMode === 'ROSTER_BY_GROUP') && (
               <div className="relative">
@@ -1201,7 +1202,7 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
               </label>
             )}
 
-            {/* Show Group / Student Code */}
+            {/* Show Group Code */}
             {printMode !== 'ROSTER_TABLE' && printMode !== 'ROSTER_BY_GROUP' && (
               <label className="flex items-center gap-1.5 cursor-pointer select-none text-slate-700">
                 <input
@@ -1210,7 +1211,20 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
                   onChange={(e) => setShowGroupCode(e.target.checked)}
                   className="rounded text-blue-600 focus:ring-blue-500"
                 />
-                <span>แสดงรหัสกลุ่ม/รหัสนิสิต</span>
+                <span>แสดงรหัสกลุ่ม</span>
+              </label>
+            )}
+
+            {/* Show Student Code */}
+            {printMode !== 'ROSTER_TABLE' && printMode !== 'ROSTER_BY_GROUP' && (
+              <label className="flex items-center gap-1.5 cursor-pointer select-none text-slate-700">
+                <input
+                  type="checkbox"
+                  checked={showStudentCode}
+                  onChange={(e) => setShowStudentCode(e.target.checked)}
+                  className="rounded text-blue-600 focus:ring-blue-500"
+                />
+                <span>แสดงรหัสนิสิต</span>
               </label>
             )}
 
@@ -1454,12 +1468,16 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
                                     const isDisabled = disabledSet.has(seatCode.toUpperCase());
                                     const occupant = seatOccupantMap.get(seatCode.toUpperCase());
                                     const isCheckedIn = Boolean(occupant?.seatCheckinAt);
+                                    const overviewCellHeightClass =
+                                      showNames && showGroupCode && showStudentCode
+                                        ? 'min-h-12 sm:min-h-[3.25rem]'
+                                        : 'h-9 sm:h-11';
 
                                     if (isDisabled) {
                                       return (
                                         <div
                                           key={c}
-                                          className="h-9 sm:h-11 rounded-xs bg-slate-200/60 border border-slate-300 flex items-center justify-center text-[8px] text-slate-400 font-bold"
+                                          className={`${overviewCellHeightClass} rounded-xs bg-slate-200/60 border border-slate-300 flex items-center justify-center text-[8px] text-slate-400 font-bold`}
                                           title="ทางเดิน / เสา"
                                         >
                                           —
@@ -1482,7 +1500,7 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
                                     return (
                                       <div
                                         key={c}
-                                        className={`h-9 sm:h-11 p-0.5 rounded-xs border text-center flex flex-col justify-between overflow-hidden relative ${bgStyle}`}
+                                        className={`${overviewCellHeightClass} p-0.5 rounded-xs border text-center flex flex-col justify-between overflow-hidden relative ${bgStyle}`}
                                       >
                                         {/* Seat Code Header */}
                                         <div className="text-[9px] font-black leading-none flex items-center justify-between px-0.5">
@@ -1497,11 +1515,16 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
                                         {/* Occupant Detail */}
                                         {occupant ? (
                                           <div className="flex-1 flex flex-col justify-center leading-none overflow-hidden my-0.5">
-                                            {showGroupCode && (
-                                              <div className="text-[8px] font-black truncate opacity-90">
-                                                {occupant.groupSpecificCode ||
-                                                  (occupant.groupNumber ? `กลุ่ม ${occupant.groupNumber}` : occupant.studentCode) ||
-                                                  ''}
+                                            {showGroupCode &&
+                                              (occupant.groupSpecificCode || occupant.groupNumber) && (
+                                                <div className="text-[8px] font-black truncate opacity-90">
+                                                  {occupant.groupSpecificCode ||
+                                                    `กลุ่ม ${occupant.groupNumber}`}
+                                                </div>
+                                              )}
+                                            {showStudentCode && occupant.studentCode && (
+                                              <div className="text-[7px] sm:text-[7.5px] font-mono font-bold tracking-tighter truncate opacity-85">
+                                                {occupant.studentCode}
                                               </div>
                                             )}
                                             {showNames && (
@@ -1795,7 +1818,7 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
                                                         )}
                                                       </div>
                                                     )}
-                                                  {showGroupCode && occupant.studentCode && (
+                                                  {showStudentCode && occupant.studentCode && (
                                                     <div className="text-[7.5px] sm:text-[8px] font-mono font-bold tracking-tighter whitespace-nowrap opacity-90 mt-0.5">
                                                       {occupant.studentCode}
                                                     </div>
