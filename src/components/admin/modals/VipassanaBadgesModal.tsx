@@ -12,8 +12,10 @@ import {
   Image as ImageIcon,
   Loader2,
   Users,
+  ChevronDown,
 } from 'lucide-react';
 import type { StudentEvent, EventRegistration } from '@/types/event';
+import { toast } from '@/lib/toast';
 import { useWatermarkSettings } from '@/hooks/useWatermarkSettings';
 import { downloadCsvFile } from '@/lib/utils/csv-helpers';
 import { exportMultiPagePdf } from '@/lib/utils/pdf-export';
@@ -32,15 +34,18 @@ import {
   type BadgeThemeStyles,
   type BadgeFontScale,
   type BadgeNoQrCustomSettings,
+  type BadgePresetId,
   DEFAULT_NO_QR_SETTINGS,
   A4_SHEET_WIDTH_PX,
   A4_SHEET_HEIGHT_PX,
   getBadgeFontScale,
   getBadgeGridLayout,
+  getBadgePresetConfig,
   buildPrintableBadgeSheets,
   isPractitionerEnglish,
 } from './badges/types';
 import { VipassanaBadgeToolbar } from './badges/VipassanaBadgeToolbar';
+import { VipassanaBadgeSettingsDrawer } from './badges/VipassanaBadgeSettingsDrawer';
 import { VipassanaBadgeCardVertical } from './badges/VipassanaBadgeCardVertical';
 import { VipassanaBadgeCardHorizontal } from './badges/VipassanaBadgeCardHorizontal';
 
@@ -91,7 +96,8 @@ export function VipassanaBadgesModal({
   const [showVasa, setShowVasa] = useState(false);
   const [showQrCode, setShowQrCode] = useState(true);
   const [noQrSettings, setNoQrSettings] = useState<BadgeNoQrCustomSettings>(DEFAULT_NO_QR_SETTINGS);
-  const [isToolbarCollapsed, setIsToolbarCollapsed] = useState(false);
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isDownloadMenuOpen, setIsDownloadMenuOpen] = useState(false);
   const [headerProjectTitle, setHeaderProjectTitle] = useState<string>('');
   const [footerLocationText, setFooterLocationText] = useState<string>('');
   const [qrCodeUrls, setQrCodeUrls] = useState<Record<string, string>>({});
@@ -136,6 +142,17 @@ export function VipassanaBadgesModal({
     try {
       localStorage.setItem('mcu_badge_holder_mode_v1', mode);
     } catch {}
+  };
+
+  const handleApplyPreset = (presetId: BadgePresetId) => {
+    const preset = getBadgePresetConfig(presetId);
+    setLayoutMode(preset.layoutMode);
+    setOrientation(preset.orientation);
+    handleHolderModeChange(preset.holderMode);
+    setPrintSideMode(preset.printSideMode);
+    setDuplexBackStyle(preset.duplexBackStyle);
+    setShowQrCode(preset.showQrCode);
+    setShowStudentName(preset.showStudentName);
   };
 
   const handleFooterTextChange = (val: string) => {
@@ -413,7 +430,7 @@ export function VipassanaBadgesModal({
       window.print();
     } catch (err) {
       console.error('window.print error:', err);
-      alert('ไม่สามารถเปิดคำสั่งพิมพ์ได้ กรุณาใช้ปุ่ม "บันทึก PDF" หรือ "บันทึกรูป PNG" เพื่อนำไฟล์ไปใช้งานหรือสั่งพิมพ์แทน');
+      toast.error('ไม่สามารถเปิดคำสั่งพิมพ์ได้ กรุณาใช้ปุ่ม "ดาวน์โหลด → บันทึก PDF หรือ PNG" แทน');
     }
   };
 
@@ -514,7 +531,7 @@ export function VipassanaBadgesModal({
       }
     } catch (err) {
       console.error('Failed to export badges PNG:', err);
-      alert('เกิดข้อผิดพลาดในการบันทึกรูปภาพ PNG กรุณาลองใหม่อีกครั้ง');
+      toast.error('เกิดข้อผิดพลาดในการบันทึกรูปภาพ PNG กรุณาลองใหม่อีกครั้ง');
     } finally {
       setIsExportingPng(false);
       setExportProgress(null);
@@ -529,73 +546,111 @@ export function VipassanaBadgesModal({
       className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 print:p-0 print:bg-white print:static print:block print:overflow-visible animate-in fade-in"
     >
       {/* Container */}
-      <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-6xl max-h-[94vh] flex flex-col overflow-hidden print:shadow-none print:border-none print:max-h-none print:w-full print:p-0 print:static print:block print:overflow-visible print:h-auto animate-in fade-in zoom-in-95 duration-200">
-        
-        {/* HEADER (Hidden in Print) */}
-        <div className="p-4 sm:p-5 border-b border-slate-200 bg-gradient-to-r from-purple-50/90 via-white to-amber-50/90 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shrink-0 print:hidden">
-          <div className="space-y-1">
+      <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-7xl max-h-[95vh] flex flex-col overflow-hidden print:shadow-none print:border-none print:max-h-none print:w-full print:p-0 print:static print:block print:overflow-visible print:h-auto animate-in fade-in zoom-in-95 duration-200">
+        {/* HEADER (Compact & Clean — Hidden in Print) */}
+        <div className="px-4 py-3 sm:px-5 border-b border-slate-200 bg-gradient-to-r from-purple-50/90 via-white to-amber-50/90 flex items-center justify-between gap-3 shrink-0 print:hidden">
+          <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
-              <span className="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-purple-700 text-white shadow-xs flex items-center gap-1">
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>Vipassana Badge Generator</span>
+              <span className="p-1.5 rounded-xl bg-purple-700 text-white shadow-xs shrink-0">
+                <Sparkles className="w-4 h-4" />
               </span>
-              <span className="text-xs font-medium text-slate-500">
-                พร้อม QR Code สแกนเข้าห้องปฏิบัติธรรม
-              </span>
+              <div className="min-w-0">
+                <h3 className="font-extrabold text-slate-900 text-sm sm:text-base truncate">
+                  พิมพ์ป้ายชื่อคล้องคอ (Event Badges)
+                </h3>
+                <p className="text-[11px] sm:text-xs text-slate-500 truncate">
+                  {event.title} • {filteredRegistrations.length} รูป/คน • {printableSheets.length} หน้า A4
+                  {printSideMode === 'DUPLEX_BOTH' ? ` (${pages.length} แผ่น หน้า–หลัง)` : ''}
+                </p>
+              </div>
             </div>
-            <h3 className="font-extrabold text-slate-900 text-base sm:text-lg">
-              พิมพ์ป้ายชื่อคล้องคอ (Event Badges) ผู้เข้าร่วมวิปัสสนากัมมัฏฐาน
-            </h3>
-            <p className="text-xs text-slate-600 line-clamp-1">
-              {event.title} • นิสิต {filteredRegistrations.length} รูป/คน • ทั้งหมด {printableSheets.length} หน้า A4
-              {printSideMode === 'DUPLEX_BOTH' ? ` (${pages.length} แผ่น หน้า-หลัง)` : ''}
-            </p>
           </div>
 
-          <div className="flex items-center gap-1.5 sm:gap-2 self-end sm:self-auto flex-wrap">
-            {/* CSV Export */}
-            <button
-              type="button"
-              onClick={handleExportCsv}
-              disabled={filteredRegistrations.length === 0 || isExportingPdf || isExportingPng}
-              className="px-2.5 py-2 rounded-xl border border-slate-300 hover:bg-slate-100 text-slate-700 font-bold text-xs transition flex items-center gap-1.5 cursor-pointer shadow-xs disabled:opacity-50"
-              title="ส่งออกรายชื่อนิสิตและเลขเฉพาะกลุ่มเป็น CSV"
-            >
-              <Download className="w-3.5 h-3.5" />
-              <span className="hidden md:inline">CSV</span>
-            </button>
+          {/* Primary Actions: 1 Consolidated Download Dropdown + 1 Print CTA + Close */}
+          <div className="flex items-center gap-2 shrink-0">
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setIsDownloadMenuOpen((v) => !v)}
+                disabled={filteredRegistrations.length === 0 || isExportingPdf || isExportingPng}
+                className="px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-bold text-xs transition flex items-center gap-1.5 cursor-pointer shadow-2xs disabled:opacity-50"
+                title="บันทึกเป็นไฟล์ PDF, รูปภาพ PNG หรือรายชื่อ CSV"
+              >
+                {isExportingPdf || isExportingPng ? (
+                  <Loader2 className="w-4 h-4 animate-spin text-purple-600" />
+                ) : (
+                  <Download className="w-4 h-4 text-slate-600" />
+                )}
+                <span>
+                  {isExportingPdf
+                    ? 'กำลังสร้าง PDF...'
+                    : isExportingPng
+                    ? 'กำลังสร้างรูป...'
+                    : 'ดาวน์โหลด'}
+                </span>
+                <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+              </button>
 
-            {/* Save PDF */}
-            <button
-              type="button"
-              onClick={handleExportPdf}
-              disabled={filteredRegistrations.length === 0 || isExportingPdf || isExportingPng}
-              className="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 active:scale-95 text-white font-bold text-xs transition flex items-center gap-1.5 cursor-pointer shadow-xs disabled:opacity-50"
-              title="บันทึกป้ายทั้งหมดเป็นไฟล์เอกสาร PDF ทันที (รวมทุกหน้า A4)"
-            >
-              {isExportingPdf ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
-              ) : (
-                <FileDown className="w-4 h-4" />
+              {isDownloadMenuOpen && (
+                <>
+                  <div
+                    className="fixed inset-0 z-30"
+                    onClick={() => setIsDownloadMenuOpen(false)}
+                  />
+                  <div className="absolute right-0 mt-1.5 w-60 rounded-2xl bg-white border border-slate-200 shadow-xl py-1.5 z-40 animate-in fade-in zoom-in-95 duration-150">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsDownloadMenuOpen(false);
+                        handleExportPdf();
+                      }}
+                      className="w-full px-3.5 py-2 text-left hover:bg-rose-50 flex items-center gap-2.5 text-xs font-bold text-slate-800 cursor-pointer"
+                    >
+                      <FileDown className="w-4 h-4 text-rose-600 shrink-0" />
+                      <div>
+                        <div>บันทึกเป็นไฟล์ PDF</div>
+                        <div className="text-[10.5px] font-normal text-slate-500">
+                          รวมทุกหน้า A4 พร้อมส่งพิมพ์ (แนะนำ)
+                        </div>
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsDownloadMenuOpen(false);
+                        handleExportPng();
+                      }}
+                      className="w-full px-3.5 py-2 text-left hover:bg-emerald-50 flex items-center gap-2.5 text-xs font-bold text-slate-800 cursor-pointer"
+                    >
+                      <ImageIcon className="w-4 h-4 text-emerald-600 shrink-0" />
+                      <div>
+                        <div>บันทึกเป็นรูปภาพ PNG</div>
+                        <div className="text-[10.5px] font-normal text-slate-500">
+                          ความละเอียดสูง แยกทีละหน้า A4
+                        </div>
+                      </div>
+                    </button>
+                    <hr className="my-1 border-slate-100" />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsDownloadMenuOpen(false);
+                        handleExportCsv();
+                      }}
+                      className="w-full px-3.5 py-2 text-left hover:bg-slate-50 flex items-center gap-2.5 text-xs font-bold text-slate-700 cursor-pointer"
+                    >
+                      <Download className="w-4 h-4 text-slate-500 shrink-0" />
+                      <div>
+                        <div>ส่งออกรายชื่อ CSV</div>
+                        <div className="text-[10.5px] font-normal text-slate-500">
+                          ตารางรหัสและรายชื่อนิสิตที่กรองไว้
+                        </div>
+                      </div>
+                    </button>
+                  </div>
+                </>
               )}
-              <span>{isExportingPdf ? 'กำลังสร้าง PDF...' : 'บันทึก PDF'}</span>
-            </button>
-
-            {/* Save PNG */}
-            <button
-              type="button"
-              onClick={handleExportPng}
-              disabled={filteredRegistrations.length === 0 || isExportingPdf || isExportingPng}
-              className="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold text-xs transition flex items-center gap-1.5 cursor-pointer shadow-xs disabled:opacity-50"
-              title="บันทึกป้ายเป็นไฟล์รูปภาพ PNG ความละเอียดสูง"
-            >
-              {isExportingPng ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
-              ) : (
-                <ImageIcon className="w-4 h-4" />
-              )}
-              <span>{isExportingPng ? 'กำลังสร้างรูป...' : 'บันทึกรูป PNG'}</span>
-            </button>
+            </div>
 
             {/* Print A4 */}
             <button
@@ -606,7 +661,7 @@ export function VipassanaBadgesModal({
               title="สั่งพิมพ์ออกเครื่องพิมพ์หรือเลือก Print to PDF"
             >
               <Printer className="w-4 h-4" />
-              <span>สั่งพิมพ์ป้าย A4</span>
+              <span>สั่งพิมพ์ A4</span>
             </button>
 
             {/* Close Modal */}
@@ -614,6 +669,7 @@ export function VipassanaBadgesModal({
               type="button"
               onClick={onClose}
               className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer"
+              title="ปิดหน้าต่าง"
             >
               <X className="w-5 h-5" />
             </button>
@@ -622,7 +678,7 @@ export function VipassanaBadgesModal({
 
         {/* Export Progress Notification */}
         {exportProgress && (
-          <div className="bg-gradient-to-r from-purple-700 via-indigo-700 to-purple-800 text-white px-4 py-2.5 text-xs flex items-center justify-between shrink-0 shadow-inner animate-in fade-in">
+          <div className="bg-gradient-to-r from-purple-700 via-indigo-700 to-purple-800 text-white px-4 py-2 text-xs flex items-center justify-between shrink-0 shadow-inner animate-in fade-in">
             <div className="flex items-center gap-2">
               <Loader2 className="w-4 h-4 animate-spin shrink-0 text-amber-300" />
               <span className="font-bold">{exportProgress}</span>
@@ -633,10 +689,10 @@ export function VipassanaBadgesModal({
           </div>
         )}
 
-        {/* TOOLBAR CONTROLS (Modularized Component) */}
+        {/* COMPACT 1-ROW PRIMARY TOOLBAR */}
         <VipassanaBadgeToolbar
-          isToolbarCollapsed={isToolbarCollapsed}
-          setIsToolbarCollapsed={setIsToolbarCollapsed}
+          isSettingsOpen={isSettingsOpen}
+          onToggleSettings={() => setIsSettingsOpen((v) => !v)}
           selectedGroup={selectedGroup}
           setSelectedGroup={setSelectedGroup}
           availableGroups={availableGroups}
@@ -646,46 +702,9 @@ export function VipassanaBadgesModal({
           pagesCount={printableSheets.length}
           isGeneratingQr={isGeneratingQr}
           layoutMode={layoutMode}
-          setLayoutMode={setLayoutMode}
-          orientation={orientation}
-          setOrientation={setOrientation}
           holderMode={holderMode}
-          setHolderMode={handleHolderModeChange}
           printSideMode={printSideMode}
           setPrintSideMode={setPrintSideMode}
-          duplexBackStyle={duplexBackStyle}
-          setDuplexBackStyle={setDuplexBackStyle}
-          watermarkMode={watermarkMode}
-          setWatermarkMode={setWatermarkMode}
-          watermarkOpacity={watermarkOpacity}
-          setWatermarkOpacity={setWatermarkOpacity}
-          customWatermarkUrl={customWatermarkUrl}
-          fileInputRef={fileInputRef}
-          handleFileUpload={handleFileUpload}
-          clearCustomWatermark={clearCustomWatermark}
-          qrScale={qrScale}
-          setQrScale={setQrScale}
-          colorTheme={colorTheme}
-          setColorTheme={setColorTheme}
-          fontSize={fontSize}
-          setFontSize={setFontSize}
-          showScanPass={showScanPass}
-          setShowScanPass={setShowScanPass}
-          showStudentName={showStudentName}
-          setShowStudentName={setShowStudentName}
-          showStudentCode={showStudentCode}
-          setShowStudentCode={setShowStudentCode}
-          showVasa={showVasa}
-          setShowVasa={setShowVasa}
-          showQrCode={showQrCode}
-          setShowQrCode={setShowQrCode}
-          noQrSettings={noQrSettings}
-          setNoQrSettings={setNoQrSettings}
-          headerProjectTitle={headerProjectTitle}
-          setHeaderProjectTitle={handleHeaderProjectTitleChange}
-          defaultEventYearTh={eventYearTh}
-          footerLocationText={footerLocationText}
-          setFooterLocationText={handleFooterTextChange}
           searchQuery={searchQuery}
           setSearchQuery={setSearchQuery}
         />
@@ -763,8 +782,10 @@ export function VipassanaBadgesModal({
               }
             `}</style>
 
+        {/* WORKSPACE: LIVE A4 PREVIEW + OPTIONAL SIDE SETTINGS DRAWER */}
+        <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-hidden print:block print:overflow-visible">
         {/* BADGES CONTAINER */}
-        <div id="vipassana-badges-print-area" className="flex-1 overflow-auto p-3 sm:p-6 bg-slate-100/70 print:p-0 print:bg-white print:overflow-visible">
+        <div id="vipassana-badges-print-area" className="flex-1 min-w-0 overflow-auto p-3 sm:p-5 bg-slate-100/70 print:p-0 print:bg-white print:overflow-visible">
           {printSideMode === 'BACK_MIRROR' && filteredRegistrations.length > 0 && (
             <div className="mb-4 max-w-[794px] mx-auto p-3 rounded-2xl bg-amber-50 border border-amber-300 text-amber-950 text-xs flex flex-wrap items-center justify-between gap-2 shadow-2xs print:hidden">
               <div className="space-y-0.5 leading-relaxed">
@@ -968,6 +989,54 @@ export function VipassanaBadgesModal({
               })}
             </div>
           )}
+        </div>
+
+        {/* COLLAPSIBLE SIDE SETTINGS DRAWER (Hidden in Print) */}
+        <VipassanaBadgeSettingsDrawer
+          isOpen={isSettingsOpen}
+          onClose={() => setIsSettingsOpen(false)}
+          onApplyPreset={handleApplyPreset}
+          layoutMode={layoutMode}
+          setLayoutMode={setLayoutMode}
+          orientation={orientation}
+          setOrientation={setOrientation}
+          holderMode={holderMode}
+          setHolderMode={handleHolderModeChange}
+          printSideMode={printSideMode}
+          duplexBackStyle={duplexBackStyle}
+          setDuplexBackStyle={setDuplexBackStyle}
+          watermarkMode={watermarkMode}
+          setWatermarkMode={setWatermarkMode}
+          watermarkOpacity={watermarkOpacity}
+          setWatermarkOpacity={setWatermarkOpacity}
+          customWatermarkUrl={customWatermarkUrl}
+          fileInputRef={fileInputRef}
+          handleFileUpload={handleFileUpload}
+          clearCustomWatermark={clearCustomWatermark}
+          qrScale={qrScale}
+          setQrScale={setQrScale}
+          colorTheme={colorTheme}
+          setColorTheme={setColorTheme}
+          fontSize={fontSize}
+          setFontSize={setFontSize}
+          showScanPass={showScanPass}
+          setShowScanPass={setShowScanPass}
+          showStudentName={showStudentName}
+          setShowStudentName={setShowStudentName}
+          showStudentCode={showStudentCode}
+          setShowStudentCode={setShowStudentCode}
+          showVasa={showVasa}
+          setShowVasa={setShowVasa}
+          showQrCode={showQrCode}
+          setShowQrCode={setShowQrCode}
+          noQrSettings={noQrSettings}
+          setNoQrSettings={setNoQrSettings}
+          headerProjectTitle={headerProjectTitle}
+          setHeaderProjectTitle={handleHeaderProjectTitleChange}
+          defaultEventYearTh={eventYearTh}
+          footerLocationText={footerLocationText}
+          setFooterLocationText={handleFooterTextChange}
+        />
         </div>
       </div>
     </div>

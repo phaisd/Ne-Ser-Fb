@@ -27,6 +27,7 @@ import {
   exportSeatMapToPng,
 } from './seat-map-print/printHelpers';
 import { PrintConfigBar } from './seat-map-print/PrintConfigBar';
+import { PrintSettingsDrawer } from './seat-map-print/PrintSettingsDrawer';
 import { AllZonesOverviewView } from './seat-map-print/AllZonesOverviewView';
 import { ByZonePrintView } from './seat-map-print/ByZonePrintView';
 import { RosterTableView } from './seat-map-print/RosterTableView';
@@ -113,7 +114,7 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
   const [isExportingPng, setIsExportingPng] = useState<boolean>(false);
   const [pngProgress, setPngProgress] = useState<string | null>(null);
   const [visibleColumns, setVisibleColumns] = useState<VisibleColumnsState>(DEFAULT_VISIBLE_COLUMNS);
-  const [showColumnDropdown, setShowColumnDropdown] = useState(false);
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [docLanguage, setDocLanguage] = useState<DocLanguageMode>('AUTO');
   const [rosterHeights, setRosterHeights] = useState<SavedRosterHeights>(readSavedRosterHeights);
 
@@ -462,57 +463,28 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
           </div>
         </div>
 
-        {/* PRINT CONFIG BAR */}
+        {/* COMPACT 1-ROW PRINT CONFIG BAR */}
         <PrintConfigBar
           config={config}
           printMode={printMode}
           onSelectMode={handleSelectMode}
           selectedZoneId={selectedZoneId}
           setSelectedZoneId={setSelectedZoneId}
-          sideFilter={sideFilter}
-          setSideFilter={setSideFilter}
-          rowsPerPageMode={rowsPerPageMode}
-          setRowsPerPageMode={setRowsPerPageMode}
           selectedGroupId={selectedGroupId}
           setSelectedGroupId={setSelectedGroupId}
           groupDataList={groupDataList}
-          customRosterDate={customRosterDate}
-          setCustomRosterDate={setCustomRosterDate}
-          rosterGroupFilterSeated={rosterGroupFilterSeated}
-          setRosterGroupFilterSeated={setRosterGroupFilterSeated}
-          visibleColumns={visibleColumns}
-          setVisibleColumns={setVisibleColumns}
           visibleColCount={visibleColCount}
           hasHiddenColumns={hasHiddenColumns}
-          toggleColumn={toggleColumn}
-          resetAllColumns={resetAllColumns}
-          showColumnDropdown={showColumnDropdown}
-          setShowColumnDropdown={setShowColumnDropdown}
-          showNames={showNames}
-          setShowNames={setShowNames}
-          showGroupCode={showGroupCode}
-          setShowGroupCode={setShowGroupCode}
-          showStudentCode={showStudentCode}
-          setShowStudentCode={setShowStudentCode}
-          showMajor={showMajor}
-          setShowMajor={setShowMajor}
-          docLanguage={docLanguage}
-          setDocLanguage={setDocLanguage}
           colorMode={colorMode}
-          setColorMode={setColorMode}
           orientation={orientation}
-          setOrientation={setOrientation}
-          autoFitStudentRows={autoFitStudentRows}
-          setAutoFitStudentRows={setAutoFitStudentRows}
-          studentRowHeightPx={studentRowHeightPx}
-          setStudentRowHeightPx={setStudentRowHeightPx}
-          advisorSignHeightPx={advisorSignHeightPx}
-          setAdvisorSignHeightPx={setAdvisorSignHeightPx}
-          onResetRosterHeights={handleResetRosterHeights}
+          isSettingsOpen={isSettingsOpen}
+          onToggleSettings={() => setIsSettingsOpen((v) => !v)}
         />
 
+        {/* WORKSPACE: LIVE A4 PREVIEW + SIDE SETTINGS DRAWER */}
+        <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-hidden print:block print:overflow-visible">
         {/* PRINT PREVIEW SCROLL CONTAINER */}
-        <div className="flex-1 overflow-auto p-4 sm:p-6 bg-slate-200/70 flex justify-center print:p-0 print:bg-white print:overflow-visible">
+        <div className="flex-1 min-w-0 overflow-auto p-4 sm:p-6 bg-slate-200/70 flex justify-center print:p-0 print:bg-white print:overflow-visible">
           <div
             id="vipassana-seatmap-print-wrapper"
             className={`w-full flex flex-col gap-8 print:max-w-none print:w-full print:gap-0 transition-all duration-200 ${
@@ -591,6 +563,48 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
               />
             )}
           </div>
+        </div>
+
+        {/* COLLAPSIBLE SETTINGS SIDE DRAWER (Hidden in Print) */}
+        <PrintSettingsDrawer
+          isOpen={isSettingsOpen}
+          onClose={() => setIsSettingsOpen(false)}
+          printMode={printMode}
+          sideFilter={sideFilter}
+          setSideFilter={setSideFilter}
+          rowsPerPageMode={rowsPerPageMode}
+          setRowsPerPageMode={setRowsPerPageMode}
+          customRosterDate={customRosterDate}
+          setCustomRosterDate={setCustomRosterDate}
+          rosterGroupFilterSeated={rosterGroupFilterSeated}
+          setRosterGroupFilterSeated={setRosterGroupFilterSeated}
+          visibleColumns={visibleColumns}
+          setVisibleColumns={setVisibleColumns}
+          visibleColCount={visibleColCount}
+          toggleColumn={toggleColumn}
+          resetAllColumns={resetAllColumns}
+          showNames={showNames}
+          setShowNames={setShowNames}
+          showGroupCode={showGroupCode}
+          setShowGroupCode={setShowGroupCode}
+          showStudentCode={showStudentCode}
+          setShowStudentCode={setShowStudentCode}
+          showMajor={showMajor}
+          setShowMajor={setShowMajor}
+          docLanguage={docLanguage}
+          setDocLanguage={setDocLanguage}
+          colorMode={colorMode}
+          setColorMode={setColorMode}
+          orientation={orientation}
+          setOrientation={setOrientation}
+          autoFitStudentRows={autoFitStudentRows}
+          setAutoFitStudentRows={setAutoFitStudentRows}
+          studentRowHeightPx={studentRowHeightPx}
+          setStudentRowHeightPx={setStudentRowHeightPx}
+          advisorSignHeightPx={advisorSignHeightPx}
+          setAdvisorSignHeightPx={setAdvisorSignHeightPx}
+          onResetRosterHeights={handleResetRosterHeights}
+        />
         </div>
       </div>
     </div>,

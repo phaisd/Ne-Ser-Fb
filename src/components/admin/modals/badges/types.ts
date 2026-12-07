@@ -10,6 +10,7 @@ export type BadgeLayoutMode =
 export type BadgeOrientation = 'VERTICAL' | 'HORIZONTAL';
 export type BadgeHolderMode = 'PLASTIC_SLEEVE' | 'DIRECT_PUNCH';
 export type BadgePrintSideMode = 'FRONT' | 'BACK_MIRROR' | 'DUPLEX_BOTH';
+export type BadgePresetId = 'SLEEVE_DUPLEX' | 'PUNCH_DUPLEX' | 'SINGLE_FRONT';
 export type BadgeDuplexBackStyle = 'NO_QR_TEXT' | 'SAME_AS_FRONT' | 'WITH_QR';
 export type BadgeColorTheme = 'GOLD' | 'PURPLE' | 'NAVY' | 'CRIMSON' | 'CLASSIC_BLACK';
 export type BadgeFontSize = 'SMALL' | 'MEDIUM' | 'LARGE' | 'XLARGE' | 'XXLARGE';
@@ -40,6 +41,62 @@ export function getBadgeHolderSpec(mode: BadgeHolderMode): BadgeHolderSpec {
     topClearanceMm: 3,
     labelTh: 'ใส่ซองพลาสติก',
   };
+}
+
+export interface BadgePresetConfig {
+  layoutMode: BadgeLayoutMode;
+  orientation: BadgeOrientation;
+  holderMode: BadgeHolderMode;
+  printSideMode: BadgePrintSideMode;
+  duplexBackStyle: BadgeDuplexBackStyle;
+  showQrCode: boolean;
+  showStudentName: boolean;
+}
+
+/**
+ * Returns 1-click preset settings for the 3 most common badge printing workflows.
+ */
+export function getBadgePresetConfig(presetId: BadgePresetId): BadgePresetConfig {
+  switch (presetId) {
+    case 'PUNCH_DUPLEX':
+      return {
+        layoutMode: 'NINE_3X3_PER_PAGE',
+        orientation: 'VERTICAL',
+        holderMode: 'DIRECT_PUNCH',
+        printSideMode: 'DUPLEX_BOTH',
+        duplexBackStyle: 'NO_QR_TEXT',
+        showQrCode: true,
+        showStudentName: true,
+      };
+    case 'SINGLE_FRONT':
+      return {
+        layoutMode: 'NINE_3X3_PER_PAGE',
+        orientation: 'VERTICAL',
+        holderMode: 'PLASTIC_SLEEVE',
+        printSideMode: 'FRONT',
+        duplexBackStyle: 'NO_QR_TEXT',
+        showQrCode: true,
+        showStudentName: true,
+      };
+    case 'SLEEVE_DUPLEX':
+    default:
+      return {
+        layoutMode: 'NINE_3X3_PER_PAGE',
+        orientation: 'VERTICAL',
+        holderMode: 'PLASTIC_SLEEVE',
+        printSideMode: 'DUPLEX_BOTH',
+        duplexBackStyle: 'NO_QR_TEXT',
+        showQrCode: true,
+        showStudentName: true,
+      };
+  }
+}
+
+/**
+ * Compact badge layout summary chip label (e.g. "9/หน้า", "12/หน้า").
+ */
+export function getBadgeLayoutShortLabel(layoutMode: BadgeLayoutMode): string {
+  return `${getBadgeGridLayout(layoutMode).badgesPerPage}/หน้า`;
 }
 
 export interface BadgeThemeStyles {

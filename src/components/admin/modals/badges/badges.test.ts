@@ -7,6 +7,8 @@ import {
   bindNonBreakingYearPhrases,
   formatBadgeProjectTitle,
   getBadgeHolderSpec,
+  getBadgePresetConfig,
+  getBadgeLayoutShortLabel,
   DEFAULT_NO_QR_SETTINGS,
   A4_SHEET_WIDTH_PX,
   A4_SHEET_HEIGHT_PX,
@@ -211,6 +213,30 @@ describe('Vipassana Badges Formatting Helpers', () => {
       expect(spec.mode).toBe('DIRECT_PUNCH');
       expect(spec.reservePunchArea).toBe(true);
       expect(spec.topClearanceMm).toBeGreaterThanOrEqual(10);
+    });
+  });
+
+  describe('getBadgePresetConfig & getBadgeLayoutShortLabel', () => {
+    it('returns complete 1-click preset configs for sleeve duplex, punch duplex, and single front', () => {
+      const sleeve = getBadgePresetConfig('SLEEVE_DUPLEX');
+      expect(sleeve.layoutMode).toBe('NINE_3X3_PER_PAGE');
+      expect(sleeve.holderMode).toBe('PLASTIC_SLEEVE');
+      expect(sleeve.printSideMode).toBe('DUPLEX_BOTH');
+      expect(sleeve.duplexBackStyle).toBe('NO_QR_TEXT');
+
+      const punch = getBadgePresetConfig('PUNCH_DUPLEX');
+      expect(punch.holderMode).toBe('DIRECT_PUNCH');
+      expect(punch.printSideMode).toBe('DUPLEX_BOTH');
+
+      const single = getBadgePresetConfig('SINGLE_FRONT');
+      expect(single.printSideMode).toBe('FRONT');
+      expect(single.showQrCode).toBe(true);
+    });
+
+    it('formats concise layout short labels for the compact toolbar chip', () => {
+      expect(getBadgeLayoutShortLabel('NINE_3X3_PER_PAGE')).toBe('9/หน้า');
+      expect(getBadgeLayoutShortLabel('TWELVE_4X3_PER_PAGE')).toBe('12/หน้า');
+      expect(getBadgeLayoutShortLabel('SIX_PER_PAGE')).toBe('6/หน้า');
     });
   });
 

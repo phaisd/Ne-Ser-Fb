@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import {
   X,
   Printer,
@@ -10,6 +10,8 @@ import {
   Award,
   Users,
   CreditCard,
+  ChevronDown,
+  Wrench,
 } from 'lucide-react';
 import { StudentEvent } from '@/types';
 
@@ -44,53 +46,42 @@ export const VipassanaAttendanceSheetHeader: React.FC<VipassanaAttendanceSheetHe
   onOpenGroupAssignmentModal,
   onClose,
 }) => {
+  const [isToolsMenuOpen, setIsToolsMenuOpen] = useState(false);
+
   return (
     <div className="border-b border-slate-200 bg-gradient-to-r from-amber-50/90 via-white to-purple-50/90 shrink-0 print:hidden">
-      {/* Top Main Row */}
-      <div className="px-4 py-3 sm:px-6 sm:py-3.5 flex items-center justify-between gap-3">
-        {/* Title Group - Protected from shrinking */}
-        <div className="min-w-0 flex-1 space-y-1">
+      {/* Compact Single Header Row */}
+      <div className="px-4 py-2.5 sm:px-5 flex flex-wrap items-center justify-between gap-2.5">
+        {/* Title Group */}
+        <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-purple-600 text-white shadow-xs inline-flex items-center gap-1.5 whitespace-nowrap">
-              <span>🧘</span>
-              <span>บันทึกเวลา 4 รอบ</span>
-            </span>
-            <span className="px-2 py-0.5 rounded-md text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200/80 whitespace-nowrap">
-              {activeProgram === 'ENGLISH' ? '🌐 English Program' : '🇹🇭 ภาคภาษาไทย'}
+            <h3 className="font-extrabold text-slate-900 text-sm sm:text-base leading-tight truncate">
+              🧘 บันทึกเวลาปฏิบัติธรรม 4 รอบ & พิมพ์เอกสารทางการ
+            </h3>
+            <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200/80 whitespace-nowrap">
+              {activeProgram === 'ENGLISH' ? '🌐 English' : '🇹🇭 ภาคไทย'}
             </span>
           </div>
-
-          <h3 className="font-extrabold text-slate-900 text-base sm:text-lg leading-tight truncate">
-            บันทึกเวลาปฏิบัติธรรม 4 รอบ & พิมพ์เอกสารทางการ
-          </h3>
-
-          <p className="text-xs text-slate-500 truncate max-w-2xl hidden sm:block">
-            {event.title} • {event.location || 'อาคารวิปัสสนาธุระ (อาคารสมเด็จพระพุฒาจารย์ (อาจ อาสภมหาเถร) มจร'}
+          <p className="text-[11px] text-slate-500 truncate max-w-xl hidden sm:block mt-0.5">
+            {event.title} • {event.location || 'อาคารวิปัสสนาธุระ มจร'}
           </p>
         </div>
 
-        {/* Primary Controls & Close Button */}
-        <div className="flex items-center gap-2 shrink-0">
+        {/* Primary Controls: View Switcher + Scanner + Consolidated Tools Menu + Close */}
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           {/* View Switcher: Interactive vs Print */}
-          <div className="flex items-center p-1 bg-slate-100/90 rounded-xl text-xs font-bold border border-slate-200/80 shadow-2xs">
+          <div className="flex items-center p-0.5 bg-slate-100/90 rounded-xl text-xs font-bold border border-slate-200/80 shadow-2xs">
             <button
               type="button"
-              onClick={() => {
-                if (viewMode === 'INTERACTIVE') {
-                  setIsEditingPeriods((v) => !v);
-                } else {
-                  setViewMode('INTERACTIVE');
-                }
-              }}
-              className={`px-3 py-1.5 rounded-lg transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
+              onClick={() => setViewMode('INTERACTIVE')}
+              className={`px-2.5 py-1.5 rounded-lg transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
                 viewMode === 'INTERACTIVE'
                   ? 'bg-white text-purple-900 shadow-xs font-extrabold'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
-              title="คลิกเพื่อสลับโหมด หรือเปิด/ปิดแผงแก้ไขช่วงเวลา 4 รอบ"
             >
               <Clock className="w-3.5 h-3.5 text-purple-600" />
-              <span>บันทึกเวลา 4 รอบ</span>
+              <span>บันทึกเวลา</span>
             </button>
             <button
               type="button"
@@ -101,7 +92,7 @@ export const VipassanaAttendanceSheetHeader: React.FC<VipassanaAttendanceSheetHe
                   setViewMode('PRINT_PREVIEW');
                 }
               }}
-              className={`px-3 py-1.5 rounded-lg transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
+              className={`px-2.5 py-1.5 rounded-lg transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
                 viewMode === 'PRINT_PREVIEW'
                   ? 'bg-white text-purple-900 shadow-xs ring-2 ring-purple-600/30 font-extrabold'
                   : 'text-slate-600 hover:text-slate-900'
@@ -109,7 +100,7 @@ export const VipassanaAttendanceSheetHeader: React.FC<VipassanaAttendanceSheetHe
               title={viewMode === 'PRINT_PREVIEW' ? 'คลิกเพื่อสั่งพิมพ์ A4 ทันที' : 'เปิดดูแบบฟอร์มกระดาษ A4 สำหรับพิมพ์'}
             >
               <Printer className="w-3.5 h-3.5" />
-              <span>{viewMode === 'PRINT_PREVIEW' ? '🖨️ สั่งพิมพ์ A4' : 'แบบฟอร์ม A4'}</span>
+              <span>{viewMode === 'PRINT_PREVIEW' ? '🖨️ พิมพ์ A4' : 'แบบฟอร์ม A4'}</span>
             </button>
           </div>
 
@@ -117,93 +108,130 @@ export const VipassanaAttendanceSheetHeader: React.FC<VipassanaAttendanceSheetHe
           <button
             type="button"
             onClick={onOpenLiveScanner}
-            className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition flex items-center gap-1.5 cursor-pointer shadow-xs whitespace-nowrap"
+            className="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition flex items-center gap-1.5 cursor-pointer shadow-xs whitespace-nowrap"
             title="เปิดจุดสแกนเช็คชื่ออัตโนมัติ (กล้องมือถือ/ปืนสแกนบาร์โค้ด)"
           >
             <Camera className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">จุดสแกนสด</span>
-            <span className="sm:hidden">สแกน</span>
+            <span className="hidden md:inline">จุดสแกนสด</span>
+            <span className="md:hidden">สแกน</span>
           </button>
 
-          {/* Close Button - Always pinned, never wrapped or pushed off */}
+          {/* Consolidated Quick Tools Dropdown */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setIsToolsMenuOpen((v) => !v)}
+              className={`px-2.5 py-1.5 rounded-xl border text-xs font-bold transition flex items-center gap-1 cursor-pointer shadow-2xs whitespace-nowrap ${
+                isToolsMenuOpen || isEditingPeriods
+                  ? 'bg-purple-700 text-white border-purple-700'
+                  : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-300'
+              }`}
+              title="เครื่องมือที่เกี่ยวข้อง (แก้ไขเวลา 4 รอบ, ป้ายคล้องคอ, สอบอารมณ์, วุฒิบัตร, มอบหมายกลุ่ม)"
+            >
+              <Wrench className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">เครื่องมือ</span>
+              <ChevronDown className="w-3.5 h-3.5 opacity-75" />
+            </button>
+
+            {isToolsMenuOpen && (
+              <>
+                <div
+                  className="fixed inset-0 z-30"
+                  onClick={() => setIsToolsMenuOpen(false)}
+                />
+                <div className="absolute right-0 mt-1.5 w-60 rounded-2xl bg-white border border-slate-200 shadow-xl py-1.5 z-40 animate-in fade-in zoom-in-95 duration-150 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsToolsMenuOpen(false);
+                      setViewMode('INTERACTIVE');
+                      setIsEditingPeriods((v) => !v);
+                    }}
+                    className="w-full px-3.5 py-2 text-left hover:bg-purple-50 flex items-center gap-2.5 font-bold text-purple-950 cursor-pointer"
+                  >
+                    <Clock className="w-4 h-4 text-purple-600 shrink-0" />
+                    <div>
+                      <div>{isEditingPeriods ? 'ปิดแผงแก้ไขเวลา 4 รอบ' : 'แก้ไขช่วงเวลา 4 รอบ'}</div>
+                      <div className="text-[10.5px] font-normal text-slate-500">เช้ามืด, เช้า, บ่าย, ค่ำ</div>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsToolsMenuOpen(false);
+                      onOpenBadgesModal();
+                    }}
+                    className="w-full px-3.5 py-2 text-left hover:bg-purple-50 flex items-center gap-2.5 font-bold text-slate-800 cursor-pointer"
+                  >
+                    <CreditCard className="w-4 h-4 text-purple-600 shrink-0" />
+                    <div>
+                      <div>พิมพ์ป้ายชื่อคล้องคอ</div>
+                      <div className="text-[10.5px] font-normal text-slate-500">QR Code + 2 หน้าอัตโนมัติ</div>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsToolsMenuOpen(false);
+                      onOpenInterviewModal();
+                    }}
+                    className="w-full px-3.5 py-2 text-left hover:bg-amber-50 flex items-center gap-2.5 font-bold text-slate-800 cursor-pointer"
+                  >
+                    <Award className="w-4 h-4 text-amber-600 shrink-0" />
+                    <div>
+                      <div>สอบอารมณ์ (สติปัฏฐาน 4)</div>
+                      <div className="text-[10.5px] font-normal text-slate-500">บันทึกผลสอบพระวิปัสสนาจารย์</div>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsToolsMenuOpen(false);
+                      onOpenCombinedEvalModal();
+                    }}
+                    className="w-full px-3.5 py-2 text-left hover:bg-teal-50 flex items-center gap-2.5 font-bold text-slate-800 cursor-pointer"
+                  >
+                    <Sparkles className="w-4 h-4 text-teal-600 shrink-0" />
+                    <div>
+                      <div>ประเมินผล & วุฒิบัตร</div>
+                      <div className="text-[10.5px] font-normal text-slate-500">สรุป 2 มิติ และออกวุฒิบัตร</div>
+                    </div>
+                  </button>
+
+                  <hr className="my-1 border-slate-100" />
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsToolsMenuOpen(false);
+                      onOpenGroupAssignmentModal();
+                    }}
+                    className="w-full px-3.5 py-2 text-left hover:bg-indigo-50 flex items-center gap-2.5 font-bold text-indigo-950 cursor-pointer"
+                  >
+                    <Users className="w-4 h-4 text-indigo-600 shrink-0" />
+                    <div>
+                      <div>มอบหมายผู้ดูแลกลุ่ม</div>
+                      <div className="text-[10.5px] font-normal text-slate-500">อาจารย์ประจำกลุ่ม & พระวิปัสสนาจารย์</div>
+                    </div>
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+
+          {/* Close Button */}
           <button
             type="button"
             onClick={onClose}
-            className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer shrink-0 ml-1"
+            className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer shrink-0"
             title="ปิดหน้าต่าง"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
-      </div>
-
-      {/* Secondary Action Bar: Contextual Tools & Shortcuts */}
-      <div className="px-4 py-2 sm:px-6 bg-slate-50/70 border-t border-slate-200/60 flex items-center gap-2 overflow-x-auto no-scrollbar">
-        <span className="text-[11px] font-bold text-slate-500 whitespace-nowrap shrink-0 hidden sm:inline">
-          เครื่องมือด่วน:
-        </span>
-
-        {/* 1. Edit Periods */}
-        <button
-          type="button"
-          onClick={() => {
-            setViewMode('INTERACTIVE');
-            setIsEditingPeriods((v) => !v);
-          }}
-          className={`px-2.5 py-1 rounded-lg border text-xs font-bold transition cursor-pointer flex items-center gap-1.5 shadow-2xs whitespace-nowrap shrink-0 ${
-            isEditingPeriods
-              ? 'bg-purple-700 text-white border-purple-700'
-              : 'border-purple-300 bg-white hover:bg-purple-50 text-purple-900'
-          }`}
-          title="แก้ไขเวลาทั้ง 4 รอบ (เช้ามืด, เช้า, บ่าย, ค่ำ)"
-        >
-          <Clock className={`w-3.5 h-3.5 ${isEditingPeriods ? 'text-white' : 'text-purple-600'}`} />
-          <span>{isEditingPeriods ? '✖ ปิดแก้ไขเวลา' : '⚙️ เวลา 4 รอบ'}</span>
-        </button>
-
-        {/* 2. Badges */}
-        <button
-          type="button"
-          onClick={onOpenBadgesModal}
-          className="px-2.5 py-1 rounded-lg border border-purple-200 bg-white hover:bg-purple-50 text-purple-900 font-bold text-xs transition flex items-center gap-1.5 cursor-pointer shadow-2xs whitespace-nowrap shrink-0"
-          title="พิมพ์ป้ายชื่อคล้องคอพร้อม QR Code สำหรับนิสิต"
-        >
-          <CreditCard className="w-3.5 h-3.5 text-purple-600" />
-          <span>ป้ายคล้องคอ</span>
-        </button>
-
-        {/* 3. Interview */}
-        <button
-          type="button"
-          onClick={onOpenInterviewModal}
-          className="px-2.5 py-1 rounded-lg border border-amber-300 bg-white hover:bg-amber-50 text-amber-900 font-bold text-xs transition flex items-center gap-1.5 cursor-pointer shadow-2xs whitespace-nowrap shrink-0"
-          title="เปิดแบบสอบอารมณ์สติปัฏฐาน 4 สำหรับพระวิปัสสนาจารย์ (กาย เวทนา จิต ธรรม)"
-        >
-          <Award className="w-3.5 h-3.5 text-amber-600" />
-          <span>สอบอารมณ์</span>
-        </button>
-
-        {/* 4. Certificates */}
-        <button
-          type="button"
-          onClick={onOpenCombinedEvalModal}
-          className="px-2.5 py-1 rounded-lg border border-teal-300 bg-white hover:bg-teal-50 text-teal-900 font-bold text-xs transition flex items-center gap-1.5 cursor-pointer shadow-2xs whitespace-nowrap shrink-0"
-          title="เปิดระบบประมวลผลผ่านโครงการ 2 มิติ (เวลาเรียน + ผลสอบอารมณ์) และออกวุฒิบัตร"
-        >
-          <Sparkles className="w-3.5 h-3.5 text-teal-600" />
-          <span>วุฒิบัตร</span>
-        </button>
-
-        {/* 5. Group Assignment */}
-        <button
-          type="button"
-          onClick={onOpenGroupAssignmentModal}
-          className="px-2.5 py-1 rounded-lg border border-indigo-200 bg-white hover:bg-indigo-50 text-indigo-950 font-bold text-xs transition flex items-center gap-1.5 cursor-pointer shadow-2xs whitespace-nowrap shrink-0"
-          title="มอบหมายอาจารย์และเจ้าหน้าที่ผู้ช่วยประจำกลุ่ม และพระวิปัสสนาจารย์ประจำกลุ่ม"
-        >
-          <Users className="w-3.5 h-3.5 text-indigo-700" />
-          <span>มอบหมายกลุ่ม</span>
-        </button>
       </div>
     </div>
   );
