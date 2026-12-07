@@ -1,100 +1,122 @@
 # Antigravity Developer Guide: FB-service-sheets
 
-ยินดีต้อนรับสู่โปรเจกต์ **FB-service-sheets (Faculty of Buddhism Academic & Student Services Portal - Google Sheets Edition)**
+ยินดีต้อนรับสู่โปรเจกต์ **FB-service-sheets (Faculty of Buddhism Academic & Student Services Portal — Google Sheets Edition)**
 
-เอกสารนี้จัดทำขึ้นเพื่อให้ **Antigravity (และนักพัฒนา)** สามารถเข้าใจโครงสร้างระบบ บริบทข้อมูล และทำงานต่อได้อย่างราบรื่นทันทีเมื่อเปิดเวิร์กสเปซนี้
+เอกสารนี้สรุปสถาปัตยกรรม โครงสร้างโฟลเดอร์ มาตรฐานความปลอดภัย และคำสั่งตรวจสอบคุณภาพ (Quality Gate) หลังการปรับโครงสร้าง (Refactor Phase 1–6) เพื่อให้นักพัฒนาและ Antigravity ทำงานต่อได้อย่างราบรื่นและปลอดภัย
 
 ---
 
 ## 1. วัตถุประสงค์ของโปรเจกต์ (Project Overview)
-โปรเจกต์นี้แยกออกมาจากระบบหลัก (`FB-service / vibe-framework`) เพื่อให้บริการ 4 ระบบหลักแก่นิสิต คณาจารย์ และเจ้าหน้าที่ โดยมี **Google Sheets** ทำหน้าที่เป็นฐานข้อมูลและแผงควบคุมข้อมูลหลัก:
-1. **ระบบทะเบียนนิสิต (Student Directory):** ค้นหาและดูข้อมูลนิสิต 527 รูป/คน
-2. **ระบบตารางเรียนและรายวิชาสอน (Courses & Timetable):** ตารางสอนรายสัปดาห์ตามชั้นปี และฐานข้อมูลรายวิชา 213 วิชา
-3. **ระบบตรวจเข้าเรียน (Class Attendance Tracking):** เช็คชื่อเข้าชั้นเรียนแบบ Real-time บันทึกส่งตรงเข้า Google Sheets
-4. **ระบบหนังสือรับรองและคำร้อง (Certificates & Requests):** ยื่นคำร้องขอหนังสือรับรอง (สภาพนิสิต, วีซ่า, ธนาคาร ฯลฯ) พร้อมระบบติดตามสถานะ
+
+ระบบบริการนิสิต วิชาการ และกิจกรรมคณะพุทธศาสตร์ มจร โดยใช้ **Google Sheets API v4** เป็นฐานข้อมูลหลักร่วมกับ **Local JSON Fallback (`data/`)**:
+
+1. **ระบบทะเบียนนิสิต & รับสมัคร (`/students`, `/admissions`):** ค้นหา กรอง เลื่อนชั้นปี จำหน่าย/เก็บประวัติ (`Students_Archive`) และรับสมัครนิสิตใหม่
+2. **ระบบตารางเรียนและรายวิชา (`/courses`, `/workload`):** ตารางสอนรายสัปดาห์ ภาระงานสอน และใบแจ้งภาระงานสอนพร้อม QR Code
+3. **ระบบเช็คชื่อเข้าเรียน & คะแนน (`/attendance`):** บันทึกเวลาเรียนรายคาบ, QR Check-in, ประเมินสิทธิ์เข้าสอบ และใบบันทึกคะแนน
+4. **ระบบหนังสือรับรองและตรวจสอบเอกสาร (`/certificates`, `/verify`):** ยื่นคำร้อง ออกเลขที่เอกสาร อนุมัติ พิมพ์ A4/PDF และตรวจสอบความถูกต้องผ่าน QR Code
+5. **ระบบโครงการ/กิจกรรม & วิปัสสนากัมมัฏฐาน (`/events`, `/events/seating`, `/admin?tab=EVENTS`):** จัดการโครงการ นำเข้าผู้เข้าร่วมแบบกลุ่ม จัดผังที่นั่ง 2D, สแกนเช็คอิน 4 ช่วงเวลา, สอบอารมณ์สติปัฏฐาน 4, ประเมินผล 2 มิติ, พิมพ์ผังที่นั่ง A4/PNG และออกวุฒิบัตรดิจิทัล
+6. **ระบบผู้ดูแลและตั้งค่า (`/admin`):** จัดการบัญชีผู้ใช้ (Super Admin / Admin / Officer / Instructor / Vipassana Master), Branding, Signatories, LINE Webhook และซิงค์ Google Sheets
 
 ---
 
-## 2. โครงสร้างฐานข้อมูลใน Google Sheets (Tabs & Columns)
+## 2. สถาปัตยกรรมระบบ (Architecture)
 
-Google Spreadsheet เชื่อมต่อผ่าน Google Sheets API v4 ประกอบด้วย 5 แท็บ:
-
-| แท็บ (Tab Name) | คอลัมน์หลัก (Columns) | หน้าที่ |
-| :--- | :--- | :--- |
-| `Students` | `studentCode`, `title`, `firstName`, `lastName`, `fullName`, `yearLevel`, `degree`, `department`, `major`, `studyStatus`, `faculty`, `phoneNumber`, `email` | ทะเบียนประวัตินิสิต |
-| `Courses` | `courseCode`, `courseName`, `courseNameEn`, `credits`, `section`, `term`, `academicYear`, `semester`, `room`, `dayOfWeek`, `startTime`, `endTime` | รายวิชาที่เปิดสอน |
-| `Timetables` | `academicYear`, `semester`, `yearLevel`, `timetableTitle`, `courseCode`, `courseName`, `dayOfWeek`, `startTime`, `endTime`, `room`, `instructor`, `periodLabel` | ตารางสอนรายสัปดาห์ |
-| `CertificateRequests` | `requestId`, `createdAt`, `studentCode`, `fullName`, `certType`, `degreeLevel`, `major`, `requestPurpose`, `status`, `docNo`, `email`, `phone` | ประวัติและรายการคำร้อง |
-| `Attendance` | `recordId`, `courseCode`, `date`, `studentCode`, `studentName`, `status`, `recordedBy`, `createdAt` | บันทึกการเข้าเรียนรายคาบ |
-| `Events` | `id`, `title`, `eventType`, `startDate`, `endDate`, `location`, `academicYear`, `semester`, `maxParticipants`, `status` | โครงการ/กิจกรรมนิสิต |
-| `EventRegistrations` | `id`, `eventId`, `studentCode`, `studentName`, `status`, `role`, `major`, `yearLevel`, `department`, `groupName`, `createdAt` | การลงทะเบียนและบันทึกการเข้าร่วมกิจกรรม |
-
-> **หมายเหตุ:** ในโฟลเดอร์ `data/` ได้จัดเตรียมไฟล์ CSV (UTF-8 BOM) และ JSON ของทั้ง 5 ส่วนไว้ครบถ้วน สามารถกด Import เข้า Google Sheets ด้วยตนเอง หรือกดปุ่ม "ซิงค์ข้อมูลเริ่มต้นเข้าสู่ Google Sheets" ในหน้า `/settings` ได้ทันที
-
----
-
-## 3. สถาปัตยกรรมระบบ (Architecture)
-
-- **Framework:** Next.js 16 (App Router) + Webpack
-- **Styling:** Tailwind CSS v4 + Lucide React Icons
-- **Data Layer (`src/lib/data-store.ts`):** 
-  - มีระบบ **Dual-Mode**: หากมีการกำหนดค่า Google Sheets API ใน `.env.local` ระบบจะเชื่อมต่อ Google Sheets โดยตรงแบบ Real-time
-  - หากยังไม่ได้กำหนดค่า ระบบจะทำงานใน **Autonomous Local Mode** โดยอ่าน/เขียนข้อมูลจากไฟล์ในโฟลเดอร์ `data/` ทันที ทำให้เปิดรันและทดสอบระบบได้โดยไม่มี Error
-- **Google Sheets Client (`src/lib/google-sheets.ts`):**
-  - ใช้ Native Node.js `node:crypto` สร้าง Service Account JWT (RS256) และเรียก Google Sheets REST API v4 โดยตรง ไม่ต้องพึ่งพาแพ็กเกจภายนอกขนาดใหญ่
+- **Framework:** Next.js 16.4 (App Router, Webpack build) + React 19 + TypeScript 5.6
+- **Styling:** Tailwind CSS v4 + Dark Mode (`ThemeProvider`) + Lucide React Icons
+- **Data Layer (`src/lib/data-store.ts` + `src/services/`):**
+  - **Dual-Mode:** เชื่อมต่อ Google Sheets API v4 เมื่อกำหนดค่าใน `.env.local` และ fallback ไปยัง `data/*.json` ในโหมดทดสอบเครื่อง
+  - **Google Sheets Client (`src/lib/google-sheets.ts`):** ใช้ Node.js `node:crypto` สร้าง Service Account JWT (RS256) โดยตรง
+- **Security & Auth:**
+  - Signed Session Cookie (`src/lib/session-manager.ts`, `src/lib/server-auth-guard.ts`) + bcrypt password hashing (`src/lib/auth-security.ts`)
+  - **LINE Webhook Verification (`src/lib/line-webhook.ts`):** Fail-closed HMAC-SHA256 ตรวจ `x-line-signature` (คืน `503` หากไม่ได้ตั้ง `LINE_CHANNEL_SECRET` และ `401` หากลายเซ็นไม่ถูกต้อง)
+  - ป้องกัน CSV Formula Injection (`toSafeCsvCell` ใน `src/lib/security.ts`) และตรวจสอบไฟล์อัปโหลด
+- **Shared UX & Print Layer:**
+  - **Toast & Confirm Dialog:** `@/lib/toast` + `@/lib/confirm` (`confirmDialog()`) ติดตั้ง `ToastContainer` และ `ConfirmDialogHost` ใน `src/components/AppShell.tsx`
+  - **Shared A4 Print Styles (`src/lib/print/`):** `buildA4PrintCss()` และ `syncDynamicPrintStyle()` สำหรับพิมพ์เอกสาร A4 แนวตั้ง/แนวนอน
+  - **API Helper (`src/lib/utils/api-client.ts`):** `apiFetchJson()` / `apiPostJson()`
 
 ---
 
-## 4. แผนผังโฟลเดอร์ (Directory Structure)
+## 3. แผนผังโฟลเดอร์หลัก (Directory Structure)
 
-```
+```text
 FB-service-sheets/
-├── data/                       # ไฟล์ฐานข้อมูลตั้งต้น (JSON & CSV สำหรับ 527 นิสิต, 213 วิชา, ตารางสอน)
-│   ├── students.csv / .json
-│   ├── courses.csv / .json
-│   ├── timetables.csv / .json
-│   ├── certificate_requests.csv / .json
-│   ├── certificate_types.json
-│   └── attendance_records.csv / .json
+├── data/                                # ฐานข้อมูล JSON/CSV สำหรับ Local Mode & Seed
+├── eslint.config.mjs                    # Next.js 16 ESLint v9 Flat Config
 ├── src/
 │   ├── app/
-│   │   ├── page.tsx            # Dashboard หน้าแรก สรุปสถิติและทางลัดเข้า 4 ระบบ
-│   │   ├── layout.tsx          # Root Layout พร้อม Google Fonts Sarabun และ Navbar
-│   │   ├── globals.css         # Tailwind CSS v4 setup
-│   │   ├── students/page.tsx   # ระบบทะเบียนนิสิต (ค้นหา, กรองชั้นปี, ดู Modal ประวัติ)
-│   │   ├── courses/page.tsx    # ระบบตารางเรียนและค้นหารายวิชา
-│   │   ├── attendance/page.tsx # ระบบเช็คชื่อเข้าเรียน (มา/สาย/ขาด/ลา, ปุ่มลัด, สถิติสด)
-│   │   ├── certificates/page.tsx # ยื่นคำร้องขอหนังสือรับรอง, เช็คสถานะ, แผงจัดการ
-│   │   ├── settings/page.tsx   # หน้าตั้งค่า Google Sheets, ตรวจสอบ API, ปุ่ม 1-Click Sync
-│   │   └── api/                # API Endpoints (CRUD)
+│   │   ├── admin/page.tsx               # Admin Console (แยก Modal stack ไปยัง AdminModalStack.tsx)
+│   │   ├── attendance/page.tsx          # ระบบเช็คชื่อเข้าเรียน / สิทธิ์สอบ / คะแนน
+│   │   ├── certificates/page.tsx        # ระบบคำร้องหนังสือรับรอง
+│   │   ├── courses/page.tsx             # ตารางสอนและรายวิชา
+│   │   ├── events/                      # กิจกรรมนิสิต & ผังที่นั่ง 2D (/events/seating)
+│   │   ├── students/                    # ทะเบียนนิสิต & โปรไฟล์นิสิต
+│   │   ├── verify/page.tsx              # ตรวจสอบหนังสือรับรอง/วุฒิบัตร
+│   │   └── api/                         # 21 API Routes (100% มี route.test.ts)
+│   │       ├── auth/handlers/           # sessionHelpers, loginHandlers, passwordResetHandlers
+│   │       ├── events/handlers/         # eventAdminHandlers, vipassanaHandlers, seatingHandlers
+│   │       ├── sheets-sync/handlers/    # sheetsSerializers
+│   │       ├── users/handlers/          # selfUserHandlers, adminUserHandlers
+│   │       └── line-webhook/route.ts    # HMAC-SHA256 verified webhook
 │   ├── components/
-│   │   └── Navbar.tsx          # Navigation Bar หลัก
-│   └── lib/
-│       ├── google-sheets.ts    # REST Client เชื่อมต่อ Google Sheets API v4
-│       └── data-store.ts       # Unified Storage Layer (Google Sheets + Local Fallback)
-├── .env.example
-├── .env.local
-├── package.json
-└── ANTIGRAVITY.md              # คู่มือสำหรับ Antigravity
+│   │   ├── AppShell.tsx                 # Shell หลัก + ThemeProvider + ToastContainer + ConfirmDialogHost
+│   │   ├── ui/ConfirmDialog.tsx         # Modal ยืนยันมาตรฐาน (default / warning / danger)
+│   │   ├── admin/
+│   │   │   ├── AdminModalStack.tsx      # Dynamic modal registry ของหน้า Admin
+│   │   │   ├── tabs/events/             # EventCardGrid, EventOverviewDashboard, EventParticipantsTable
+│   │   │   └── modals/
+│   │   │       ├── vipassana/           # seat-map/, seat-map-print/, evaluation & attendance helpers
+│   │   │       ├── cert-repo/           # CertTypeFormDrawer, CertTypeCsvPreviewDrawer
+│   │   │       ├── cert-qr/             # qrCardCanvas, BoardCertQrSheet
+│   │   │       ├── quick-access/        # QuickAccessPrintSheet, QuickAccessCoursesList
+│   │   │       └── group-import/        # EventGroupDirectoryTab, EventGroupImportPreview
+│   │   ├── attendance/                  # roll-call/, eligibility/, grades/
+│   │   ├── certificates/                # form/ (CertExtendedProfileSection, certFormHelpers ฯลฯ)
+│   │   └── events/seating/              # SeatingZoneGrid, seatingLookupHelpers
+│   ├── hooks/
+│   │   ├── admin/                       # useAdmin* + pure helpers (userManagement, studentPromotion, eventDashboard)
+│   │   └── attendance/                  # useAttendanceWorkspace + attendanceWorkspaceCalc
+│   ├── services/
+│   │   ├── events/                      # eventRegistrationService, eventBatchImportService, seatingService, vipassanaService
+│   │   └── instructors/                 # instructorAuthService, instructorCrudService, instructorProfileService,
+│   │                                    # instructorDirectoryService, instructorProvisioningService, instructorArchiveService
+│   ├── lib/
+│   │   ├── print/                       # a4PrintStyles.ts (Shared A4 print CSS)
+│   │   ├── confirm.ts / toast.ts        # Global UI feedback buses
+│   │   ├── line-webhook.ts              # HMAC-SHA256 signature verification
+│   │   └── utils/                       # formatters, csv/xlsx/pdf export, api-client, error
+│   └── types/                           # Domain TypeScript interfaces (Zero `any` in core types)
+└── package.json
 ```
 
 ---
 
-## 5. วิธีการรันโปรเจกต์ (Development & Startup)
+## 4. คำสั่งพัฒนา & ตรวจสอบคุณภาพ (Commands & Quality Gate)
 
-โปรเจกต์นี้ตั้งค่าเริ่มต้นรันที่พอร์ต `3020` (เพื่อไม่ให้ชนกับระบบเดิม `FB-service` ที่พอร์ต `3010`):
+โปรเจกต์ตั้งค่าพอร์ตเริ่มต้นที่ `3020`:
 
 ```bash
-# รันโปรเจกต์ในโหมดพัฒนา
+# 1. รันโหมดพัฒนา (http://localhost:3020)
 npm run dev
 
-# เข้าชมเว็บไซต์ที่
-http://localhost:3020
+# 2. รันตรวจสอบครบชุดก่อน Commit / Push (TypeScript + ESLint + Vitest)
+npm run check
+
+# หรือแยกตรวจสอบทีละส่วน
+npm run typecheck    # tsc --noEmit (ต้อง 0 errors)
+npm run lint         # eslint src (ต้อง 0 errors)
+npm test             # vitest run (89 test files / 403 tests)
+npm run build        # next build --webpack (Production Build Gate)
 ```
+
+> **หมายเหตุสำหรับ Windows PowerShell:** หาก ExecutionPolicy บล็อก `.ps1` ให้เรียกผ่าน `npm.cmd run ...` หรือ `node ./node_modules/...`
 
 ---
 
-## 6. คำแนะนำสำหรับ Antigravity เมื่อเข้ามาพัฒนาต่อ
-- หากต้องการเพิ่มฟีเจอร์ใหม่ ให้ตรวจสอบโมเดลข้อมูลใน `src/lib/data-store.ts` เป็นหลัก
-- API Endpoints ทั้งหมดอยู่ใน `src/app/api/` สามารถเพิ่ม Route Handler ใหม่ได้ตามมาตรฐาน Next.js App Router
-- หากผู้ใช้ต้องการให้แก้ไขคอลัมน์ใน Google Sheets ให้ปรับควบคู่กันที่ `src/lib/google-sheets.ts` และ `src/lib/data-store.ts`
+## 5. แนวทางมาตรฐานเมื่อพัฒนาต่อ (Conventions)
+
+1. **Next.js 16 Route Exports:** ห้าม export helper ที่ไม่ใช่ HTTP handler (`GET`, `POST`, `PATCH`, `DELETE`) จากไฟล์ `src/app/api/**/route.ts` ให้แยกไปไว้ใน `handlers/` หรือ `src/lib/`
+2. **UI Feedback:** ใช้ `toast.success/error/warning` จาก `@/lib/toast` และ `await confirmDialog(...)` จาก `@/lib/confirm` แทน `window.alert()` / `window.confirm()`
+3. **Type Safety:** ห้ามใช้ `catch (err: any)` ให้ใช้ `catch (err: unknown)` คู่กับ `getErrorMessage(err)` จาก `@/lib/utils/error`
+4. **Testability:** แยก pure logic (คำนวณ, filter, parser, serializer) ออกเป็นไฟล์ `*Helpers.ts` คู่กับ `*.test.ts` เพื่อรันด้วย Vitest ได้รวดเร็วโดยไม่ต้อง mount DOM
+5. **Git Hygiene:** อย่า commit ไฟล์ข้อมูล runtime ชั่วคราวใน `data/*.json` หรือ `next-env.d.ts` ปะปนกับโค้ด
