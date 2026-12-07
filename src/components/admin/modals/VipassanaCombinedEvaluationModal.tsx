@@ -24,6 +24,8 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import type { StudentEvent, EventRegistration } from '@/types';
+import { toast } from '@/lib/toast';
+import { confirmDialog } from '@/lib/confirm';
 import { formatGroupDisplay } from '@/lib/events/groupImport';
 import { VipassanaExecutiveReportModal } from './vipassana';
 import {
@@ -263,7 +265,7 @@ export const VipassanaCombinedEvaluationModal: React.FC<VipassanaCombinedEvaluat
       });
       const data = await res.json();
       if (!data.success) {
-        alert('ไม่สามารถปรับผลการประเมินได้: ' + (data.error || ''));
+        toast.error('ไม่สามารถปรับผลการประเมินได้: ' + (data.error || ''));
         setStatusOverrides((prev) => {
           const next = { ...prev };
           delete next[regId];
@@ -273,7 +275,7 @@ export const VipassanaCombinedEvaluationModal: React.FC<VipassanaCombinedEvaluat
         onRefresh();
       }
     } catch (err: unknown) {
-      alert('เกิดข้อผิดพลาด: ' + (err instanceof Error ? err.message : String(err)));
+      toast.error('เกิดข้อผิดพลาด: ' + (err instanceof Error ? err.message : String(err)));
       setStatusOverrides((prev) => {
         const next = { ...prev };
         delete next[regId];
@@ -289,11 +291,12 @@ export const VipassanaCombinedEvaluationModal: React.FC<VipassanaCombinedEvaluat
     if (selectedRegIds.size === 0) return;
     const targetIds = Array.from(selectedRegIds);
     const actionLabel = decision === 'PASS' ? 'ผ่านโครงการ' : 'ไม่ผ่าน';
-    if (
-      !window.confirm(
-        `ยืนยันการปรับผลรวมโครงการของนิสิตที่เลือกจำนวน ${targetIds.length} รายการ เป็น "${actionLabel}" หรือไม่?`
-      )
-    ) {
+    const confirmed = await confirmDialog({
+      title: 'ยืนยันการปรับผลรวมโครงการเป็นชุด',
+      message: `ยืนยันการปรับผลรวมโครงการของนิสิตที่เลือกจำนวน ${targetIds.length} รายการ เป็น "${actionLabel}" หรือไม่?`,
+      variant: decision === 'NOT_PASS' ? 'danger' : 'warning',
+    });
+    if (!confirmed) {
       return;
     }
 
@@ -317,13 +320,13 @@ export const VipassanaCombinedEvaluationModal: React.FC<VipassanaCombinedEvaluat
       });
       const data = await res.json();
       if (!data.success) {
-        alert('ไม่สามารถปรับผลการประเมินเป็นชุดได้: ' + (data.error || ''));
+        toast.error('ไม่สามารถปรับผลการประเมินเป็นชุดได้: ' + (data.error || ''));
       } else {
-        alert(`ปรับผลรวมโครงการเป็น "${actionLabel}" สำเร็จ ${targetIds.length} รายการ!`);
+        toast.success(`ปรับผลรวมโครงการเป็น "${actionLabel}" สำเร็จ ${targetIds.length} รายการ!`);
         if (onRefresh) onRefresh();
       }
     } catch (err: unknown) {
-      alert('เกิดข้อผิดพลาด: ' + (err instanceof Error ? err.message : String(err)));
+      toast.error('เกิดข้อผิดพลาด: ' + (err instanceof Error ? err.message : String(err)));
     } finally {
       setUpdatingId(null);
     }
@@ -332,7 +335,7 @@ export const VipassanaCombinedEvaluationModal: React.FC<VipassanaCombinedEvaluat
   // Batch Issue Certificates
   const handleConfirmIssueCertificates = async () => {
     if (selectedRegIds.size === 0) {
-      alert('กรุณาเลือกนิสิตที่ต้องการออกวุฒิบัตร');
+      toast.warning('กรุณาเลือกนิสิตที่ต้องการออกวุฒิบัตร');
       return;
     }
 
@@ -355,15 +358,17 @@ export const VipassanaCombinedEvaluationModal: React.FC<VipassanaCombinedEvaluat
 
       const data = await res.json();
       if (data.success) {
-        alert(`ออกวุฒิบัตรและอนุมัติผ่านสำเร็จ ${data.data?.issuedCount || selectedRegIds.size} รายการ!`);
+        toast.success(
+          `ออกวุฒิบัตรและอนุมัติผ่านสำเร็จ ${data.data?.issuedCount || selectedRegIds.size} รายการ!`
+        );
         setShowCertDialog(false);
         setSelectedRegIds(new Set());
         if (onRefresh) onRefresh();
       } else {
-        alert('ออกวุฒิบัตรไม่สำเร็จ: ' + data.error);
+        toast.error('ออกวุฒิบัตรไม่สำเร็จ: ' + data.error);
       }
     } catch (err: unknown) {
-      alert('เกิดข้อผิดพลาด: ' + (err instanceof Error ? err.message : String(err)));
+      toast.error('เกิดข้อผิดพลาด: ' + (err instanceof Error ? err.message : String(err)));
     } finally {
       setIsIssuingCerts(false);
     }
@@ -382,7 +387,7 @@ export const VipassanaCombinedEvaluationModal: React.FC<VipassanaCombinedEvaluat
       format,
     });
     if (!result.exported) {
-      alert(`ไม่พบข้อมูลนิสิตในกลุ่ม "${result.emptyLabel}" สำหรับการส่งออก`);
+      toast.warning(`ไม่พบข้อมูลนิสิตในกลุ่ม "${result.emptyLabel}" สำหรับการส่งออก`);
       return;
     }
     setShowExportMenu(false);

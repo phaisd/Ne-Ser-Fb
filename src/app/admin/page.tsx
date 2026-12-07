@@ -25,6 +25,7 @@ import {
   EventRegistration,
 } from '@/types';
 import { toast } from '@/lib/toast';
+import { confirmDialog } from '@/lib/confirm';
 import { AdminSidebar, AdminTab } from '@/components/admin/AdminSidebar';
 import { hasProjectDuty } from '@/lib/events/projectDuty';
 import ThemeModeToggle from '@/components/ThemeModeToggle';
@@ -473,7 +474,12 @@ export default function AdminConsolePage() {
   }, [isOfficer, isVipassanaMaster, isInstructorOnly, isProjectDutyHolder, eventsLoaded, currentUser, activeTab, handleTabChange]);
 
   const handleArchiveYear = async () => {
-    if (!confirm(`ยืนยันการสรุปปิดยอดและจัดเก็บประวัติปีการศึกษา ${archivingYear} หรือไม่?`)) return;
+    const confirmed = await confirmDialog({
+      title: 'ยืนยันการสรุปปิดยอดปีการศึกษา',
+      message: `ยืนยันการสรุปปิดยอดและจัดเก็บประวัติปีการศึกษา ${archivingYear} หรือไม่?`,
+      variant: 'warning',
+    });
+    if (!confirmed) return;
     setArchiveLoading(true);
     try {
       const res = await fetch('/api/archives', {
@@ -502,7 +508,12 @@ export default function AdminConsolePage() {
 
   // Google Sheets Initial Sync
   const handleInitialSync = async () => {
-    if (!confirm('ยืนยันการส่งออกข้อมูลตั้งต้นทั้งหมดไปยัง Google Sheets?')) return;
+    const confirmed = await confirmDialog({
+      title: 'ยืนยันการซิงค์ข้อมูลตั้งต้น',
+      message: 'ยืนยันการส่งออกข้อมูลตั้งต้นทั้งหมดไปยัง Google Sheets?',
+      variant: 'warning',
+    });
+    if (!confirmed) return;
     setSyncingSheet(true);
     try {
       const res = await fetch('/api/sheets-sync', { method: 'POST' });
@@ -677,12 +688,16 @@ export default function AdminConsolePage() {
               href="/"
               onClick={(e) => {
                 if (activeTab === 'EVENTS' || isVipassanaMaster || isInstructorOnly) {
-                  const ok = window.confirm(
-                    '⚠️ ท่านต้องการออกจากหน้าระบบตรวจเช็คชื่อ / สอบอารมณ์ เพื่อกลับไปหน้าหลัก (หน้าบ้าน) หรือไม่?\n(กด "ยกเลิก" เพื่ออยู่หน้าปฏิบัติงานเดิม)'
-                  );
-                  if (!ok) {
-                    e.preventDefault();
-                  }
+                  e.preventDefault();
+                  void confirmDialog({
+                    title: 'ยืนยันการออกจากหน้าปฏิบัติงาน',
+                    message:
+                      '⚠️ ท่านต้องการออกจากหน้าระบบตรวจเช็คชื่อ / สอบอารมณ์ เพื่อกลับไปหน้าหลัก (หน้าบ้าน) หรือไม่?\n(กด "ยกเลิก" เพื่ออยู่หน้าปฏิบัติงานเดิม)',
+                    variant: 'warning',
+                    confirmLabel: 'กลับหน้าหลัก',
+                  }).then((ok) => {
+                    if (ok) window.location.href = '/';
+                  });
                 }
               }}
               className="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition shadow-sm shrink-0"

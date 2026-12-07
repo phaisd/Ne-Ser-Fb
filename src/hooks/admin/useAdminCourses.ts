@@ -4,6 +4,8 @@ import { useState, useMemo } from 'react';
 import { Course } from '@/types';
 import { downloadCsvFile } from '@/lib/utils';
 import { getErrorMessage } from '@/lib/utils/error';
+import { toast } from '@/lib/toast';
+import { confirmDialog } from '@/lib/confirm';
 
 export interface UseAdminCoursesOptions {
   coursesList: Course[];
@@ -152,8 +154,13 @@ export function useAdminCourses({
   };
 
   const handleDeleteCourse = async (course: Course) => {
-    const confirmPrompt = `ยืนยันการลบรายวิชา "${course.courseCode} - ${course.courseName}" ตอนเรียน ${course.section || '1'}?`;
-    if (!window.confirm(confirmPrompt)) return;
+    const confirmed = await confirmDialog({
+      title: 'ยืนยันการลบรายวิชา',
+      message: `ยืนยันการลบรายวิชา "${course.courseCode} - ${course.courseName}" ตอนเรียน ${course.section || '1'}?`,
+      variant: 'danger',
+      confirmLabel: 'ลบรายวิชา',
+    });
+    if (!confirmed) return;
 
     try {
       const res = await fetch('/api/courses', {
@@ -178,10 +185,10 @@ export function useAdminCourses({
         if (onRefreshCourses) onRefreshCourses();
         if (setActionSuccess) setActionSuccess(`ลบรายวิชา ${course.courseCode} เรียบร้อยแล้ว`);
       } else {
-        alert(data.error || 'ไม่สามารถลบรายวิชาได้');
+        toast.error(data.error || 'ไม่สามารถลบรายวิชาได้');
       }
     } catch (err: unknown) {
-      alert('เกิดข้อผิดพลาด: ' + getErrorMessage(err));
+      toast.error('เกิดข้อผิดพลาด: ' + getErrorMessage(err));
     }
   };
 

@@ -3,6 +3,8 @@
 import { useState, useRef, useMemo } from 'react';
 import { SystemSettings, SignatoryItem } from '@/types';
 import { getErrorMessage } from '@/lib/utils/error';
+import { toast } from '@/lib/toast';
+import { confirmDialog } from '@/lib/confirm';
 
 export const SIGNER_PRESETS: SignatoryItem[] = [
   {
@@ -118,7 +120,7 @@ export function useAdminSettings(options?: UseAdminSettingsOptions) {
   const handleAddSignatory = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (!newSignatoryForm.label.trim()) {
-      alert('กรุณาระบุข้อความที่แสดงในเมนู Dropdown');
+      toast.warning('กรุณาระบุข้อความที่แสดงในเมนู Dropdown');
       return;
     }
     const id = `SIGNER_${Date.now()}`;
@@ -164,7 +166,13 @@ export function useAdminSettings(options?: UseAdminSettingsOptions) {
   };
 
   const handleDeleteSignatory = async (id: string, label: string) => {
-    if (!confirm(`ยืนยันการลบผู้ลงนาม "${label}" ออกจากเมนู Dropdown?`)) return;
+    const confirmed = await confirmDialog({
+      title: 'ยืนยันการลบผู้ลงนาม',
+      message: `ยืนยันการลบผู้ลงนาม "${label}" ออกจากเมนู Dropdown?`,
+      variant: 'danger',
+      confirmLabel: 'ลบผู้ลงนาม',
+    });
+    if (!confirmed) return;
     const currentList = settings.signatories || SIGNER_PRESETS;
     const updatedList = currentList.filter((item) => item.id !== id);
     const newSettings = { ...settings, signatories: updatedList };
@@ -181,7 +189,12 @@ export function useAdminSettings(options?: UseAdminSettingsOptions) {
   };
 
   const handleResetSignatories = async () => {
-    if (!confirm('ยืนยันการคืนค่ารายชื่อผู้ลงนามทั้งหมดเป็นชุดมาตรฐานเริ่มต้น?')) return;
+    const confirmed = await confirmDialog({
+      title: 'ยืนยันการคืนค่ารายชื่อผู้ลงนาม',
+      message: 'ยืนยันการคืนค่ารายชื่อผู้ลงนามทั้งหมดเป็นชุดมาตรฐานเริ่มต้น?',
+      variant: 'warning',
+    });
+    if (!confirmed) return;
     const newSettings = { ...settings, signatories: SIGNER_PRESETS };
     setSettings(newSettings);
 
@@ -274,7 +287,9 @@ export function useAdminSettings(options?: UseAdminSettingsOptions) {
       }
     } catch (err: unknown) {
       console.error('Logo upload error:', err);
-      alert('เกิดข้อผิดพลาดในการอัปโหลดรูปภาพ: ' + (getErrorMessage(err) || 'ไม่สามารถอัปโหลดได้'));
+      toast.error(
+        'เกิดข้อผิดพลาดในการอัปโหลดรูปภาพ: ' + (getErrorMessage(err) || 'ไม่สามารถอัปโหลดได้')
+      );
     } finally {
       setUploadingLogo(false);
     }
@@ -296,10 +311,10 @@ export function useAdminSettings(options?: UseAdminSettingsOptions) {
         }
         options?.onSuccess?.('บันทึกการตั้งค่าระบบและตราสัญลักษณ์เรียบร้อยแล้ว!');
       } else {
-        alert('เกิดข้อผิดพลาด: ' + data.error);
+        toast.error('เกิดข้อผิดพลาด: ' + data.error);
       }
     } catch (err: unknown) {
-      alert('การบันทึกล้มเหลว: ' + getErrorMessage(err));
+      toast.error('การบันทึกล้มเหลว: ' + getErrorMessage(err));
     } finally {
       setSavingSettings(false);
     }

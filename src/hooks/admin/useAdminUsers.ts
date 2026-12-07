@@ -3,18 +3,23 @@
 import { useState, useMemo } from 'react';
 import QRCode from 'qrcode';
 import { UserAccount, TimetableItem, Course, Student, UserRole } from '@/types';
-import { getErrorMessage, matchInstructorStrict, TeachingSlipCourseRow } from '@/lib/utils';
+import { getErrorMessage, TeachingSlipCourseRow } from '@/lib/utils';
+import { toast } from '@/lib/toast';
+import { confirmDialog } from '@/lib/confirm';
 import type {
   ExistingInstructorMatch,
   ProvisionCandidate,
 } from '@/components/admin/modals/AutoProvisionModal';
 import type { NewUserFormData } from '@/components/admin/modals/AddUserModal';
 import type { EditUserFormState } from '@/components/admin/modals/EditUserModal';
+import {
+  buildCoursesForInstructor,
+  buildInstructorLineMessage,
+  filterAdminUsers,
+  type AdminUserFilterItem,
+} from './userManagementHelpers';
 
-export type AdminUserFilterItem = Omit<UserAccount, 'role'> & {
-  role?: UserRole | 'STUDENT';
-  studentData?: Student & { gmail?: string };
-};
+export type { AdminUserFilterItem };
 
 interface UseAdminUsersOptions {
   isOfficer: boolean;
@@ -103,7 +108,9 @@ export function useAdminUsers({
     newRole: UserRole
   ) => {
     if (isOfficer) {
-      alert('เจ้าหน้าที่ (OFFICER) ไม่มีสิทธิ์ในการปรับเปลี่ยนระดับสิทธิ์ของผู้ใช้งาน กรุณาติดต่อ Super Admin');
+      toast.warning(
+        'เจ้าหน้าที่ (OFFICER) ไม่มีสิทธิ์ในการปรับเปลี่ยนระดับสิทธิ์ของผู้ใช้งาน กรุณาติดต่อ Super Admin'
+      );
       return;
     }
 
@@ -141,11 +148,11 @@ export function useAdminUsers({
         setActionSuccess(`อัปเดตบทบาทผู้ใช้งานเป็น ${newRole} สำเร็จ`);
         loadData();
       } else {
-        alert(data.error);
+        toast.error(data.error || 'ไม่สามารถอัปเดตบทบาทผู้ใช้งานได้');
         loadData();
       }
     } catch (e: unknown) {
-      alert(getErrorMessage(e));
+      toast.error(getErrorMessage(e));
       loadData();
     }
   };
@@ -157,7 +164,9 @@ export function useAdminUsers({
     userType: 'STUDENT' | 'INSTRUCTOR' = 'INSTRUCTOR'
   ) => {
     if (isOfficer) {
-      alert('เฉพาะผู้ดูแลระบบ (Admin / Super Admin) เท่านั้นที่สามารถกำหนดหรือยกเลิกสิทธิ์ช่วยงานเจ้าหน้าที่ได้');
+      toast.warning(
+        'เฉพาะผู้ดูแลระบบ (Admin / Super Admin) เท่านั้นที่สามารถกำหนดหรือยกเลิกสิทธิ์ช่วยงานเจ้าหน้าที่ได้'
+      );
       return;
     }
 
@@ -189,11 +198,11 @@ export function useAdminUsers({
         );
         loadData();
       } else {
-        alert(data.error || 'ไม่สามารถอัปเดตสิทธิ์ช่วยงานเจ้าหน้าที่ได้');
+        toast.error(data.error || 'ไม่สามารถอัปเดตสิทธิ์ช่วยงานเจ้าหน้าที่ได้');
         loadData();
       }
     } catch (e: unknown) {
-      alert(getErrorMessage(e));
+      toast.error(getErrorMessage(e));
       loadData();
     }
   };
@@ -218,10 +227,10 @@ export function useAdminUsers({
         });
         setShowExistingList(false);
       } else {
-        alert('เกิดข้อผิดพลาดในการสแกน: ' + (data.error || 'ไม่สามารถสแกนได้'));
+        toast.error('เกิดข้อผิดพลาดในการสแกน: ' + (data.error || 'ไม่สามารถสแกนได้'));
       }
     } catch (err: unknown) {
-      alert('เกิดข้อผิดพลาดในการเชื่อมต่อ: ' + getErrorMessage(err));
+      toast.error('เกิดข้อผิดพลาดในการเชื่อมต่อ: ' + getErrorMessage(err));
     } finally {
       setIsScanningInstructors(false);
     }
@@ -246,7 +255,7 @@ export function useAdminUsers({
   const handleConfirmBatchProvision = async () => {
     const selected = provisionModal.candidates.filter((c) => c.selected);
     if (selected.length === 0) {
-      alert('กรุณาเลือกอาจารย์ใหม่อย่างน้อย 1 ท่านเพื่อสร้างบัญชี');
+      toast.warning('กรุณาเลือกอาจารย์ใหม่อย่างน้อย 1 ท่านเพื่อสร้างบัญชี');
       return;
     }
 
@@ -262,14 +271,14 @@ export function useAdminUsers({
       });
       const data = await res.json();
       if (data.success) {
-        alert(data.message || `สร้างบัญชีอาจารย์ใหม่สำเร็จ ${data.createdCount} ท่าน`);
+        toast.success(data.message || `สร้างบัญชีอาจารย์ใหม่สำเร็จ ${data.createdCount} ท่าน`);
         setProvisionModal((prev) => ({ ...prev, isOpen: false }));
         loadData();
       } else {
-        alert('เกิดข้อผิดพลาด: ' + (data.error || 'ไม่สามารถสร้างบัญชีได้'));
+        toast.error('เกิดข้อผิดพลาด: ' + (data.error || 'ไม่สามารถสร้างบัญชีได้'));
       }
     } catch (err: unknown) {
-      alert('เกิดข้อผิดพลาดในการเชื่อมต่อ: ' + getErrorMessage(err));
+      toast.error('เกิดข้อผิดพลาดในการเชื่อมต่อ: ' + getErrorMessage(err));
     } finally {
       setIsSubmittingProvision(false);
     }
@@ -299,7 +308,7 @@ export function useAdminUsers({
     const activeForm = customData || editUserForm;
     const primaryEmail = (activeForm.email || activeForm.gmail || '').trim();
     if (!primaryEmail) {
-      alert('กรุณากรอกอีเมลสำหรับเข้าสู่ระบบ (Gmail หรือ @mcu.ac.th)');
+      toast.warning('กรุณากรอกอีเมลสำหรับเข้าสู่ระบบ (Gmail หรือ @mcu.ac.th)');
       return;
     }
     setEditUserSaving(true);
@@ -335,10 +344,10 @@ export function useAdminUsers({
         setEditingUser(null);
         await loadData();
       } else {
-        alert(data.error || 'ไม่สามารถแก้ไขข้อมูลได้');
+        toast.error(data.error || 'ไม่สามารถแก้ไขข้อมูลได้');
       }
     } catch (e: unknown) {
-      alert(getErrorMessage(e));
+      toast.error(getErrorMessage(e));
     } finally {
       setEditUserSaving(false);
     }
@@ -348,7 +357,12 @@ export function useAdminUsers({
     const promptMsg = isSuspended
       ? `ยืนยันการปลดระงับการใช้งานบัญชี "${userName}" หรือไม่?`
       : `ยืนยันการระงับการใช้งานบัญชี "${userName}" หรือไม่?\n(ผู้ใช้รายนี้จะไม่สามารถเข้าสู่ระบบได้จนกว่าจะได้รับการปลดระงับ)`;
-    if (!confirm(promptMsg)) return;
+    const confirmed = await confirmDialog({
+      title: isSuspended ? 'ยืนยันการปลดระงับบัญชี' : 'ยืนยันการระงับการใช้งานบัญชี',
+      message: promptMsg,
+      variant: isSuspended ? 'default' : 'warning',
+    });
+    if (!confirmed) return;
 
     try {
       const res = await fetch('/api/users', {
@@ -365,47 +379,10 @@ export function useAdminUsers({
         setActionSuccess(data.message);
         loadData();
       } else {
-        alert(data.error || 'เกิดข้อผิดพลาดในการดำเนินการ');
+        toast.error(data.error || 'เกิดข้อผิดพลาดในการดำเนินการ');
       }
     } catch (e: unknown) {
-      alert(getErrorMessage(e));
-    }
-  };
-
-  const normalizeTimeSlot = (val?: string): string => {
-    if (!val) return '';
-    let str = String(val).trim().replace(':', '.');
-    if (/^\d{1,2}\.\d$/.test(str)) str += '0';
-    if (/^\d{1,2}$/.test(str)) str += '.00';
-    if (/^\d\./.test(str)) str = '0' + str;
-    return str;
-  };
-
-  const getDayLabelThai = (day?: number | string): string => {
-    const d = Number(day);
-    switch (d) {
-      case 1: return 'วันจันทร์';
-      case 2: return 'วันอังคาร';
-      case 3: return 'วันพุธ';
-      case 4: return 'วันพฤหัสบดี';
-      case 5: return 'วันศุกร์';
-      case 6: return 'วันเสาร์';
-      case 7: return 'วันอาทิตย์';
-      default: return '';
-    }
-  };
-
-  const getDayShortThai = (day?: number | string): string => {
-    const d = Number(day);
-    switch (d) {
-      case 1: return 'จ.';
-      case 2: return 'อ.';
-      case 3: return 'พ.';
-      case 4: return 'พฤ.';
-      case 5: return 'ศ.';
-      case 6: return 'ส.';
-      case 7: return 'อา.';
-      default: return '';
+      toast.error(getErrorMessage(e));
     }
   };
 
@@ -413,93 +390,14 @@ export function useAdminUsers({
     user: UserAccount | null | undefined,
     filterYear: string = 'ALL',
     filterSemester: string = 'ALL'
-  ): TeachingSlipCourseRow[] => {
-    if (!user) return [];
-
-    const normCode = (s?: string) => String(s || '').replace(/\s+/g, '').toUpperCase();
-
-    const matchedTimetables = timetablesList.filter((t) => {
-      if (filterYear !== 'ALL' && t.academicYear && String(t.academicYear).trim() !== String(filterYear).trim()) return false;
-      if (filterSemester !== 'ALL' && t.semester && String(t.semester).trim() !== String(filterSemester).trim()) return false;
-      return matchInstructorStrict(user, t.instructor);
+  ): TeachingSlipCourseRow[] =>
+    buildCoursesForInstructor({
+      user,
+      timetablesList,
+      coursesList,
+      filterYear,
+      filterSemester,
     });
-
-    const matchedCourses = coursesList.filter((c) => {
-      if (filterYear !== 'ALL' && c.academicYear && String(c.academicYear).trim() !== String(filterYear).trim()) return false;
-      if (filterSemester !== 'ALL' && c.semester && String(c.semester).trim() !== String(filterSemester).trim()) return false;
-      return matchInstructorStrict(user, c.instructor);
-    });
-
-    const unique: TeachingSlipCourseRow[] = [];
-    const seenSlot = new Set<string>();
-    const scheduledCourseKeys = new Set<string>();
-
-    matchedTimetables.forEach((c) => {
-      const code = normCode(c.courseCode);
-      const yr = String(c.academicYear || '2569').trim();
-      const sem = String(c.semester || 1).trim();
-      const day = String(c.dayOfWeek || 1).trim();
-      const st = normalizeTimeSlot(c.startTime || '');
-      const slotKey = `${code}-${yr}-${sem}-${day}-${st}`;
-      if (!seenSlot.has(slotKey)) {
-        seenSlot.add(slotKey);
-        unique.push({
-          ...c,
-          academicYear: yr,
-          semester: Number(sem) || 1,
-          dayOfWeek: Number(day) || 1,
-          startTime: normalizeTimeSlot(c.startTime || ''),
-          endTime: normalizeTimeSlot(c.endTime || ''),
-          dayLabel: getDayLabelThai(day),
-          dayShort: getDayShortThai(day),
-        });
-        scheduledCourseKeys.add(`${code}-${yr}-${sem}`);
-      }
-    });
-
-    // Fallback: only add from matchedCourses if NOT already scheduled in timetables
-    matchedCourses.forEach((c) => {
-      const code = normCode(c.courseCode);
-      const yr = String(c.academicYear || '2569').trim();
-      const sem = String(c.semester || 1).trim();
-      const courseKey = `${code}-${yr}-${sem}`;
-      if (scheduledCourseKeys.has(courseKey)) return;
-
-      const day = String(c.dayOfWeek || 1).trim();
-      const st = normalizeTimeSlot(c.startTime || '');
-      const slotKey = `${code}-${yr}-${sem}-${day}-${st}`;
-      if (!seenSlot.has(slotKey)) {
-        seenSlot.add(slotKey);
-        unique.push({
-          academicYear: yr,
-          semester: Number(sem) || 1,
-          yearLevel: c.yearLevel || 1,
-          timetableTitle: c.programType === 'ENGLISH' ? 'หลักสูตรนานาชาติ' : 'ภาคภาษาไทย',
-          courseCode: c.courseCode,
-          courseName: c.courseName,
-          dayOfWeek: Number(day) || 1,
-          startTime: normalizeTimeSlot(c.startTime || ''),
-          endTime: normalizeTimeSlot(c.endTime || ''),
-          room: c.room || '',
-          instructor: c.instructor || user.name,
-          periodLabel: '',
-          dayLabel: getDayLabelThai(day),
-          dayShort: getDayShortThai(day),
-        });
-        scheduledCourseKeys.add(courseKey);
-      }
-    });
-
-    // Sort in consistent logical order: semester asc, dayOfWeek asc, startTime asc, courseCode asc
-    unique.sort((a, b) => {
-      const semDiff = Number(a.semester || 1) - Number(b.semester || 1);
-      if (semDiff !== 0) return semDiff;
-      if ((a.dayOfWeek || 1) !== (b.dayOfWeek || 1)) return (a.dayOfWeek || 1) - (b.dayOfWeek || 1);
-      return String(a.startTime || '').localeCompare(String(b.startTime || ''));
-    });
-
-    return unique;
-  };
 
   const handleOpenTeachingSlip = async (user: UserAccount) => {
     setTeachingSlipUser(user);
@@ -518,45 +416,26 @@ export function useAdminUsers({
     }
   };
 
-  const generateInstructorLineMessage = (user: UserAccount, selectedYear?: string, selectedSemester?: string) => {
-    const yearToUse = selectedYear && selectedYear !== 'ALL' ? selectedYear : (availableAcademicYears[0] || '2569');
-    const semToUse = selectedSemester && selectedSemester !== 'ALL' ? `ภาคการศึกษาที่ ${selectedSemester} ` : '';
+  const generateInstructorLineMessage = (
+    user: UserAccount,
+    selectedYear?: string,
+    selectedSemester?: string
+  ) => {
+    const yearToUse =
+      selectedYear && selectedYear !== 'ALL' ? selectedYear : availableAcademicYears[0] || '2569';
     const courses = getCoursesForInstructor(user, yearToUse, selectedSemester);
-
     const targetUrl =
       typeof window !== 'undefined'
         ? `${window.location.origin}/attendance`
         : 'https://ne-ser-fb.vercel.app/attendance';
 
-    const coursesText = courses.length > 0
-      ? courses
-          .map((c, i) => {
-            const semLabel = !selectedSemester || selectedSemester === 'ALL' ? `[ภาค ${c.semester || 1}] ` : '';
-            const dayLabel = c.dayLabel ? `${c.dayLabel} ` : (c.dayOfWeek ? `${getDayLabelThai(c.dayOfWeek)} ` : '');
-            const timeLabel = c.startTime ? `เวลา ${c.startTime}-${c.endTime || ''} น.` : 'เวลาตามตารางสอน';
-            const roomLabel = c.room ? `ห้อง ${c.room}` : 'ห้องเรียนตามตาราง';
-            const programTag = /inter|eng|english|นานาชาติ/i.test(c.timetableTitle || '') ? ' (หลักสูตรนานาชาติ)' : '';
-
-            return `${i + 1}. ${semLabel}[${c.courseCode}] ${c.courseName}${programTag} (ชั้นปีที่ ${c.yearLevel || 1}, ${dayLabel}${timeLabel}, ${roomLabel})`;
-          })
-          .join('\n')
-      : '• (ไม่พบรายวิชาที่ระบุในตารางสอน หรืออยู่ระหว่างจัดตารางสอน)';
-
-    return `เรียน ${user.name}
-คณะพุทธศาสตร์ มหาวิทยาลัยมหาจุฬาลงกรณราชวิทยาลัย
-
-ฝ่ายทะเบียนและวิชาการ ขอแจ้งข้อมูลภาระงานสอนและบัญชีเข้าสู่ระบบตรวจเช็คชื่อนิสิตเข้าชั้นเรียน ${semToUse}ประจำปีการศึกษา ${yearToUse} ดังนี้ครับ:
-
-📚 รายวิชาที่ท่านรับผิดชอบบรรยาย:
-${coursesText}
-
-🔑 ข้อมูลเข้าสู่ระบบตรวจเช็คชื่อนิสิต (Attendance System):
-• ลิงก์เข้าใช้งาน: ${targetUrl}
-• อีเมลเข้าสู่ระบบ (Username): ${user.email || user.gmail}
-• รหัสผ่านเริ่มต้น (Default Password): ${user.defaultPassword || 'mcu123456'}
-(หรือสามารถกดปุ่ม "เข้าสู่ระบบด้วย Google / บัญชี มจร." ได้โดยตรงทันที)
-
-* หมายเหตุ: ระบบจำกัดสิทธิ์ให้อาจารย์ตรวจเช็คชื่อได้เฉพาะรายวิชาที่ท่านรับผิดชอบบรรยายเท่านั้น หากพบว่ารายวิชาคลาดเคลื่อน โปรดติดต่อสำนักงานคณะพุทธศาสตร์ครับ`;
+    return buildInstructorLineMessage({
+      user,
+      courses,
+      yearToUse,
+      selectedSemester,
+      targetUrl,
+    });
   };
 
   const handleCopyLineTeachingMessage = (user: UserAccount, selectedYear?: string, selectedSemester?: string) => {
@@ -564,11 +443,18 @@ ${coursesText}
     navigator.clipboard.writeText(text);
     setCopiedLineUserId(user.id);
     setTimeout(() => setCopiedLineUserId(null), 3000);
-    alert(`✅ คัดลอกข้อความภาระงานสอนและรหัสผ่านของ "${user.name}" เรียบร้อยแล้ว!\nสามารถนำไปวาง (Paste) ส่งให้อาจารย์ใน LINE ส่วนตัวหรือ LINE กลุ่มได้ทันทีครับ`);
+    toast.success(
+      `คัดลอกข้อความภาระงานสอนและรหัสผ่านของ "${user.name}" เรียบร้อยแล้ว สามารถนำไปวางส่งใน LINE ได้ทันที`
+    );
   };
 
   const handleResetPassword = async (userId: string, userName: string) => {
-    if (!confirm(`ยืนยันการรีเซ็ตรหัสผ่านของ "${userName}" เป็น "mcu123456" ใช่หรือไม่?`)) return;
+    const confirmed = await confirmDialog({
+      title: 'ยืนยันการรีเซ็ตรหัสผ่าน',
+      message: `ยืนยันการรีเซ็ตรหัสผ่านของ "${userName}" เป็น "mcu123456" ใช่หรือไม่?`,
+      variant: 'warning',
+    });
+    if (!confirmed) return;
     try {
       const res = await fetch('/api/users', {
         method: 'POST',
@@ -579,10 +465,10 @@ ${coursesText}
       if (data.success) {
         setActionSuccess(`รีเซ็ตรหัสผ่านของ ${userName} เรียบร้อย (รหัสผ่านใหม่: mcu123456)`);
       } else {
-        alert(data.error);
+        toast.error(data.error || 'ไม่สามารถรีเซ็ตรหัสผ่านได้');
       }
     } catch (e: unknown) {
-      alert(getErrorMessage(e));
+      toast.error(getErrorMessage(e));
     }
   };
 
@@ -592,12 +478,15 @@ ${coursesText}
       user.isSuperAdmin ||
       user.email === 'phaisal.dis@mcu.ac.th';
     if (isSuper) {
-      alert('ไม่อนุญาตให้ลบบัญชีผู้ดูแลระบบสูงสุด (Super Admin)');
+      toast.warning('ไม่อนุญาตให้ลบบัญชีผู้ดูแลระบบสูงสุด (Super Admin)');
       return;
     }
-    const confirmed = window.confirm(
-      `⚠️ ยืนยันการลบบัญชี "${user.name}" (${user.email || user.id}) ออกจากระบบหรือไม่?\n\nข้อมูลบัญชีนี้จะถูกลบออกจากฐานข้อมูลและ Google Sheets อย่างถาวร (หากต้องการเก็บประวัติแนะนำให้ใช้ "ย้ายเก็บเข้าแฟ้มประวัติ" แทน)`
-    );
+    const confirmed = await confirmDialog({
+      title: 'ยืนยันการลบบัญชีผู้ใช้งาน',
+      message: `⚠️ ยืนยันการลบบัญชี "${user.name}" (${user.email || user.id}) ออกจากระบบหรือไม่?\n\nข้อมูลบัญชีนี้จะถูกลบออกจากฐานข้อมูลและ Google Sheets อย่างถาวร (หากต้องการเก็บประวัติแนะนำให้ใช้ "ย้ายเก็บเข้าแฟ้มประวัติ" แทน)`,
+      variant: 'danger',
+      confirmLabel: 'ลบบัญชีถาวร',
+    });
     if (!confirmed) return;
 
     try {
@@ -614,10 +503,10 @@ ${coursesText}
         setActionSuccess(`ลบบัญชี ${user.name} เรียบร้อยแล้ว`);
         await loadData();
       } else {
-        alert(data.error || 'ไม่สามารถลบบัญชีได้');
+        toast.error(data.error || 'ไม่สามารถลบบัญชีได้');
       }
     } catch (e: unknown) {
-      alert(getErrorMessage(e));
+      toast.error(getErrorMessage(e));
     }
   };
 
@@ -641,11 +530,11 @@ ${coursesText}
         await loadData();
         return true;
       } else {
-        alert(data.error || 'ไม่สามารถรวมบัญชีได้');
+        toast.error(data.error || 'ไม่สามารถรวมบัญชีได้');
         return false;
       }
     } catch (e: unknown) {
-      alert(getErrorMessage(e));
+      toast.error(getErrorMessage(e));
       return false;
     }
   };
@@ -655,7 +544,7 @@ ${coursesText}
     const activeForm = customFormData || newUserForm;
     const primaryEmail = (activeForm.email || activeForm.gmail || '').trim();
     if (!activeForm.name?.trim() || !primaryEmail) {
-      alert('กรุณากรอกชื่อ และระบุอีเมลอย่างน้อย 1 ช่องทาง (Gmail หรือ @mcu.ac.th)');
+      toast.warning('กรุณากรอกชื่อ และระบุอีเมลอย่างน้อย 1 ช่องทาง (Gmail หรือ @mcu.ac.th)');
       return;
     }
     try {
@@ -696,108 +585,24 @@ ${coursesText}
         });
         loadData();
       } else {
-        alert(data.error);
+        toast.error(data.error || 'ไม่สามารถสร้างบัญชีผู้ใช้งานได้');
       }
     } catch (e: unknown) {
-      alert(getErrorMessage(e));
+      toast.error(getErrorMessage(e));
     }
   };
 
-  const filteredUsers = useMemo<AdminUserFilterItem[]>(() => {
-    let baseUsers = users;
-    if (isOfficer) {
-      baseUsers = users.filter(
-        (u) =>
-          u.role !== 'SUPER_ADMIN' &&
-          u.role !== 'ADMIN' &&
-          !u.isSuperAdmin &&
-          u.email !== 'phaisal.dis@mcu.ac.th'
-      );
-    }
-
-    const mapStudentToUserItem = (s: Student & { gmail?: string }): AdminUserFilterItem => ({
-      id: s.studentCode || s.id || '',
-      name: s.fullName || `${s.title || ''}${s.firstName || ''} ${s.lastName || ''}`.trim(),
-      email: s.email || `${s.studentCode}@mcu.ac.th`,
-      gmail: s.gmail || '',
-      department: `${s.major || s.faculty || 'คณะพุทธศาสตร์'}${s.degree ? ` (${s.degree})` : ''}`,
-      role: 'STUDENT' as const,
-      isSuspended: s.studyStatus === 'พ้นสภาพ' || s.isActive === false,
-      isActive: s.isActive !== false,
-      isSuperAdmin: false,
-      isActingOfficer: Boolean(s.isActingOfficer),
-      studentData: s,
-    });
-
-    if (userRoleFilter === 'STUDENT') {
-      const q = userSearch.trim().toLowerCase();
-      return (studentsList || [])
-        .filter((s) => {
-          if (!q) return true;
-          return (
-            (s.fullName || '').toLowerCase().includes(q) ||
-            (s.studentCode || '').toLowerCase().includes(q) ||
-            (s.email || '').toLowerCase().includes(q) ||
-            (s.major || '').toLowerCase().includes(q) ||
-            (s.degree || '').toLowerCase().includes(q)
-          );
-        })
-        .map(mapStudentToUserItem);
-    }
-
-    if (userRoleFilter === 'ACTING_OFFICER') {
-      const q = userSearch.trim().toLowerCase();
-      const actingInstructors = baseUsers.filter((u) => {
-        if (!u.isActingOfficer) return false;
-        if (!q) return true;
-        return (
-          u.name?.toLowerCase().includes(q) ||
-          u.email?.toLowerCase().includes(q) ||
-          u.gmail?.toLowerCase().includes(q) ||
-          u.department?.toLowerCase().includes(q)
-        );
-      });
-      const actingStudents = (studentsList || [])
-        .filter((s) => {
-          if (!s.isActingOfficer) return false;
-          if (!q) return true;
-          return (
-            (s.fullName || '').toLowerCase().includes(q) ||
-            (s.studentCode || '').toLowerCase().includes(q) ||
-            (s.email || '').toLowerCase().includes(q) ||
-            (s.major || '').toLowerCase().includes(q)
-          );
-        })
-        .map(mapStudentToUserItem);
-
-      return [...actingInstructors, ...actingStudents];
-    }
-
-    return baseUsers.filter((u) => {
-      if (userRoleFilter === 'SUSPENDED') {
-        if (!u.isSuspended && u.isActive !== false) return false;
-      } else if (userRoleFilter === 'SUPER_ADMIN') {
-        if (u.role !== 'SUPER_ADMIN' && !u.isSuperAdmin && u.email !== 'phaisal.dis@mcu.ac.th') return false;
-      } else if (userRoleFilter === 'ADMIN') {
-        if (u.role !== 'ADMIN' || u.isSuperAdmin || u.email === 'phaisal.dis@mcu.ac.th') return false;
-      } else if (userRoleFilter === 'INSTRUCTOR') {
-        if ((u.role || 'INSTRUCTOR') !== 'INSTRUCTOR') return false;
-      } else if (userRoleFilter !== 'ALL' && u.role !== userRoleFilter) {
-        return false;
-      }
-
-      if (userSearch.trim()) {
-        const q = userSearch.toLowerCase();
-        return (
-          u.name?.toLowerCase().includes(q) ||
-          u.email?.toLowerCase().includes(q) ||
-          u.gmail?.toLowerCase().includes(q) ||
-          u.department?.toLowerCase().includes(q)
-        );
-      }
-      return true;
-    });
-  }, [users, studentsList, userRoleFilter, userSearch, isOfficer]);
+  const filteredUsers = useMemo<AdminUserFilterItem[]>(
+    () =>
+      filterAdminUsers({
+        users,
+        studentsList,
+        userRoleFilter,
+        userSearch,
+        isOfficer,
+      }),
+    [users, studentsList, userRoleFilter, userSearch, isOfficer]
+  );
 
   return {
     users,

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useMemo, useRef } from 'react';
+import { toast } from '@/lib/toast';
 
 export type WatermarkMode = 'MCU_LOGO' | 'CUSTOM' | 'NONE';
 
@@ -63,7 +64,7 @@ export function useWatermarkSettings({
     const file = e.target.files?.[0];
     if (!file) return;
     if (file.size > 5 * 1024 * 1024) {
-      alert('ขนาดไฟล์ภาพต้องไม่เกิน 5 MB');
+      toast.warning('ขนาดไฟล์ภาพต้องไม่เกิน 5 MB');
       return;
     }
     const reader = new FileReader();

@@ -30,6 +30,7 @@ import {
 } from 'lucide-react';
 import { StudentEvent, EventRegistration } from '@/types';
 import { getAuthUser } from '@/lib/auth-client';
+import { toast } from '@/lib/toast';
 import { exportMultiPagePdf } from '@/lib/utils/pdf-export';
 import { formatGroupDisplay } from '@/lib/events/groupImport';
 import { VipassanaBadgesModal } from './VipassanaBadgesModal';
@@ -171,10 +172,10 @@ export function VipassanaAttendanceSheetModal({
         setTimeout(() => setSaveSuccessMsg(null), 3500);
         if (onAttendanceSaved) onAttendanceSaved();
       } else {
-        alert('บันทึกไม่สำเร็จ: ' + (data.error || 'Unknown error'));
+        toast.error('บันทึกไม่สำเร็จ: ' + (data.error || 'Unknown error'));
       }
     } catch (e: unknown) {
-      alert('เกิดข้อผิดพลาดในการเชื่อมต่อ: ' + (e instanceof Error ? e.message : String(e)));
+      toast.error('เกิดข้อผิดพลาดในการเชื่อมต่อ: ' + (e instanceof Error ? e.message : String(e)));
     } finally {
       setIsSavingPeriods(false);
     }
@@ -524,10 +525,10 @@ export function VipassanaAttendanceSheetModal({
         setTimeout(() => setSaveSuccessMsg(null), 4000);
         if (onAttendanceSaved) onAttendanceSaved();
       } else {
-        alert('เกิดข้อผิดพลาดในการบันทึก: ' + (data.error || 'Unknown error'));
+        toast.error('เกิดข้อผิดพลาดในการบันทึก: ' + (data.error || 'Unknown error'));
       }
     } catch (e: unknown) {
-      alert('เกิดข้อผิดพลาดในการเชื่อมต่อ: ' + (e instanceof Error ? e.message : String(e)));
+      toast.error('เกิดข้อผิดพลาดในการเชื่อมต่อ: ' + (e instanceof Error ? e.message : String(e)));
     } finally {
       setIsSaving(false);
     }
@@ -571,7 +572,7 @@ export function VipassanaAttendanceSheetModal({
       });
     } catch (err) {
       console.error('Failed to export PDF:', err);
-      alert('เกิดข้อผิดพลาดในการสร้างไฟล์ PDF กรุณาลองใหม่อีกครั้ง');
+      toast.error('เกิดข้อผิดพลาดในการสร้างไฟล์ PDF กรุณาลองใหม่อีกครั้ง');
     } finally {
       setIsExportingPdf(false);
       setExportProgress(null);

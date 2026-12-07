@@ -7,6 +7,7 @@ import AutoLogoutManager from './AutoLogoutManager';
 import GoogleTranslateScript from './GoogleTranslateScript';
 import ThemeProvider from './ThemeProvider';
 import { ToastContainer } from './ToastContainer';
+import { ConfirmDialogHost } from './ConfirmDialogHost';
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -20,6 +21,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           <GoogleTranslateScript />
           <AutoLogoutManager />
           <ToastContainer />
+          <ConfirmDialogHost />
           {children}
         </div>
       </ThemeProvider>
@@ -33,6 +35,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           <GoogleTranslateScript />
           <AutoLogoutManager />
           <ToastContainer />
+          <ConfirmDialogHost />
           <main className="flex-1 flex items-center justify-center p-4 sm:p-6 my-auto">
             {children}
           </main>
@@ -46,6 +49,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       <GoogleTranslateScript />
       <AutoLogoutManager />
       <ToastContainer />
+      <ConfirmDialogHost />
       <Navbar />
       <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-3.5 sm:py-8 overflow-x-hidden print:py-0 print:px-0 print:max-w-none print:overflow-visible">
         {children}

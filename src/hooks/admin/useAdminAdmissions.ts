@@ -4,6 +4,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { AdmissionApplication, AdmissionStatus, SystemSettings } from '@/types';
 import { downloadCsvFile } from '@/lib/utils';
 import { toast } from '@/lib/toast';
+import { confirmDialog } from '@/lib/confirm';
 
 const STATUS_BADGES: Record<
   AdmissionStatus,
@@ -200,8 +201,12 @@ export function useAdminAdmissions({
   };
 
   const handleTransferToStudentRegistry = async (app: AdmissionApplication) => {
-    const confirmMsg = `ยืนยันการโอนข้อมูลของ "${app.titleName} ${app.firstName} ${app.lastName}" เข้าสู่ระบบทะเบียนนิสิตปัจจุบัน (Students) หรือไม่?`;
-    if (!window.confirm(confirmMsg)) return;
+    const confirmed = await confirmDialog({
+      title: 'ยืนยันการโอนเข้าทะเบียนนิสิต',
+      message: `ยืนยันการโอนข้อมูลของ "${app.titleName} ${app.firstName} ${app.lastName}" เข้าสู่ระบบทะเบียนนิสิตปัจจุบัน (Students) หรือไม่?`,
+      variant: 'warning',
+    });
+    if (!confirmed) return;
 
     setTransferringId(app.id);
     try {
@@ -231,7 +236,13 @@ export function useAdminAdmissions({
   };
 
   const handleDeleteApplicant = async (app: AdmissionApplication) => {
-    if (!confirm(`ต้องการลบใบสมัครเลขที่ ${app.applicationCode} ของ "${app.titleName}${app.firstName} ${app.lastName}" หรือไม่?`)) {
+    const confirmed = await confirmDialog({
+      title: 'ยืนยันการลบใบสมัคร',
+      message: `ต้องการลบใบสมัครเลขที่ ${app.applicationCode} ของ "${app.titleName}${app.firstName} ${app.lastName}" หรือไม่?`,
+      variant: 'danger',
+      confirmLabel: 'ลบใบสมัคร',
+    });
+    if (!confirmed) {
       return;
     }
     try {

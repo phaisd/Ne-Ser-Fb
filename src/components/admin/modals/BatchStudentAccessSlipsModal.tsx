@@ -14,6 +14,7 @@ import {
   Filter,
 } from 'lucide-react';
 import { Student, SystemSettings } from '@/types';
+import { buildA4PrintCss } from '@/lib/print';
 
 interface BatchStudentAccessSlipsModalProps {
   isOpen: boolean;
@@ -227,18 +228,7 @@ export const BatchStudentAccessSlipsModal: React.FC<BatchStudentAccessSlipsModal
         </div>
 
         {/* Embedded print stylesheet for perfect A4 page breaks */}
-        <style>{`
-              @media print {
-                @page {
-                  size: A4 portrait;
-                  margin: 6mm 5mm;
-                }
-                body {
-                  -webkit-print-color-adjust: exact !important;
-                  print-color-adjust: exact !important;
-                }
-              }
-            `}</style>
+        <style>{buildA4PrintCss({ orientation: 'portrait', margin: '6mm 5mm' })}</style>
 
         {/* Printable Cards Grid Area */}
         <div className="space-y-4 print:space-y-0">

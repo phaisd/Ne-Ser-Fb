@@ -4,6 +4,15 @@ import { useState, useMemo, Dispatch, SetStateAction } from 'react';
 import { Student, AuthUser } from '@/types';
 import type { PromotionCandidate } from '@/components/admin/modals/BulkPromotionModal';
 import { getErrorMessage } from '@/lib/utils/error';
+import { toast } from '@/lib/toast';
+import { confirmDialog } from '@/lib/confirm';
+import {
+  applyPromotionActionToCandidate,
+  buildInitialPromotionDraft,
+  filterAdminStudents,
+  findInactiveRegistryStudents,
+  isEnglishProgramStudent,
+} from './studentPromotionHelpers';
 
 interface UseAdminStudentsOptions {
   studentsList: Student[];
@@ -46,28 +55,17 @@ export function useAdminStudents({
   const [promotionSubmitting, setPromotionSubmitting] = useState(false);
 
   // Filter Students
-  const filteredStudents = useMemo(() => {
-    return studentsList.filter((s) => {
-      const isEnglish =
-        s.programType === 'ENGLISH' ||
-        (s.nationality !== 'ไทย' && s.nationality !== 'Thai' && Boolean(s.passportNo));
-      if (studentProgramFilter === 'THAI' && isEnglish) return false;
-      if (studentProgramFilter === 'ENGLISH' && !isEnglish) return false;
-      if (studentStatusFilter !== 'ALL' && s.studyStatus !== studentStatusFilter) return false;
-      if (studentYearFilter !== 'ALL' && String(s.yearLevel) !== studentYearFilter) return false;
-      if (studentSearch.trim()) {
-        const q = studentSearch.toLowerCase();
-        const fullName = (s.fullName || `${s.firstName || ''} ${s.lastName || ''}`).toLowerCase();
-        return (
-          s.studentCode?.toLowerCase().includes(q) ||
-          fullName.includes(q) ||
-          s.passportNo?.toLowerCase().includes(q) ||
-          s.nationality?.toLowerCase().includes(q)
-        );
-      }
-      return true;
-    });
-  }, [studentsList, studentProgramFilter, studentStatusFilter, studentYearFilter, studentSearch]);
+  const filteredStudents = useMemo(
+    () =>
+      filterAdminStudents({
+        studentsList,
+        studentProgramFilter,
+        studentStatusFilter,
+        studentYearFilter,
+        studentSearch,
+      }),
+    [studentsList, studentProgramFilter, studentStatusFilter, studentYearFilter, studentSearch]
+  );
 
   // Admin Student Selection & Deletion Helpers
   const isAllAdminStudentsSelected = useMemo(() => {
@@ -157,28 +155,7 @@ export function useAdminStudents({
         setStudentsList((prev) => {
           const next = prev.filter((s) => !deletedSet.has(String(s.studentCode).toLowerCase()));
           const total = next.length;
-          const eng = next.filter((s) => {
-            const p = String(s.programType || '').toUpperCase().trim();
-            if (p === 'ENGLISH') return true;
-            if (p === 'THAI') return false;
-            const cName = String(s.curriculumName || '').toLowerCase();
-            const major = String(s.major || '').toLowerCase();
-            const remarks = String(s.remarks || '').toLowerCase();
-            return (
-              cName.includes('english') ||
-              cName.includes('international') ||
-              cName.includes('inter') ||
-              cName.includes('ภาษาอังกฤษ') ||
-              cName.includes('นานาชาติ') ||
-              major.includes('english') ||
-              major.includes('international') ||
-              major.includes('ภาษาอังกฤษ') ||
-              major.includes('นานาชาติ') ||
-              remarks.includes('english') ||
-              remarks.includes('inter') ||
-              remarks.includes('ภาษาอังกฤษ')
-            );
-          }).length;
+          const eng = next.filter(isEnglishProgramStudent).length;
           const thai = total - eng;
           setStudentsCount({ total, thai, intl: eng });
           return next;
@@ -190,15 +167,15 @@ export function useAdminStudents({
           return next;
         });
 
-        alert(
+        toast.success(
           `ย้ายข้อมูลนิสิตเข้าสู่แฟ้มประวัติ (Students_Archive บน Google Sheets) เรียบร้อยแล้ว จำนวน ${data.deletedCount || codes.length} รูป/คน`
         );
         setStudentDeleteModal({ isOpen: false, targets: [], isBulk: false });
       } else {
-        alert('เกิดข้อผิดพลาดในการลบ: ' + (data.error || 'ไม่สามารถลบได้'));
+        toast.error('เกิดข้อผิดพลาดในการลบ: ' + (data.error || 'ไม่สามารถลบได้'));
       }
     } catch (err: unknown) {
-      alert('เกิดข้อผิดพลาดในการเชื่อมต่อ: ' + getErrorMessage(err));
+      toast.error('เกิดข้อผิดพลาดในการเชื่อมต่อ: ' + getErrorMessage(err));
     } finally {
       setIsDeletingStudents(false);
     }
@@ -206,63 +183,7 @@ export function useAdminStudents({
 
   // Open Bulk Promotion Modal with auto-calculated defaults
   const openPromotionModal = () => {
-    const draft: Record<string, PromotionCandidate> = {};
-    studentsList.forEach((s) => {
-      const currentYear = Number(s.yearLevel) || 1;
-      const currentStatus = s.studyStatus || 'ปกติ';
-      const isFinished = currentStatus === 'สำเร็จการศึกษา' || currentStatus === 'พ้นสภาพ';
-
-      if (isFinished) {
-        draft[s.studentCode] = {
-          studentCode: s.studentCode,
-          fullName:
-            s.fullName || `${s.title || ''} ${s.firstName || ''} ${s.lastName || ''}`.trim(),
-          currentYear,
-          currentStatus,
-          programType: s.programType,
-          degree: s.degree,
-          major: s.major,
-          selected: false,
-          actionType: currentStatus === 'สำเร็จการศึกษา' ? 'GRADUATE' : 'RETIRE',
-          newYear: currentYear,
-          newStatus: currentStatus,
-          note: `สถานะเดิม: ${currentStatus}`,
-        };
-      } else if (currentYear >= 4) {
-        draft[s.studentCode] = {
-          studentCode: s.studentCode,
-          fullName:
-            s.fullName || `${s.title || ''} ${s.firstName || ''} ${s.lastName || ''}`.trim(),
-          currentYear,
-          currentStatus,
-          programType: s.programType,
-          degree: s.degree,
-          major: s.major,
-          selected: true,
-          actionType: 'GRADUATE',
-          newYear: 4,
-          newStatus: 'สำเร็จการศึกษา',
-          note: 'ปี 4 สำเร็จการศึกษาตามหลักสูตร',
-        };
-      } else {
-        draft[s.studentCode] = {
-          studentCode: s.studentCode,
-          fullName:
-            s.fullName || `${s.title || ''} ${s.firstName || ''} ${s.lastName || ''}`.trim(),
-          currentYear,
-          currentStatus,
-          programType: s.programType,
-          degree: s.degree,
-          major: s.major,
-          selected: true,
-          actionType: 'PROMOTE',
-          newYear: currentYear + 1,
-          newStatus: 'ปกติ',
-          note: `เลื่อนจากชั้นปี ${currentYear} สู่ชั้นปี ${currentYear + 1}`,
-        };
-      }
-    });
-    setPromotionDraft(draft);
+    setPromotionDraft(buildInitialPromotionDraft(studentsList));
     setPromotionTargetYear('ALL');
     setPromotionProgramFilter('ALL');
     setPromotionActionFilter('ALL');
@@ -277,48 +198,9 @@ export function useAdminStudents({
     setPromotionDraft((prev) => {
       const current = prev[studentCode];
       if (!current) return prev;
-
-      let newYear = current.newYear;
-      let newStatus = current.newStatus;
-      let note = current.note;
-
-      if (actionType === 'PROMOTE') {
-        if (current.currentYear >= 4) {
-          newYear = 4;
-          newStatus = 'สำเร็จการศึกษา';
-          note = 'ปี 4 สำเร็จการศึกษาตามหลักสูตร';
-        } else {
-          newYear = current.currentYear + 1;
-          newStatus = 'ปกติ';
-          note = `เลื่อนจากชั้นปี ${current.currentYear} สู่ชั้นปี ${current.currentYear + 1}`;
-        }
-      } else if (actionType === 'REPEAT') {
-        newYear = current.currentYear;
-        newStatus = 'ซ้ำชั้น';
-        note = `ซ้ำชั้นปีที่ ${current.currentYear} (ไม่เลื่อนชั้นปี)`;
-      } else if (actionType === 'DROP') {
-        newYear = current.currentYear;
-        newStatus = 'รักษาสภาพ';
-        note = `รักษาสภาพนิสิต / ดรอปเรียน ชั้นปีที่ ${current.currentYear}`;
-      } else if (actionType === 'GRADUATE') {
-        newYear = current.currentYear;
-        newStatus = 'สำเร็จการศึกษา';
-        note = 'สำเร็จการศึกษา';
-      } else if (actionType === 'RETIRE') {
-        newYear = current.currentYear;
-        newStatus = 'พ้นสภาพ';
-        note = 'พ้นสภาพนิสิต';
-      }
-
       return {
         ...prev,
-        [studentCode]: {
-          ...current,
-          actionType,
-          newYear,
-          newStatus,
-          note,
-        },
+        [studentCode]: applyPromotionActionToCandidate(current, actionType),
       };
     });
   };
@@ -477,7 +359,7 @@ export function useAdminStudents({
   const handleExecuteBulkPromotion = async () => {
     const selectedList = Object.values(promotionDraft).filter((d) => d.selected);
     if (selectedList.length === 0) {
-      alert('กรุณาเลือกนิสิตอย่างน้อย 1 คน สำหรับการเลื่อนชั้นปี');
+      toast.warning('กรุณาเลือกนิสิตอย่างน้อย 1 คน สำหรับการเลื่อนชั้นปี');
       return;
     }
 
@@ -507,38 +389,39 @@ export function useAdminStudents({
 
       const archivedMsg =
         data.archived && data.archived > 0
-          ? `\n📦 และย้ายนิสิตที่สำเร็จการศึกษา / พ้นสภาพ / ลาออก / ย้ายออก จำนวน ${data.archived} รูป/คน เข้าสู่แฟ้มประวัตินิสิต (Students_Archive) เรียบร้อยแล้ว เพื่อให้ยอดนิสิตปัจจุบันตรงตามจริง`
+          ? ` และย้ายนิสิตที่สำเร็จการศึกษา/พ้นสภาพ ${data.archived} รูป/คน เข้าแฟ้มประวัติเรียบร้อย`
           : '';
-      alert(
-        `✅ ดำเนินการเลื่อนชั้นปีการศึกษาและปรับสถานะนิสิตสำเร็จทั้งหมด ${data.updated || selectedList.length} คน เรียบร้อยแล้ว!${archivedMsg}`
+      toast.success(
+        `ดำเนินการเลื่อนชั้นปีและปรับสถานะนิสิตสำเร็จทั้งหมด ${data.updated || selectedList.length} คน${archivedMsg}`
       );
       setShowPromotionConfirm(false);
       setIsPromotionModalOpen(false);
       loadData();
     } catch (err: unknown) {
-      alert('เกิดข้อผิดพลาดในการเลื่อนชั้นปี: ' + (getErrorMessage(err) || 'ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้'));
+      toast.error(
+        'เกิดข้อผิดพลาดในการเลื่อนชั้นปี: ' +
+          (getErrorMessage(err) || 'ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้')
+      );
     } finally {
       setPromotionSubmitting(false);
     }
   };
 
-  const inactiveStudentsInRegistry = useMemo(() => {
-    const inactiveKeywords = ['สำเร็จการศึกษา', 'จบการศึกษา', 'พ้นสภาพ', 'ลาออก', 'ย้ายออก', 'จำหน่าย'];
-    return studentsList.filter((s: Student) => {
-      const st = (s.studyStatus || '').trim();
-      return inactiveKeywords.some((kw) => st === kw || st.includes(kw));
-    });
-  }, [studentsList]);
+  const inactiveStudentsInRegistry = useMemo(
+    () => findInactiveRegistryStudents(studentsList),
+    [studentsList]
+  );
 
   const [isArchivingInactive, setIsArchivingInactive] = useState(false);
 
   const handleSweepInactiveToArchive = async () => {
     if (inactiveStudentsInRegistry.length === 0) return;
-    if (
-      !confirm(
-        `ยืนยันการย้ายนิสิตที่มีสถานะ สำเร็จการศึกษา / พ้นสภาพ / ลาออก / ย้ายออก จำนวน ${inactiveStudentsInRegistry.length} รูป/คน ออกจากทะเบียนปัจจุบัน ไปเก็บใน "แฟ้มประวัตินิสิต (Students_Archive)" เพื่อให้ยอดนิสิตที่ยังศึกษาอยู่ตรงตามจริงหรือไม่?`
-      )
-    ) {
+    const confirmed = await confirmDialog({
+      title: 'ยืนยันการย้ายนิสิตเข้าแฟ้มประวัติ',
+      message: `ยืนยันการย้ายนิสิตที่มีสถานะ สำเร็จการศึกษา / พ้นสภาพ / ลาออก / ย้ายออก จำนวน ${inactiveStudentsInRegistry.length} รูป/คน ออกจากทะเบียนปัจจุบัน ไปเก็บใน "แฟ้มประวัตินิสิต (Students_Archive)" เพื่อให้ยอดนิสิตที่ยังศึกษาอยู่ตรงตามจริงหรือไม่?`,
+      variant: 'warning',
+    });
+    if (!confirmed) {
       return;
     }
 
@@ -556,10 +439,10 @@ export function useAdminStudents({
       if (!data.success) {
         throw new Error(data.error || 'ไม่สามารถย้ายข้อมูลเข้าแฟ้มประวัติได้');
       }
-      alert(`✅ ${data.message}`);
+      toast.success(data.message || 'ย้ายข้อมูลนิสิตเข้าแฟ้มประวัติเรียบร้อยแล้ว');
       loadData();
     } catch (err: unknown) {
-      alert('เกิดข้อผิดพลาด: ' + getErrorMessage(err));
+      toast.error('เกิดข้อผิดพลาด: ' + getErrorMessage(err));
     } finally {
       setIsArchivingInactive(false);
     }

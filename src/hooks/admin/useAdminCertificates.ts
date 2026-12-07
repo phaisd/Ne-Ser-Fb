@@ -3,6 +3,7 @@
 import { useState, useMemo } from 'react';
 import { CertificateRequest } from '@/types';
 import { calculateNextDocNo, getErrorMessage, toBuddhistYear } from '@/lib/utils';
+import { toast } from '@/lib/toast';
 
 interface UseAdminCertificatesOptions {
   loadData: () => Promise<void> | void;
@@ -98,10 +99,10 @@ export function useAdminCertificates({
         setDocNoInput('');
         loadData();
       } else {
-        alert('เกิดข้อผิดพลาด: ' + data.error);
+        toast.error('เกิดข้อผิดพลาด: ' + data.error);
       }
     } catch (err: unknown) {
-      alert('การอนุมัติล้มเหลว: ' + getErrorMessage(err));
+      toast.error('การอนุมัติล้มเหลว: ' + getErrorMessage(err));
     }
   };
 
@@ -134,10 +135,10 @@ export function useAdminCertificates({
         }
         loadData();
       } else {
-        alert('เกิดข้อผิดพลาด: ' + data.error);
+        toast.error('เกิดข้อผิดพลาด: ' + data.error);
       }
     } catch (err: unknown) {
-      alert('ข้อผิดพลาด: ' + getErrorMessage(err));
+      toast.error('ข้อผิดพลาด: ' + getErrorMessage(err));
     } finally {
       setRejectSubmitting(false);
     }

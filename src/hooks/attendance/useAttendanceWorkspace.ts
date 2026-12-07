@@ -5,8 +5,14 @@ import { Student, TimetableItem, AttendanceHistoryItem, CourseEnrollment } from 
 import { matchInstructorStrict } from '@/lib/utils';
 import { getErrorMessage } from '@/lib/utils/error';
 import { downloadCsvFile } from '@/lib/utils/csv-export';
-import { toSafeCsvCell } from '@/lib/security';
 import { toast } from '@/lib/toast';
+import { confirmDialog } from '@/lib/confirm';
+import {
+  buildAttendanceSessionMeta,
+  buildEligibilityCsvRows,
+  buildSimulatedAttendanceRecords,
+  ELIGIBILITY_CSV_HEADERS,
+} from './attendanceWorkspaceCalc';
 import { AuthUser, getAuthUser, isAdminOrOfficer, clearAuthSession } from '@/lib/auth-client';
 import {
   AttendanceStatusValue,
@@ -345,8 +351,13 @@ export function useAttendanceWorkspace() {
 
   const handleRemoveEnrollment = async (studentCode: string, studentName: string) => {
     if (!currentCourse) return;
-    const confirmMsg = `ยืนยันการนำนิสิต "${studentName}" (${studentCode}) ออกจากห้องเรียนวิชา ${currentCourse.courseCode} หรือไม่?`;
-    if (!window.confirm(confirmMsg)) return;
+    const confirmed = await confirmDialog({
+      title: 'ยืนยันการนำนิสิตออกจากห้องเรียน',
+      message: `ยืนยันการนำนิสิต "${studentName}" (${studentCode}) ออกจากห้องเรียนวิชา ${currentCourse.courseCode} หรือไม่?`,
+      variant: 'danger',
+      confirmLabel: 'นำออกจากห้องเรียน',
+    });
+    if (!confirmed) return;
 
     try {
       const res = await fetch('/api/enrollments', {
@@ -478,43 +489,10 @@ export function useAttendanceWorkspace() {
   // Export Eligibility Roster to CSV/Excel
   const handleExportEligibilityCsv = () => {
     if (!currentCourse || eligibilityList.length === 0) return;
-    const headers = [
-      'ลำดับ',
-      'รหัสนิสิต',
-      'ชื่อ-นามสกุล',
-      'สาขาวิชา',
-      'ชั้นปี',
-      'มา(ครั้ง)',
-      'สาย(ครั้ง)',
-      'ลา(ครั้ง)',
-      'ขาด(ครั้ง)',
-      'ขาดสุทธิ(ครั้ง)',
-      'เวลาเรียนจริง(%)',
-      'โควตาขาดที่เหลือ(ครั้ง)',
-      'ผลการประเมินสิทธิ์สอบ',
-      'เหตุผล/เงื่อนไข',
-    ];
-
-    const rows = eligibilityList.map((item, idx) => [
-      idx + 1,
-      toSafeCsvCell(item.studentCode),
-      toSafeCsvCell(item.studentName),
-      toSafeCsvCell(item.major || '-'),
-      item.yearLevel || 1,
-      item.present,
-      item.late,
-      item.leave,
-      item.absent,
-      item.effectiveAbsences,
-      `${item.attendedPercent}%`,
-      item.remainingAbsences >= 0 ? item.remainingAbsences : 0,
-      toSafeCsvCell(item.statusText),
-      toSafeCsvCell(item.reason),
-    ]);
-
+    const rows = buildEligibilityCsvRows(eligibilityList);
     downloadCsvFile(
       `Exam_Eligibility_${currentCourse.courseCode.replace(/\s+/g, '_')}_${new Date().toISOString().substring(0, 10)}.csv`,
-      headers,
+      ELIGIBILITY_CSV_HEADERS,
       rows
     );
   };
@@ -522,53 +500,19 @@ export function useAttendanceWorkspace() {
   // Simulate Attendance Data for Testing
   const handleSimulateAttendance = async () => {
     if (!currentCourse) return;
-    if (
-      !confirm(
-        `ต้องการจำลองการบันทึกเวลาเรียน 12 คาบ สำหรับวิชา ${currentCourse.courseCode} (${currentCourse.courseName}) เพื่อทดสอบระบบคำนวณสิทธิ์สอบใช่หรือไม่?`
-      )
-    )
-      return;
+    const confirmed = await confirmDialog({
+      title: 'ยืนยันการจำลองบันทึกเวลาเรียน',
+      message: `ต้องการจำลองการบันทึกเวลาเรียน 12 คาบ สำหรับวิชา ${currentCourse.courseCode} (${currentCourse.courseName}) เพื่อทดสอบระบบคำนวณสิทธิ์สอบใช่หรือไม่?`,
+      variant: 'warning',
+    });
+    if (!confirmed) return;
 
-    const baseDates = [
-      '2026-06-15', '2026-06-22', '2026-06-29', '2026-07-06',
-      '2026-07-13', '2026-07-20', '2026-07-27', '2026-08-03',
-      '2026-08-10', '2026-08-17', '2026-08-24', '2026-08-31',
-    ];
-
-    interface BatchAttendancePayload {
-      courseCode: string;
-      courseName: string;
-      date: string;
-      studentCode: string;
-      studentName: string;
-      status: AttendanceStatusValue;
-      recordedBy: string;
-    }
-
-    const records: BatchAttendancePayload[] = [];
-    baseDates.forEach((dt, dateIdx) => {
-      targetStudents.forEach((s, sIdx) => {
-        let status: AttendanceStatusValue = 'PRESENT';
-        if (sIdx % 17 === 0 && dateIdx % 2 === 0) {
-          status = 'ABSENT';
-        } else if (sIdx % 11 === 0 && (dateIdx === 2 || dateIdx === 5 || dateIdx === 9)) {
-          status = 'ABSENT';
-        } else if (sIdx % 7 === 0 && dateIdx % 3 === 0) {
-          status = 'LATE';
-        } else if (sIdx % 13 === 0 && dateIdx === 4) {
-          status = 'LEAVE';
-        }
-
-        records.push({
-          courseCode: currentCourse.courseCode,
-          courseName: currentCourse.courseName,
-          date: dt,
-          studentCode: s.studentCode,
-          studentName: s.fullName || `${s.title || ''} ${s.firstName} ${s.lastName}`,
-          status,
-          recordedBy: currentUser ? currentUser.name : (currentCourse.instructor || 'อาจารย์ผู้สอน'),
-        });
-      });
+    const records = buildSimulatedAttendanceRecords({
+      course: currentCourse,
+      targetStudents,
+      recordedBy: currentUser
+        ? currentUser.name
+        : currentCourse.instructor || 'อาจารย์ผู้สอน',
     });
 
     try {
@@ -609,37 +553,22 @@ export function useAttendanceWorkspace() {
     setSavedSuccess(null);
 
     try {
-      const allCoInstructors = [
-        ...sessionCustom.coInstructors,
-        ...(sessionCustom.customCoInstructorText
-          ? sessionCustom.customCoInstructorText.split(',').map((s) => s.trim())
-          : []),
-      ].filter(Boolean);
-
       const lead =
         sessionCustom.leadInstructor ||
-        (currentUser ? currentUser.name : (recordedBy || 'อาจารย์ประจำวิชา'));
-      const fullRecordedBy =
-        allCoInstructors.length > 0
-          ? `${lead} [ร่วมกับ: ${allCoInstructors.join(', ')}]`
-          : lead;
+        (currentUser ? currentUser.name : recordedBy || 'อาจารย์ประจำวิชา');
 
-      const typeLabel =
-        sessionCustom.sessionType === 'MAKEUP'
-          ? 'สอนชดเชย'
-          : sessionCustom.sessionType === 'SPECIAL'
-          ? 'บรรยายพิเศษ'
-          : sessionCustom.sessionType === 'EXAM'
-          ? 'สอบเก็บคะแนน'
-          : 'คาบปกติ';
-      const sessionNote = [
-        `คาบที่ ${sessionCustom.sessionNumber} (${typeLabel})`,
-        sessionCustom.sessionTopic ? `หัวข้อ: ${sessionCustom.sessionTopic}` : null,
-        `ห้อง: ${sessionCustom.room} (${sessionCustom.startTime}-${sessionCustom.endTime} น.)`,
-        sessionCustom.note ? `บันทึก: ${sessionCustom.note}` : null,
-      ]
-        .filter(Boolean)
-        .join(' | ');
+      const { fullRecordedBy, sessionNote } = buildAttendanceSessionMeta({
+        sessionNumber: sessionCustom.sessionNumber,
+        sessionType: sessionCustom.sessionType,
+        sessionTopic: sessionCustom.sessionTopic,
+        room: sessionCustom.room,
+        startTime: sessionCustom.startTime,
+        endTime: sessionCustom.endTime,
+        note: sessionCustom.note,
+        leadInstructor: lead,
+        coInstructors: sessionCustom.coInstructors,
+        customCoInstructorText: sessionCustom.customCoInstructorText,
+      });
 
       const targetDate = sessionCustom.date || date;
 

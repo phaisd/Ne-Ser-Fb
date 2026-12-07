@@ -27,6 +27,7 @@ import {
   EyeOff,
 } from 'lucide-react';
 import { TimetableItem, AuthUser } from '@/types';
+import { syncDynamicPrintStyle } from '@/lib/print';
 import {
   PrintOrientation,
   getQuickAccessPrintLayout,
@@ -195,24 +196,11 @@ export const AcademicYearQuickAccessModal: React.FC<AcademicYearQuickAccessModal
   // Sync dynamic @page print CSS at the end of document.head so it reliably overrides
   // background tab @page rules (e.g., GradeSheetPrintView) and Dark Mode styles.
   useEffect(() => {
-    if (!isOpen || typeof document === 'undefined') return;
-    const styleId = 'quick-access-print-style';
-    let styleEl = document.getElementById(styleId) as HTMLStyleElement | null;
-    if (!styleEl) {
-      styleEl = document.createElement('style');
-      styleEl.id = styleId;
-      document.head.appendChild(styleEl);
-    } else {
-      // Ensure it stays last in document.head for cascade precedence
-      document.head.appendChild(styleEl);
-    }
-    styleEl.setAttribute('data-orientation', printOrientation);
-    styleEl.textContent = buildQuickAccessPrintCss(printOrientation);
-
-    return () => {
-      const existing = document.getElementById(styleId);
-      if (existing) existing.remove();
-    };
+    if (!isOpen) return;
+    return syncDynamicPrintStyle(
+      'quick-access-print-style',
+      buildQuickAccessPrintCss(printOrientation)
+    );
   }, [isOpen, printOrientation]);
 
   // Filter courses by selected academic year and semester
