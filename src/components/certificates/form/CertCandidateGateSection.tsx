@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { CertTypeItem } from '../types';
 
-interface CandidateVerifiedInfo {
+export interface CandidateVerifiedInfo {
   fullName: string;
   applicationNo: string;
   degreeLevel: string;
