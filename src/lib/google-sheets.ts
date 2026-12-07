@@ -106,7 +106,7 @@ export class GoogleSheetsClient {
   /**
    * Get values from range (e.g. 'Students!A2:Z')
    */
-  async getValues(range: string): Promise<any[][]> {
+  async getValues(range: string): Promise<string[][]> {
     const data = await this.fetchSheets(`/values/${encodeURIComponent(range)}`);
     return data.values || [];
   }

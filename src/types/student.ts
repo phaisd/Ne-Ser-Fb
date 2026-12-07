@@ -16,6 +16,8 @@ export interface Student {
   firstName: string;
   lastName: string;
   fullName?: string;
+  englishName?: string;
+  nameEn?: string;
   yearLevel?: number;
   degree?: string;
   curriculumName?: string;
@@ -29,6 +31,8 @@ export interface Student {
   country?: string;
   gender?: string;
   age?: number | string;
+  vasa?: string | number;
+  role?: string;
   passportNo?: string;
   passportExpireDate?: string;
   visaType?: string;

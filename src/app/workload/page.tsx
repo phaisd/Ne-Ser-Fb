@@ -26,7 +26,7 @@ import {
   ChevronDown,
   ChevronUp,
 } from 'lucide-react';
-import { AttendanceRecord, Course, CourseEnrollment, CourseGradeSheet, LoginAuditRecord, Student, TimetableItem } from '@/types';
+import { AttendanceRecord, AuthUser, Course, CourseEnrollment, CourseGradeSheet, InstructorAccount, LoginAuditRecord, Student, TimetableItem, UserRole } from '@/types';
 import { InstructorWorkloadDashboard } from '@/components/workload/InstructorWorkloadDashboard';
 import { getAuthUser, saveAuthSession } from '@/lib/auth-client';
 import {
@@ -52,7 +52,7 @@ const DAYS_ORDER = [
 ];
 
 export default function InstructorWorkloadPage() {
-  const [currentUser, setCurrentUser] = useState<any>(null);
+  const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
   const [authChecked, setAuthChecked] = useState(false);
 
   const [timetables, setTimetables] = useState<TimetableItem[]>([]);
@@ -283,8 +283,13 @@ export default function InstructorWorkloadPage() {
         ? `${window.location.origin}/attendance`
         : 'https://ne-ser-fb.vercel.app/attendance';
 
+    const instructorRecord: InstructorAccount = {
+      ...currentUser,
+      id: currentUser.id || currentUser.email,
+      role: currentUser.role as UserRole,
+    };
     const sheets = buildBatchTeachingSlipsSheets({
-      instructors: [currentUser],
+      instructors: [instructorRecord],
       getCoursesForInstructor: () => filteredCourses,
       selectedYear: filterAcademicYear,
       selectedSemester: filterSemester,

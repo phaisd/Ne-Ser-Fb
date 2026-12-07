@@ -1,11 +1,11 @@
-import { StudentEvent } from '@/types';
+import { StudentEvent, MeditationConfig, EventRegistration } from '@/types';
 import { readLocalJson, writeLocalJson, getSheetsClient } from '../storageHelper';
 
 // ----------------- EVENTS CORE CRUD -----------------
 
 export async function getEvents(): Promise<StudentEvent[]> {
-  const raw = readLocalJson<any[]>('events.json', []);
-  const localMap = new Map<string, any>();
+  const raw = readLocalJson<StudentEvent[]>('events.json', []);
+  const localMap = new Map<string, StudentEvent>();
   raw.forEach((e) => localMap.set(e.id, e));
 
   const gClient = getSheetsClient();
@@ -21,8 +21,8 @@ export async function getEvents(): Promise<StudentEvent[]> {
           if (!id) continue;
           seenInSheets.add(id);
 
-          const local = localMap.get(id) || {};
-          let sheetMeditationConfig: any = null;
+          const local: Partial<StudentEvent> = localMap.get(id) || {};
+          let sheetMeditationConfig: MeditationConfig | null = null;
           if (r[15]) {
             try {
               sheetMeditationConfig = typeof r[15] === 'string' ? JSON.parse(r[15]) : r[15];
@@ -81,7 +81,7 @@ export async function getEvents(): Promise<StudentEvent[]> {
             coordinatorName: r[13] || local.coordinatorName || '',
             showCoordinator:
               r[14] !== undefined
-                ? r[14] === 'TRUE' || r[14] === true
+                ? String(r[14]).toUpperCase() === 'TRUE'
                 : local.showCoordinator !== false,
             meditationConfig,
             seatingConfig,
@@ -161,7 +161,7 @@ export async function getEvents(): Promise<StudentEvent[]> {
 }
 
 export async function createEvent(data: Partial<StudentEvent>): Promise<StudentEvent> {
-  const localList = readLocalJson<any[]>('events.json', []);
+  const localList = readLocalJson<StudentEvent[]>('events.json', []);
   const newEvent: StudentEvent = {
     id: data.id || 'evt-' + Date.now(),
     title: data.title || 'โครงการใหม่',
@@ -232,7 +232,7 @@ export async function updateEvent(id: string, updates: Partial<StudentEvent>): P
   const targetId = String(id || '').trim();
   if (!targetId) return null;
 
-  const localList = readLocalJson<any[]>('events.json', []);
+  const localList = readLocalJson<StudentEvent[]>('events.json', []);
   let idx = localList.findIndex((e) => String(e.id || '').trim() === targetId);
 
   if (idx === -1) {
@@ -340,12 +340,12 @@ export async function deleteEvent(id: string): Promise<boolean> {
   const targetId = String(id || '').trim();
   if (!targetId) return false;
 
-  const localList = readLocalJson<any[]>('events.json', []);
+  const localList = readLocalJson<StudentEvent[]>('events.json', []);
   const nextList = localList.filter((e) => String(e.id || '').trim() !== targetId);
   writeLocalJson('events.json', nextList);
 
   try {
-    const rawRegs = readLocalJson<any[]>('event_registrations.json', []);
+    const rawRegs = readLocalJson<EventRegistration[]>('event_registrations.json', []);
     const nextRegs = rawRegs.filter((r) => String(r.eventId || '').trim() !== targetId);
     if (nextRegs.length !== rawRegs.length) {
       writeLocalJson('event_registrations.json', nextRegs);

@@ -33,6 +33,7 @@ import {
 import { translations, Language } from '@/lib/translations';
 import { getAuthUser, isAdminOrOfficer, canAccessAdminConsole, clearAuthSession } from '@/lib/auth-client';
 import { hasProjectDuty } from '@/lib/events/projectDuty';
+import type { AuthUser, SystemSettings, StudentEvent, EventRegistration } from '@/types';
 import UserProfileModal from '@/components/UserProfileModal';
 import ThemeModeToggle from './ThemeModeToggle';
 import {
@@ -46,7 +47,7 @@ export default function Navbar() {
   const pathname = usePathname();
   const isAdminRoute = pathname.startsWith('/admin') || pathname === '/attendance' || pathname === '/workload' || pathname === '/settings';
 
-  const [currentUser, setCurrentUser] = useState<any>(null);
+  const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [profileModalTab, setProfileModalTab] = useState<'PROFILE' | 'PASSWORD' | 'HISTORY'>('PROFILE');
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
@@ -55,7 +56,7 @@ export default function Navbar() {
     activeDevice?: string;
     message?: string;
   }>({ isOpen: false });
-  const [settings, setSettings] = useState<any>(null);
+  const [settings, setSettings] = useState<SystemSettings | null>(null);
   const [lang, setLang] = useState<Language>('th');
   const [selectedLanguageCode, setSelectedLanguageCode] = useState<string>('th');
   const [isLangMenuOpen, setIsLangMenuOpen] = useState(false);
@@ -69,8 +70,8 @@ export default function Navbar() {
     url: string;
   } | null>(null);
   const [projectEventsData, setProjectEventsData] = useState<{
-    events: any[];
-    registrations: any[];
+    events: StudentEvent[];
+    registrations: EventRegistration[];
   }>({ events: [], registrations: [] });
 
   useEffect(() => {
@@ -339,8 +340,8 @@ export default function Navbar() {
     currentUser &&
       (isAdminOrOfficer(currentUser) ||
         currentUser.role === 'VIPASSANA_MASTER' ||
-        (currentUser as any).isProjectCoordinator === true ||
-        (currentUser as any).isMeditationStaff === true ||
+        currentUser.isProjectCoordinator === true ||
+        currentUser.isMeditationStaff === true ||
         hasProjectDuty(currentUser, projectEventsData.events, projectEventsData.registrations))
   );
   const showInstructorMeditationNav = Boolean(isInstructorOnly && userHasProjectDuty);

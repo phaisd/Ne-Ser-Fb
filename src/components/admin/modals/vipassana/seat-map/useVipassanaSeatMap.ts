@@ -11,6 +11,7 @@ import {
   type ParticipantStatusCategory,
 } from '@/services/events/seatingUtils';
 import { parseXlsxBuffer } from '@/lib/utils/xlsx-import';
+import { getErrorMessage } from '@/lib/utils/error';
 import {
   INSPECTION_PERIODS,
   type InspectionPeriodKey,
@@ -369,8 +370,8 @@ export function useVipassanaSeatMap({
         type: 'success',
       });
       onRefresh();
-    } catch (err: any) {
-      setMessage({ text: err.message || 'เกิดข้อผิดพลาดในการบันทึก', type: 'error' });
+    } catch (err: unknown) {
+      setMessage({ text: getErrorMessage(err) || 'เกิดข้อผิดพลาดในการบันทึก', type: 'error' });
     } finally {
       setIsSavingInspection(false);
       setTimeout(() => setMessage(null), 3000);
@@ -430,8 +431,8 @@ export function useVipassanaSeatMap({
         type: 'success',
       });
       onRefresh();
-    } catch (err: any) {
-      setMessage({ text: err.message || 'เกิดข้อผิดพลาด', type: 'error' });
+    } catch (err: unknown) {
+      setMessage({ text: getErrorMessage(err) || 'เกิดข้อผิดพลาด', type: 'error' });
     } finally {
       setIsSavingInspection(false);
       setTimeout(() => setMessage(null), 4000);
@@ -457,8 +458,8 @@ export function useVipassanaSeatMap({
       setConfig(newConfig);
       setMessage({ text: 'บันทึกการตั้งค่าผังที่นั่งเรียบร้อยแล้ว', type: 'success' });
       onRefresh();
-    } catch (err: any) {
-      setMessage({ text: err.message || 'เกิดข้อผิดพลาดในการบันทึก', type: 'error' });
+    } catch (err: unknown) {
+      setMessage({ text: getErrorMessage(err) || 'เกิดข้อผิดพลาดในการบันทึก', type: 'error' });
     } finally {
       setIsSaving(false);
       setTimeout(() => setMessage(null), 3000);
@@ -484,8 +485,8 @@ export function useVipassanaSeatMap({
       setMessage({ text: data.message || 'จัดที่นั่งอัตโนมัติสำเร็จ', type: 'success' });
       setIsAssignModalOpen(false);
       onRefresh();
-    } catch (err: any) {
-      setMessage({ text: err.message || 'เกิดข้อผิดพลาด', type: 'error' });
+    } catch (err: unknown) {
+      setMessage({ text: getErrorMessage(err) || 'เกิดข้อผิดพลาด', type: 'error' });
     } finally {
       setIsSaving(false);
       setTimeout(() => setMessage(null), 3500);
@@ -509,8 +510,8 @@ export function useVipassanaSeatMap({
       if (!data.success) throw new Error(data.error || 'ล้างที่นั่งไม่สำเร็จ');
       setMessage({ text: data.message || 'ล้างที่นั่งทั้งหมดเรียบร้อยแล้ว', type: 'success' });
       onRefresh();
-    } catch (err: any) {
-      setMessage({ text: err.message || 'เกิดข้อผิดพลาด', type: 'error' });
+    } catch (err: unknown) {
+      setMessage({ text: getErrorMessage(err) || 'เกิดข้อผิดพลาด', type: 'error' });
     } finally {
       setIsSaving(false);
       setTimeout(() => setMessage(null), 3000);
@@ -538,8 +539,8 @@ export function useVipassanaSeatMap({
         type: 'success',
       });
       onRefresh();
-    } catch (err: any) {
-      setMessage({ text: err.message || 'เกิดข้อผิดพลาดในการรีเซ็ตข้อมูล', type: 'error' });
+    } catch (err: unknown) {
+      setMessage({ text: getErrorMessage(err) || 'เกิดข้อผิดพลาดในการรีเซ็ตข้อมูล', type: 'error' });
     } finally {
       setIsDeduplicating(false);
       setTimeout(() => setMessage(null), 4000);
@@ -792,8 +793,8 @@ export function useVipassanaSeatMap({
           });
         processImportMatrix(matrix);
       }
-    } catch (err: any) {
-      alert('เกิดข้อผิดพลาดในการอ่านไฟล์: ' + err.message);
+    } catch (err: unknown) {
+      alert('เกิดข้อผิดพลาดในการอ่านไฟล์: ' + getErrorMessage(err));
     }
   };
 
@@ -946,8 +947,8 @@ export function useVipassanaSeatMap({
       setImportFileName('');
       setImportRawText('');
       onRefresh();
-    } catch (err: any) {
-      alert('เกิดข้อผิดพลาด: ' + err.message);
+    } catch (err: unknown) {
+      alert('เกิดข้อผิดพลาด: ' + getErrorMessage(err));
     } finally {
       setIsImporting(false);
     }
@@ -1147,8 +1148,8 @@ export function useVipassanaSeatMap({
         type: 'success',
       });
       onRefresh();
-    } catch (err: any) {
-      setMessage({ text: err.message || 'เกิดข้อผิดพลาดในการแปลงเป็นทางเดิน/เสา', type: 'error' });
+    } catch (err: unknown) {
+      setMessage({ text: getErrorMessage(err) || 'เกิดข้อผิดพลาดในการแปลงเป็นทางเดิน/เสา', type: 'error' });
     } finally {
       setIsSaving(false);
     }
@@ -1177,8 +1178,8 @@ export function useVipassanaSeatMap({
         type: 'success',
       });
       onRefresh();
-    } catch (err: any) {
-      setMessage({ text: err.message || 'เกิดข้อผิดพลาดในการคืนค่าที่นั่ง', type: 'error' });
+    } catch (err: unknown) {
+      setMessage({ text: getErrorMessage(err) || 'เกิดข้อผิดพลาดในการคืนค่าที่นั่ง', type: 'error' });
     } finally {
       setIsSaving(false);
     }
@@ -1216,8 +1217,8 @@ export function useVipassanaSeatMap({
         type: 'success',
       });
       onRefresh();
-    } catch (err: any) {
-      setMessage({ text: err.message || 'เกิดข้อผิดพลาดในการกำหนดกลุ่มที่นั่ง', type: 'error' });
+    } catch (err: unknown) {
+      setMessage({ text: getErrorMessage(err) || 'เกิดข้อผิดพลาดในการกำหนดกลุ่มที่นั่ง', type: 'error' });
     } finally {
       setIsSaving(false);
     }
@@ -1255,8 +1256,8 @@ export function useVipassanaSeatMap({
       setSelectedSeat(null);
       setAssignTargetStudentCode('');
       onRefresh();
-    } catch (err: any) {
-      alert('เกิดข้อผิดพลาด: ' + err.message);
+    } catch (err: unknown) {
+      alert('เกิดข้อผิดพลาด: ' + getErrorMessage(err));
     } finally {
       setIsSaving(false);
     }

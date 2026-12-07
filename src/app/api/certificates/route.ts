@@ -176,7 +176,7 @@ export async function POST(request: Request) {
 
     // Sync/update student profile fields in registry if provided (except Full Name which is locked)
     if (rest.applicantType !== 'STAFF' && studentCode && !studentCode.startsWith('STAFF')) {
-      const studentUpdates: Record<string, any> = {};
+      const studentUpdates: Record<string, unknown> = {};
       if (rest.age) studentUpdates.age = rest.age;
       if (rest.vassa) studentUpdates.vassa = rest.vassa;
       if (rest.gender) studentUpdates.gender = rest.gender;

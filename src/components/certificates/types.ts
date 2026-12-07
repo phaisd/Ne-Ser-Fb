@@ -61,12 +61,15 @@ export interface CertTypeItem {
   code?: string;
   name: string;
   nameEn?: string;
+  titleTh?: string;
+  titleEn?: string;
   targetAudience: 'THAI' | 'INTERNATIONAL' | 'STAFF' | 'CANDIDATE' | 'ALL';
   issueLanguage?: 'TH' | 'EN' | 'BOTH';
   badge?: string;
   category?: string;
   iconName?: string;
   description?: string;
+  descriptionTh?: string;
   descriptionEn?: string;
   templateType?: string;
   templateTypeTh?: string;

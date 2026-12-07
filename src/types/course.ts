@@ -17,13 +17,15 @@ export interface Course {
   courseName: string;
   courseNameEn?: string;
   credits: number;
-  programType?: ProgramType | 'BILINGUAL';
+  programType?: ProgramType | 'BILINGUAL' | 'INTERNATIONAL';
   degreeLevel?: string; // ปริญญาตรี, ปริญญาโท, ปริญญาเอก, ประกาศนียบัตร
   faculty?: string;
   department?: string;
   major?: string;
   yearLevel?: number;
   section?: string;
+  sectionKey?: string;
+  sharedMajors?: string[];
   term?: string;
   academicYear?: string;
   semester?: number;
@@ -56,6 +58,8 @@ export interface TimetableItem {
   instructor?: string;
   periodLabel?: string;
   degreeLevel?: string;
-  programType?: 'THAI' | 'ENGLISH';
+  programType?: 'THAI' | 'ENGLISH' | 'INTERNATIONAL';
   major?: string;
+  sectionKey?: string;
+  sharedMajors?: string[];
 }

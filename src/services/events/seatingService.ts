@@ -101,7 +101,7 @@ export async function assignSeatsAuto(
   });
 
   // Load and hydrate registrations from Google Sheets / local storage
-  const localList: any[] = await loadAndHydrateRegistrations();
+  const localList: EventRegistration[] = await loadAndHydrateRegistrations();
   const eventRegs = localList.filter((r) => r.eventId === targetId);
 
   if (eventRegs.length === 0) {
@@ -278,7 +278,7 @@ export async function updateParticipantSeat(
   seatNumber: string | null,
   seatZone?: string
 ): Promise<EventRegistration | null> {
-  const localList: any[] = await loadAndHydrateRegistrations();
+  const localList: EventRegistration[] = await loadAndHydrateRegistrations();
   const target = localList.find((r) => r.id === registrationId);
   if (!target) return null;
 
@@ -321,7 +321,7 @@ export async function updateParticipantSeat(
  */
 export async function clearEventSeats(eventId: string): Promise<number> {
   const targetId = String(eventId || '').trim();
-  const localList: any[] = await loadAndHydrateRegistrations();
+  const localList: EventRegistration[] = await loadAndHydrateRegistrations();
   let count = 0;
 
   const eventRegs = localList.filter((r) => r.eventId === targetId);
@@ -359,7 +359,7 @@ export async function recordSeatCheckin(params: {
     return { success: false, error: 'ข้อมูลไม่ครบถ้วน (ต้องการ eventId และรหัสนิสิต/QR)' };
   }
 
-  const localList: any[] = await loadAndHydrateRegistrations();
+  const localList: EventRegistration[] = await loadAndHydrateRegistrations();
   const found = localList.find((r) => {
     if (r.eventId !== eventId) return false;
     const matchId = String(r.id || '').toLowerCase() === cleanQuery;
@@ -518,7 +518,7 @@ export async function batchImportSeatingFromRows(
   const targetId = String(eventId || '').trim();
   if (!targetId) throw new Error('กรุณาระบุ eventId');
 
-  const localList: any[] = await loadAndHydrateRegistrations();
+  const localList: EventRegistration[] = await loadAndHydrateRegistrations();
   const eventRegs = localList.filter((r) => r.eventId === targetId);
   const changedRegs = new Set<EventRegistration>();
   const nowIso = new Date().toISOString();
@@ -541,7 +541,7 @@ export async function batchImportSeatingFromRows(
       .trim()
       .toLowerCase();
 
-  const regMap = new Map<string, any>();
+  const regMap = new Map<string, EventRegistration>();
   eventRegs.forEach((r) => {
     if (r.studentCode) regMap.set(cleanCodeKey(r.studentCode), r);
     if (r.groupSpecificCode) regMap.set(cleanCodeKey(r.groupSpecificCode), r);
@@ -652,15 +652,15 @@ export async function recordDailySeatInspection(params: {
     throw new Error('ข้อมูลไม่ครบถ้วน (ต้องการ eventId, dayKey, periodKey, records)');
   }
 
-  const localList: any[] = await loadAndHydrateRegistrations();
+  const localList: EventRegistration[] = await loadAndHydrateRegistrations();
   const eventRegs = localList.filter((r) => r.eventId === eventId);
   if (eventRegs.length === 0) {
     return { success: true, updatedCount: 0, emptySeatCount: 0 };
   }
 
-  const idMap = new Map<string, any>();
-  const codeMap = new Map<string, any>();
-  const seatMap = new Map<string, any>();
+  const idMap = new Map<string, EventRegistration>();
+  const codeMap = new Map<string, EventRegistration>();
+  const seatMap = new Map<string, EventRegistration>();
 
   eventRegs.forEach((r) => {
     if (r.id) idMap.set(String(r.id).trim().toLowerCase(), r);
@@ -686,7 +686,7 @@ export async function recordDailySeatInspection(params: {
 
     if (!target.dailyAttendance) target.dailyAttendance = {};
     if (!target.dailyAttendance[dayKey]) target.dailyAttendance[dayKey] = {};
-    const existingPeriod = target.dailyAttendance[dayKey][periodKey] || {};
+    const existingPeriod = target.dailyAttendance[dayKey][periodKey] || { status: 'UNCHECKED' };
 
     if (item.seatOccupied === null) {
       delete existingPeriod.seatOccupied;

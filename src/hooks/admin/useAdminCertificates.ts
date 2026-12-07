@@ -78,7 +78,7 @@ export function useAdminCertificates({
 
     const autoDocNo = calculateNextDocNo(requests, targetYear).docNoWithYear;
     const finalDocNo = docNoInput.trim() || defaultDocNo || autoDocNo;
-    const finalPrefix = prefix || (targetReq as any)?.docNoPrefix || '8002';
+    const finalPrefix = prefix || targetReq?.docNoPrefix || '8002';
 
     try {
       const res = await fetch('/api/certificates', {

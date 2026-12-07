@@ -78,6 +78,8 @@ export interface CertificateRequest {
   requestLanguage?: CertDocumentLanguage;
   certTypeId?: string;
   certTypeCode?: string;
+  updatedAt?: string;
+  user?: { name?: string };
 }
 
 export interface CertTypeItem {

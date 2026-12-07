@@ -95,7 +95,7 @@ export async function GET(request: Request) {
           // If the logged in student is viewing their own record, do not mask their own contact/address data (except password)
           if (authStudentCode && String(s.studentCode || '').trim().toLowerCase() === authStudentCode) {
             const selfCopy = { ...s };
-            delete (selfCopy as any).password;
+            delete selfCopy.password;
             return selfCopy;
           }
           return maskSensitiveStudentData(s);
@@ -157,7 +157,7 @@ export async function PATCH(request: Request) {
       : { ...body };
     delete rawUpdates.studentCode;
 
-    let updates: Partial<any> = {};
+    let updates: Record<string, unknown> = {};
     if (isAdmin) {
       updates = rawUpdates;
     } else {

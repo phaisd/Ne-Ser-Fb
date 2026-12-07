@@ -257,13 +257,27 @@ export async function updateCourse(
 
   // Cascade update ONLY to timetables matching the same academicYear & semester so past years stay intact
   try {
-    const timetables = readLocalJson<any[]>('timetables.json', []);
+    const timetables = readLocalJson<Array<{
+      academicYear?: string | number;
+      semester?: number | string;
+      updatedAt?: string;
+      scheduleData?: Array<{
+        id?: string;
+        courseCode?: string;
+        courseName?: string;
+        instructor?: string;
+        room?: string;
+        dayOfWeek?: number | string;
+        startTime?: string;
+        endTime?: string;
+      }>;
+    }>>('timetables.json', []);
     let ttChanged = false;
     const curNorm = norm(current.courseCode);
     const updNorm = norm(updated.courseCode);
 
     timetables.forEach((tt) => {
-      if (!shouldCascadeTimetableEntry(tt.academicYear, tt.semester, updated.academicYear, updated.semester)) {
+      if (!shouldCascadeTimetableEntry(tt.academicYear !== undefined ? String(tt.academicYear) : undefined, tt.semester, updated.academicYear, updated.semester)) {
         return;
       }
       if (Array.isArray(tt.scheduleData)) {
@@ -387,7 +401,21 @@ export async function deleteCourse(idOrCode: string): Promise<boolean> {
 
   // Cascade delete from timetables if schedule item matches
   try {
-    const timetables = readLocalJson<any[]>('timetables.json', []);
+    const timetables = readLocalJson<Array<{
+      academicYear?: string | number;
+      semester?: number | string;
+      updatedAt?: string;
+      scheduleData?: Array<{
+        id?: string;
+        courseCode?: string;
+        courseName?: string;
+        instructor?: string;
+        room?: string;
+        dayOfWeek?: number | string;
+        startTime?: string;
+        endTime?: string;
+      }>;
+    }>>('timetables.json', []);
     let ttChanged = false;
     timetables.forEach((tt) => {
       if (Array.isArray(tt.scheduleData)) {

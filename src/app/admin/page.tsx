@@ -14,7 +14,16 @@ import {
   Loader2,
 } from 'lucide-react';
 import { getAuthUser, saveAuthSession, clearAuthSession, isAdminOrOfficer, canAccessAdminConsole } from '@/lib/auth-client';
-import { Student, AuthUser, UserAccount } from '@/types';
+import {
+  Student,
+  AuthUser,
+  UserAccount,
+  Course,
+  TimetableItem,
+  AttendanceRecord,
+  StudentEvent,
+  EventRegistration,
+} from '@/types';
 import { toast } from '@/lib/toast';
 import { AdminSidebar, AdminTab } from '@/components/admin/AdminSidebar';
 import { hasProjectDuty } from '@/lib/events/projectDuty';
@@ -164,16 +173,16 @@ export default function AdminConsolePage() {
   const [syncingSheet, setSyncingSheet] = useState(false);
 
   // Current admin session
-  const [currentUser, setCurrentUser] = useState<any>(null);
+  const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
   const [authChecked, setAuthChecked] = useState(false);
 
   // Data collections for full views
-  const [studentsList, setStudentsList] = useState<any[]>([]);
-  const [coursesList, setCoursesList] = useState<any[]>([]);
-  const [timetablesList, setTimetablesList] = useState<any[]>([]);
-  const [attendanceList, setAttendanceList] = useState<any[]>([]);
-  const [eventsList, setEventsList] = useState<any[]>([]);
-  const [eventRegistrationsList, setEventRegistrationsList] = useState<any[]>([]);
+  const [studentsList, setStudentsList] = useState<Student[]>([]);
+  const [coursesList, setCoursesList] = useState<Course[]>([]);
+  const [timetablesList, setTimetablesList] = useState<TimetableItem[]>([]);
+  const [attendanceList, setAttendanceList] = useState<AttendanceRecord[]>([]);
+  const [eventsList, setEventsList] = useState<StudentEvent[]>([]);
+  const [eventRegistrationsList, setEventRegistrationsList] = useState<EventRegistration[]>([]);
   const [eventsLoaded, setEventsLoaded] = useState(false);
 
   // Distinct Academic Years for teaching and courses (sorted latest first)
@@ -287,7 +296,7 @@ export default function AdminConsolePage() {
               prevEmail.replace(/supapan/g, 'suppapan'),
             ].filter(Boolean);
 
-            const matched = (usrRes.data as any[]).find(
+            const matched = (usrRes.data as UserAccount[]).find(
               (u) =>
                 (prev.id && u.id === prev.id) ||
                 prevEmailVariants.some(
@@ -300,7 +309,7 @@ export default function AdminConsolePage() {
             );
             const fullNameAccount =
               prevEmail === 'phaisal.dis@mcu.ac.th'
-                ? (usrRes.data as any[]).find((u) => u.email === 'phaisa.vilo@gmail.com') || matched
+                ? (usrRes.data as UserAccount[]).find((u) => u.email === 'phaisa.vilo@gmail.com') || matched
                 : matched;
 
             if (fullNameAccount && fullNameAccount.name) {
@@ -322,7 +331,7 @@ export default function AdminConsolePage() {
                 nameEn: fullNameAccount.nameEn || prev.nameEn,
                 aliases: fullNameAccount.aliases || prev.aliases,
                 isActingOfficer: Boolean(fullNameAccount.isActingOfficer),
-                isProjectCoordinator: Boolean((fullNameAccount as any).isProjectCoordinator),
+                isProjectCoordinator: Boolean(fullNameAccount.isProjectCoordinator),
               };
               saveAuthSession(updatedUser, true);
               return updatedUser;

@@ -201,7 +201,7 @@ export function GradeSheetControls({
             <span>เลือกรายวิชาที่รับผิดชอบสอน ({availableCourses.length} วิชา):</span>
           </label>
           <select
-            value={(currentCourse as any)?.sectionKey || selectedCourseCode}
+            value={currentCourse?.sectionKey || selectedCourseCode}
             onChange={(e) => handleCourseChange(e.target.value)}
             className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm font-bold text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 cursor-pointer"
           >
@@ -209,7 +209,7 @@ export function GradeSheetControls({
               <option value="">-- ยังไม่พบรายวิชาที่ผูกกับบัญชีผู้สอน --</option>
             ) : (
               availableCourses.map((c, idx) => {
-                const sKey = (c as any).sectionKey || c.courseCode;
+                const sKey = c.sectionKey || c.courseCode;
                 return (
                   <option key={`opt-grade-${sKey}-${idx}`} value={sKey}>
                     {c.courseCode} — {c.courseName} (ปี {c.yearLevel || 1})
@@ -336,15 +336,15 @@ export function GradeSheetControls({
             {showCourseCards && (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 animate-in fade-in duration-150">
                 {availableCourses.map((c, idx) => {
-                  const sKey = (c as any).sectionKey || c.courseCode;
+                  const sKey = c.sectionKey || c.courseCode;
                   const isSelected =
                     sKey === selectedCourseCode ||
-                    (!(c as any).sectionKey && c.courseCode === selectedCourseCode);
+                    (!c.sectionKey && c.courseCode === selectedCourseCode);
                   const ttTitle =
                     'timetableTitle' in c ? String((c as TimetableItem).timetableTitle || '') : '';
                   const isEn =
-                    (c as any).programType === 'ENGLISH' ||
-                    (c as any).programType === 'INTERNATIONAL' ||
+                    c.programType === 'ENGLISH' ||
+                    c.programType === 'INTERNATIONAL' ||
                     /inter|eng|english|นานาชาติ/i.test(ttTitle) ||
                     /^[A-Za-z0-9\s:,\-\(\)\/\.]+$/.test((c.courseName || '').trim());
 

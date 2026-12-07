@@ -37,6 +37,7 @@ import {
 } from './seat-map';
 import { formatGroupDisplay } from '@/lib/events/groupImport';
 import { captureElementToCanvas } from '@/lib/utils/dom-capture';
+import { getErrorMessage } from '@/lib/utils/error';
 
 interface VipassanaSeatMapPrintModalProps {
   isOpen: boolean;
@@ -514,9 +515,11 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
     if (assignment?.advisors && assignment.advisors.length > 0) {
       defaultAdvisor = assignment.advisors.join(' / ');
     } else {
-      const legacyGroups = (event.meditationConfig as any)?.groups;
+      const legacyGroups = event.meditationConfig?.groups;
       if (Array.isArray(legacyGroups)) {
-        const lg = legacyGroups.find((g: any) => g.groupNumber === groupNumber || String(g.id) === groupId);
+        const lg = legacyGroups.find(
+          (g) => g.groupNumber === groupNumber || String(g.id) === groupId
+        );
         if (lg?.advisors && lg.advisors.length > 0) defaultAdvisor = lg.advisors.join(' / ');
         else if (lg?.advisorName) defaultAdvisor = lg.advisorName;
         else if (lg?.advisor) defaultAdvisor = lg.advisor;
@@ -622,9 +625,9 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
           }
         }
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Save to PNG failed:', err);
-      alert(err.message || 'บันทึกรูปภาพ PNG ไม่สำเร็จ');
+      alert(getErrorMessage(err) || 'บันทึกรูปภาพ PNG ไม่สำเร็จ');
     } finally {
       setIsExportingPng(false);
       setPngProgress(null);

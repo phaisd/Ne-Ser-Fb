@@ -26,13 +26,26 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import { getAuthUser, isAdminOrOfficer, saveAuthSession, clearAuthSession } from '@/lib/auth-client';
+import { getErrorMessage } from '@/lib/utils/error';
+import type { AuthUser } from '@/types';
 import { Student, getStatusBadge } from '@/components/students/types';
+
+interface ProfileFormSnapshot {
+  phoneNumber?: string;
+  email?: string;
+  address?: string;
+  subdistrict?: string;
+  district?: string;
+  province?: string;
+  postalCode?: string;
+  remarks?: string;
+}
 
 function StudentProfileContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  const [currentUser, setCurrentUser] = useState<any>(null);
+  const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
   const [isAuthChecking, setIsAuthChecking] = useState(true);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -51,7 +64,7 @@ function StudentProfileContent() {
   const [remarks, setRemarks] = useState('');
 
   // Initial values for reset
-  const [initialForm, setInitialForm] = useState<any>({});
+  const [initialForm, setInitialForm] = useState<ProfileFormSnapshot>({});
 
   // 1. Check Auth User
   useEffect(() => {
@@ -74,7 +87,7 @@ function StudentProfileContent() {
   }, []);
 
   // 2. Load Student Info
-  const loadStudentData = async (user: any) => {
+  const loadStudentData = async (user: AuthUser) => {
     if (!user) return;
     setLoading(true);
     setSaveError(null);
@@ -197,8 +210,8 @@ function StudentProfileContent() {
       });
       // Scroll to top of feedback
       window.scrollTo({ top: 120, behavior: 'smooth' });
-    } catch (err: any) {
-      setSaveError(err.message || 'เกิดข้อผิดพลาดในการบันทึกข้อมูล');
+    } catch (err: unknown) {
+      setSaveError(getErrorMessage(err) || 'เกิดข้อผิดพลาดในการบันทึกข้อมูล');
     } finally {
       setSaving(false);
     }
@@ -260,7 +273,7 @@ function StudentProfileContent() {
 
   const statusBadge = getStatusBadge(student?.studyStatus);
   const fullNameTh = student?.fullName || `${student?.title || ''} ${student?.firstName || ''} ${student?.lastName || ''}`.trim();
-  const englishName = (student as any)?.englishName || (student as any)?.nameEn || '';
+  const englishName = student?.englishName || student?.nameEn || '';
 
   return (
     <div className="min-h-screen bg-slate-50/70 py-8 px-4 sm:px-6 lg:px-8">

@@ -321,7 +321,7 @@ export async function createCertificateRequest(data: Omit<CertificateRequest, 'i
     }
   }
 
-  const localList = readLocalJson<any[]>('certificate_requests.json', []);
+  const localList = readLocalJson<CertificateRequest[]>('certificate_requests.json', []);
   localList.unshift(newReq);
   writeLocalJson('certificate_requests.json', localList);
 
@@ -379,7 +379,7 @@ export async function updateCertificateRequest(id: string, updates: Partial<Cert
   const cleanId = String(id || '').trim();
   if (!cleanId) return null;
 
-  const localList = readLocalJson<any[]>('certificate_requests.json', []);
+  const localList = readLocalJson<CertificateRequest[]>('certificate_requests.json', []);
   const localIdx = localList.findIndex((r) => String(r.id || '').trim() === cleanId);
 
   let baseRecord: CertificateRequest | null = localIdx !== -1 ? localList[localIdx] : null;
@@ -473,7 +473,7 @@ export async function deleteCertificateRequest(id: string): Promise<boolean> {
   const allRequests = await getCertificateRequests();
   const nextAll = allRequests.filter((r) => String(r.id || '').trim() !== cleanId);
 
-  const localList = readLocalJson<any[]>('certificate_requests.json', []);
+  const localList = readLocalJson<CertificateRequest[]>('certificate_requests.json', []);
   const nextLocal = localList.filter((r) => String(r.id || '').trim() !== cleanId);
 
   if (nextAll.length === allRequests.length && nextLocal.length === localList.length) {
@@ -495,7 +495,7 @@ export async function deleteCertificateRequest(id: string): Promise<boolean> {
 }
 
 export async function clearMockApprovedRequests(): Promise<{ deletedCount: number; remainingCount: number }> {
-  const localList = readLocalJson<any[]>('certificate_requests.json', []);
+  const localList = readLocalJson<CertificateRequest[]>('certificate_requests.json', []);
   // Backup before clearing
   writeLocalJson('certificate_requests.backup.json', localList);
 

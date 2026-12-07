@@ -522,11 +522,11 @@ export const CertificateTypesGrid: React.FC<CertificateTypesGridProps> = ({
                           : 'text-slate-800 dark:text-slate-100'
                       }`}
                     >
-                      {isEn ? ((card as any).titleEn || (card as any).nameEn || card.name) : ((card as any).titleTh || card.name)}
+                      {isEn ? (card.titleEn || card.nameEn || card.name) : (card.titleTh || card.name)}
                     </h3>
 
                     <p className="text-xs text-slate-500 dark:text-slate-400 mt-2 line-clamp-3 leading-relaxed">
-                      {isEn ? ((card as any).descriptionEn || card.description) : ((card as any).descriptionTh || card.description)}
+                      {isEn ? (card.descriptionEn || card.description) : (card.descriptionTh || card.description)}
                     </p>
                   </div>
 

@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import type { StudentEvent, EventRegistration } from '@/types/event';
 import { playBeep } from '@/lib/utils/audio-feedback';
+import { getErrorMessage } from '@/lib/utils/error';
 import jsQR from 'jsqr';
 
 interface VipassanaSeatScannerModalProps {
@@ -120,9 +121,9 @@ export const VipassanaSeatScannerModal: React.FC<VipassanaSeatScannerModalProps>
         setSessionScannedCount((prev) => prev + 1);
         onCheckinSuccess();
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       if (soundEnabled) playBeep('ERROR');
-      setErrorMessage(err.message || 'เกิดข้อผิดพลาดในการเชื่อมต่อ');
+      setErrorMessage(getErrorMessage(err) || 'เกิดข้อผิดพลาดในการเชื่อมต่อ');
     } finally {
       setIsProcessing(false);
       setManualInput('');
@@ -149,8 +150,8 @@ export const VipassanaSeatScannerModal: React.FC<VipassanaSeatScannerModalProps>
           videoRef.current.srcObject = stream;
           await videoRef.current.play();
         }
-      } catch (err: any) {
-        setCameraError(err.message || 'ไม่สามารถเปิดกล้องได้');
+      } catch (err: unknown) {
+        setCameraError(getErrorMessage(err) || 'ไม่สามารถเปิดกล้องได้');
       }
     };
 

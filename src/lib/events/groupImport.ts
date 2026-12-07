@@ -898,7 +898,7 @@ export function formatGroupDisplay(
 
   // Filter practitioners in this group
   const inGroup = (registrations || []).filter(
-    (r: any) =>
+    (r) =>
       r.groupNumber === g ||
       (r.groupName && parseInt(String(r.groupName).replace(/\D/g, ''), 10) === g)
   );
@@ -906,7 +906,7 @@ export function formatGroupDisplay(
   let isEnglish = false;
 
   if (inGroup.length > 0) {
-    const englishCount = inGroup.filter((r: any) => {
+    const englishCount = inGroup.filter((r) => {
       const pt = String(r.programType || '').toUpperCase();
       if (pt === 'ENGLISH' || pt === 'INTER' || pt.includes('ENG') || pt.includes('INTER')) return true;
       if (r.groupSpecificCode && (/^[A-Z]?\d*E/i.test(r.groupSpecificCode) || /^I/i.test(r.groupSpecificCode))) return true;

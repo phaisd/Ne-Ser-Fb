@@ -81,7 +81,7 @@ export async function handlePasswordLogin(
     );
   }
 
-  let user = await authenticateInstructor(email, password);
+  let user: AuthSessionCandidate | null = await authenticateInstructor(email, password);
   if (!user) {
     user = await authenticateStudent(email, password);
   }

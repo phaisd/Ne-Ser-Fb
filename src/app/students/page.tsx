@@ -43,6 +43,7 @@ import {
   QrCode,
 } from 'lucide-react';
 import { getAuthUser, isAdminOrOfficer, saveAuthSession } from '@/lib/auth-client';
+import type { AuthUser } from '@/types';
 import { StudentSelfServiceQrModal } from '@/components/admin/modals';
 import {
   Student,
@@ -64,7 +65,7 @@ import {
 } from '@/components/students';
 
 export default function StudentsPage() {
-  const [currentUser, setCurrentUser] = useState<any>(null);
+  const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
   const [isAuthChecking, setIsAuthChecking] = useState(true);
 
   useEffect(() => {

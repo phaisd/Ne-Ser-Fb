@@ -5,8 +5,8 @@ import { hashPassword } from '@/lib/auth-security';
 // ----------------- STUDENTS -----------------
 
 export async function getStudents(): Promise<Student[]> {
-  const localList = readLocalJson<any[]>('students.json', []);
-  const localMap = new Map<string, any>();
+  const localList = readLocalJson<Student[]>('students.json', []);
+  const localMap = new Map<string, Student>();
   localList.forEach((s) => {
     if (s.studentCode) localMap.set(s.studentCode, s);
   });
@@ -25,7 +25,7 @@ export async function getStudents(): Promise<Student[]> {
           .filter((r) => r && r[0] && String(r[0]).trim() !== '')
           .map((r) => {
             const code = (r[0] || '').trim();
-            const local = localMap.get(code) || {};
+            const local: Partial<Student> = localMap.get(code) || {};
             const sheetNat = r[15] || local.nationality || '';
             const rawProg = String(r[13] || '').trim();
             const rawProgUpper = rawProg.toUpperCase();
@@ -125,7 +125,7 @@ export function deriveStudyStatusFromReason(currentStatus?: string, reason?: str
 }
 
 export async function updateStudent(studentCode: string, updates: Partial<Student>): Promise<Student | null> {
-  const localList = readLocalJson<any[]>('students.json', []);
+  const localList = readLocalJson<Student[]>('students.json', []);
   let idx = localList.findIndex((s) => s.studentCode === studentCode);
   if (idx === -1) {
     const allStudents = await getStudents();
@@ -199,7 +199,7 @@ export async function updateStudent(studentCode: string, updates: Partial<Studen
 }
 
 export async function updateStudentPassword(studentCode: string, newPassword: string): Promise<boolean> {
-  const localList = readLocalJson<any[]>('students.json', []);
+  const localList = readLocalJson<Student[]>('students.json', []);
   const cleanCode = (studentCode || '').trim().toLowerCase();
   const codeOnly = cleanCode.replace(/@mcu\.ac\.th$/i, '').trim();
 

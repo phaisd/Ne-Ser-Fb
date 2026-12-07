@@ -94,7 +94,7 @@ export const OfficerImportExportModal: React.FC<OfficerImportExportModalProps> =
   const currentOfficers = useMemo(() => {
     return existingUsers.filter((u) => {
       if (u.role === 'OFFICER' || u.role === 'STAFF') return true;
-      if (Boolean((u as any).isActingOfficer)) return true;
+      if (Boolean(u.isActingOfficer)) return true;
       const type = (u.instructorType || '').toLowerCase();
       return type.includes('เจ้าหน้าที่') || type.includes('ผู้ช่วยเจ้าหน้าที่');
     });
@@ -103,7 +103,7 @@ export const OfficerImportExportModal: React.FC<OfficerImportExportModalProps> =
   // Filtered officers for export
   const filteredOfficers = useMemo(() => {
     return currentOfficers.filter((u) => {
-      const isActing = Boolean((u as any).isActingOfficer);
+      const isActing = Boolean(u.isActingOfficer);
       if (exportRoleFilter === 'OFFICER' && u.role !== 'OFFICER') return false;
       if (exportRoleFilter === 'ACTING' && !isActing) return false;
       if (exportRoleFilter === 'STAFF' && u.role !== 'STAFF') return false;
@@ -113,7 +113,7 @@ export const OfficerImportExportModal: React.FC<OfficerImportExportModalProps> =
         const matchName = (u.name || '').toLowerCase().includes(q);
         const matchEmail = (u.email || '').toLowerCase().includes(q);
         const matchDept = (u.department || '').toLowerCase().includes(q);
-        const matchPhone = ((u as any).phoneNumber || '').toLowerCase().includes(q);
+        const matchPhone = (u.phoneNumber || '').toLowerCase().includes(q);
         return matchName || matchEmail || matchDept || matchPhone;
       }
       return true;
@@ -518,9 +518,9 @@ export const OfficerImportExportModal: React.FC<OfficerImportExportModalProps> =
     ];
 
     const dataRows = filteredOfficers.map((u, idx) => {
-      const isActing = Boolean((u as any).isActingOfficer);
+      const isActing = Boolean(u.isActingOfficer);
       const roleText = u.role === 'OFFICER' ? 'เจ้าหน้าที่หลักสูตร' : isActing ? 'อาจารย์ผู้ช่วยเจ้าหน้าที่' : 'เจ้าหน้าที่ทั่วไป (Staff)';
-      const pwd = u.defaultPassword || (u as any).password || 'Fb8323mcu';
+      const pwd = u.defaultPassword || u.password || 'Fb8323mcu';
 
       return [
         idx + 1,
@@ -528,7 +528,7 @@ export const OfficerImportExportModal: React.FC<OfficerImportExportModalProps> =
         roleText,
         u.instructorType || (isActing ? 'ผู้ช่วยเจ้าหน้าที่' : 'เจ้าหน้าที่หลักสูตร'),
         u.department || 'สำนักงานคณบดี คณะพุทธศาสตร์',
-        (u as any).phoneNumber || '-',
+        u.phoneNumber || '-',
         u.email,
         pwd,
         u.isActive !== false ? 'เปิดใช้งาน' : 'ระงับการใช้งาน',
@@ -561,9 +561,9 @@ export const OfficerImportExportModal: React.FC<OfficerImportExportModalProps> =
     ];
 
     const dataRows = filteredOfficers.map((u, idx) => {
-      const isActing = Boolean((u as any).isActingOfficer);
+      const isActing = Boolean(u.isActingOfficer);
       const roleText = u.role === 'OFFICER' ? 'เจ้าหน้าที่หลักสูตร' : isActing ? 'อาจารย์ผู้ช่วยเจ้าหน้าที่' : 'เจ้าหน้าที่ทั่วไป (Staff)';
-      const pwd = u.defaultPassword || (u as any).password || 'Fb8323mcu';
+      const pwd = u.defaultPassword || u.password || 'Fb8323mcu';
 
       return [
         idx + 1,
@@ -571,7 +571,7 @@ export const OfficerImportExportModal: React.FC<OfficerImportExportModalProps> =
         roleText,
         u.instructorType || (isActing ? 'ผู้ช่วยเจ้าหน้าที่' : 'เจ้าหน้าที่หลักสูตร'),
         u.department || 'สำนักงานคณบดี คณะพุทธศาสตร์',
-        (u as any).phoneNumber || '-',
+        u.phoneNumber || '-',
         u.email,
         pwd,
         u.isActive !== false ? 'เปิดใช้งาน' : 'ระงับการใช้งาน',
@@ -583,9 +583,9 @@ export const OfficerImportExportModal: React.FC<OfficerImportExportModalProps> =
 
   const handleCopyLineBroadcast = () => {
     const lines = filteredOfficers.map((u, idx) => {
-      const isActing = Boolean((u as any).isActingOfficer);
+      const isActing = Boolean(u.isActingOfficer);
       const roleTag = u.role === 'OFFICER' ? 'เจ้าหน้าที่หลักสูตร' : isActing ? 'ผู้ช่วยเจ้าหน้าที่' : 'เจ้าหน้าที่';
-      const pwd = u.defaultPassword || (u as any).password || 'Fb8323mcu';
+      const pwd = u.defaultPassword || u.password || 'Fb8323mcu';
       return `${idx + 1}. ${u.name} (${roleTag})\n   ไอดี: ${u.email}\n   รหัสผ่าน: ${pwd}`;
     });
 

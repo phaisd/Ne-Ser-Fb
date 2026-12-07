@@ -206,7 +206,7 @@ export function useAdminStudents({
 
   // Open Bulk Promotion Modal with auto-calculated defaults
   const openPromotionModal = () => {
-    const draft: Record<string, any> = {};
+    const draft: Record<string, PromotionCandidate> = {};
     studentsList.forEach((s) => {
       const currentYear = Number(s.yearLevel) || 1;
       const currentStatus = s.studyStatus || 'ปกติ';

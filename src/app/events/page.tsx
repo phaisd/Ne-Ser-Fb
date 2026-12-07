@@ -18,6 +18,7 @@ import {
   CheckSquare
 } from 'lucide-react';
 import { getAuthUser, isAdminOrOfficer, saveAuthSession } from '@/lib/auth-client';
+import type { AuthUser } from '@/types';
 
 interface StudentEvent {
   id: string;
@@ -64,7 +65,7 @@ export default function EventsPage() {
   const [events, setEvents] = useState<StudentEvent[]>([]);
   const [registrations, setRegistrations] = useState<EventRegistration[]>([]);
   const [students, setStudents] = useState<Student[]>([]);
-  const [currentUser, setCurrentUser] = useState<any>(null);
+  const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
 
   const canManageCheckin =

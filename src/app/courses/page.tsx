@@ -23,14 +23,15 @@ import {
   CourseModals,
 } from '@/components/courses';
 import { getAuthUser, isAdminOrOfficer, saveAuthSession } from '@/lib/auth-client';
+import type { AuthUser, SystemSettings } from '@/types';
 
 export default function CoursesPage() {
   const [activeTab, setActiveTab] = useState<'CATALOG' | 'TIMETABLE' | 'FACULTY'>('CATALOG');
   const [courses, setCourses] = useState<Course[]>([]);
   const [timetables, setTimetables] = useState<TimetableItem[]>([]);
   const [instructors, setInstructors] = useState<string[]>([]);
-  const [settings, setSettings] = useState<any>(null);
-  const [currentUser, setCurrentUser] = useState<any>(() => getAuthUser());
+  const [settings, setSettings] = useState<SystemSettings | null>(null);
+  const [currentUser, setCurrentUser] = useState<AuthUser | null>(() => getAuthUser());
   const [loading, setLoading] = useState(true);
 
   const canManage = isAdminOrOfficer(currentUser);

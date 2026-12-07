@@ -194,7 +194,7 @@ export async function updateUserProfile(
   // Cascade update instructor name in courses.json and timetables.json
   if (oldName && newName && oldName !== newName) {
     try {
-      const courses = readLocalJson<any[]>('courses.json', []);
+      const courses = readLocalJson<Array<{ instructor?: string }>>('courses.json', []);
       let coursesModified = false;
       courses.forEach((c) => {
         if (c.instructor && typeof c.instructor === 'string' && c.instructor.includes(oldName)) {
@@ -206,7 +206,7 @@ export async function updateUserProfile(
         writeLocalJson('courses.json', courses);
       }
 
-      const timetables = readLocalJson<any[]>('timetables.json', []);
+      const timetables = readLocalJson<Array<{ instructor?: string }>>('timetables.json', []);
       let timetablesModified = false;
       timetables.forEach((t) => {
         if (t.instructor && typeof t.instructor === 'string' && t.instructor.includes(oldName)) {
@@ -225,7 +225,7 @@ export async function updateUserProfile(
   // Also cascade English name if changed
   if (oldNameEn && newNameEn && oldNameEn !== newNameEn) {
     try {
-      const courses = readLocalJson<any[]>('courses.json', []);
+      const courses = readLocalJson<Array<{ instructor?: string }>>('courses.json', []);
       let coursesModified = false;
       courses.forEach((c) => {
         if (c.instructor && typeof c.instructor === 'string' && c.instructor.includes(oldNameEn)) {

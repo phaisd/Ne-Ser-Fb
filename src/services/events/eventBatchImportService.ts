@@ -1,7 +1,8 @@
-import { EventRegistration } from '@/types';
+import { EventRegistration, Student, VipassanaInterviewEntry } from '@/types';
 import { readLocalJson, writeLocalJson, getSheetsClient } from '../storageHelper';
 import { getStudents } from '../studentService';
 import { getEvents } from './eventCoreService';
+import type { RegistrationExtraMeta } from './eventRegistrationService';
 
 export interface BatchImportResult {
   totalSubmitted: number;
@@ -44,8 +45,8 @@ export async function batchImportEventRegistrations(
   const targetEvent = events.find((e) => String(e.id || '').trim() === targetEventId);
   const eventTitle = targetEvent?.title || 'โครงการปฏิบัติวิปัสสนากัมมัฏฐาน';
 
-  const studentMap = new Map<string, any>();
-  const studentNameMap = new Map<string, any>();
+  const studentMap = new Map<string, Student>();
+  const studentNameMap = new Map<string, Student>();
   const normalizeStudentName = (name: string) =>
     name
       .replace(/^(พระมหา|พระครู|พระ|สามเณร|แม่ชี|นาย|นางสาว|นาง|ดร\.)\s*/, '')
@@ -76,14 +77,14 @@ export async function batchImportEventRegistrations(
           const id = cleanStr(r[0]);
           const evId = cleanStr(r[1]);
           if (evId === targetEventId && id && !local.some((l) => l.id === id)) {
-            let parsedAttendance: Record<string, any> = {};
+            let parsedAttendance: NonNullable<EventRegistration['dailyAttendance']> = {};
             if (r[17]) {
               try {
                 const p = typeof r[17] === 'string' ? JSON.parse(r[17]) : r[17];
                 if (p && typeof p === 'object') parsedAttendance = p;
               } catch {}
             }
-            let parsedInterviews: Record<string, any> | undefined;
+            let parsedInterviews: Record<string, VipassanaInterviewEntry> | undefined;
             if (r[18]) {
               try {
                 const p = typeof r[18] === 'string' ? JSON.parse(r[18]) : r[18];
@@ -97,7 +98,7 @@ export async function batchImportEventRegistrations(
                 if (Array.isArray(p)) parsedAttendedDays = p;
               } catch {}
             }
-            let extraMeta: Record<string, any> = {};
+            let extraMeta: RegistrationExtraMeta = {};
             if (r[20]) {
               try {
                 const p = typeof r[20] === 'string' ? JSON.parse(r[20]) : r[20];
@@ -227,7 +228,7 @@ export async function batchImportEventRegistrations(
     if (codeLower) seenCodesInBatch.add(codeLower);
     if (groupLower) seenGroupsInBatch.add(groupLower);
 
-    const sInfo =
+    const sInfo: Partial<Student> =
       studentMap.get((finalStudentCode || '').toLowerCase()) ||
       studentNameMap.get(normalizeStudentName(row.studentName || '')) ||
       {};
@@ -450,7 +451,7 @@ export async function batchImportEventRegistrations(
           if (rows && rows.length > 0) {
             const idToRowIndex = new Map<string, number>();
             const eventCodeToRowIndex = new Map<string, number>();
-            const rowNumToExtraMeta = new Map<number, Record<string, any>>();
+            const rowNumToExtraMeta = new Map<number, RegistrationExtraMeta>();
             rows.forEach((rawR, rowIdx) => {
               const isShifted = !rawR[0] && rawR[17] && String(rawR[17]).startsWith('reg-');
               const r = isShifted ? rawR.slice(17) : rawR;

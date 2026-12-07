@@ -332,7 +332,7 @@ export function RollCallTab({
               </div>
             ) : (
               <select
-                value={(currentCourse as any)?.sectionKey || selectedCourseCode}
+                value={currentCourse?.sectionKey || selectedCourseCode}
                 onChange={(e) => handleCourseChange(e.target.value)}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 cursor-pointer"
               >
@@ -345,7 +345,7 @@ export function RollCallTab({
                       {interCourses.length > 0 && (
                         <optgroup label="🌐 หลักสูตรนานาชาติ (Inter / English Program)">
                           {interCourses.map((c, i) => {
-                            const sKey = (c as any).sectionKey || c.courseCode;
+                            const sKey = c.sectionKey || c.courseCode;
                             return (
                               <option key={`en-${sKey}-${i}`} value={sKey}>
                                 🌐 [Inter/EN] {c.courseCode} — {c.courseName} (ปี {c.yearLevel})
@@ -357,7 +357,7 @@ export function RollCallTab({
                       {thaiCourses.length > 0 && (
                         <optgroup label="🇹🇭 หลักสูตรภาษาไทย (Thai Program)">
                           {thaiCourses.map((c, i) => {
-                            const sKey = (c as any).sectionKey || c.courseCode;
+                            const sKey = c.sectionKey || c.courseCode;
                             return (
                               <option key={`th-${sKey}-${i}`} value={sKey}>
                                 🇹🇭 [ภาคไทย] {c.courseCode} — {c.courseName} (ปี {c.yearLevel})
@@ -502,11 +502,11 @@ export function RollCallTab({
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
                   {availableCourses.map((c, idx) => {
-                    const sKey = (c as any).sectionKey || c.courseCode;
-                    const currentKey = (currentCourse as any)?.sectionKey || selectedCourseCode;
+                    const sKey = c.sectionKey || c.courseCode;
+                    const currentKey = currentCourse?.sectionKey || selectedCourseCode;
                     const isSelected = sKey === currentKey;
                     const isEn = checkIsEnglishCourse(c);
-                    const sharedMajors: string[] = (c as any).sharedMajors || [];
+                    const sharedMajors: string[] = c.sharedMajors || [];
 
                     return (
                       <button

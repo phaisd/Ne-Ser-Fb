@@ -253,7 +253,18 @@ export function clearAuthSession() {
     document.cookie = 'mcu_session_token=; path=/; max-age=0; expires=Thu, 01 Jan 1970 00:00:00 GMT';
 
     // If Google Identity is loaded in window, disable auto-select and revoke session on logout
-    const g = (window as any).google;
+    const g = (
+      window as Window & {
+        google?: {
+          accounts?: {
+            id?: {
+              disableAutoSelect?: () => void;
+              revoke?: (email: string, cb: () => void) => void;
+            };
+          };
+        };
+      }
+    ).google;
     if (g?.accounts?.id) {
       if (typeof g.accounts.id.disableAutoSelect === 'function') {
         try {

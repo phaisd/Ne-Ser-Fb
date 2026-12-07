@@ -4,6 +4,8 @@ export interface Student {
   firstName: string;
   lastName: string;
   fullName?: string;
+  englishName?: string;
+  nameEn?: string;
   yearLevel?: number;
   degree?: string;
   department?: string;

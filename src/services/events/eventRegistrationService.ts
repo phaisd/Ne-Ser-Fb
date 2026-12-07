@@ -1,7 +1,22 @@
-import { EventRegistration } from '@/types';
+import { EventRegistration, Student, VipassanaInterviewEntry } from '@/types';
 import { readLocalJson, writeLocalJson, getSheetsClient } from '../storageHelper';
 import { getStudents } from '../studentService';
 import { getEvents } from './eventCoreService';
+
+export interface RegistrationExtraMeta {
+  age?: number | string;
+  vasa?: string | number;
+  seatZone?: string;
+  seatNumber?: string;
+  seatCheckinAt?: string;
+  seatCheckinBy?: string;
+  passedMeditation?: boolean;
+  finalMeditationResult?: EventRegistration['finalMeditationResult'];
+  certificateIssued?: boolean;
+  certificateDocNo?: string;
+  certificateIssuedAt?: string;
+  updatedAt?: string;
+}
 
 // ----------------- EVENT REGISTRATIONS -----------------
 
@@ -12,7 +27,7 @@ export async function getEventRegistrations(
   const events = await getEvents();
   const eventTitleMap = new Map(events.map((e) => [e.id, e.title]));
 
-  const studentMap = new Map<string, any>();
+  const studentMap = new Map<string, Student>();
   try {
     const students = await getStudents();
     students.forEach((s) => {
@@ -22,8 +37,8 @@ export async function getEventRegistrations(
     console.warn('Could not load students for enrichment:', e);
   }
 
-  const raw = readLocalJson<any[]>('event_registrations.json', []);
-  const localMap = new Map<string, any>();
+  const raw = readLocalJson<EventRegistration[]>('event_registrations.json', []);
+  const localMap = new Map<string, EventRegistration>();
   raw.forEach((r) => {
     if (r.id) localMap.set(r.id, r);
   });
@@ -56,8 +71,10 @@ export async function getEventRegistrations(
           }
           seenInSheets.add(cleanKey);
 
-          const local = localMap.get(id) || {};
-          const dailyAttendance: Record<string, any> = { ...(local.dailyAttendance || {}) };
+          const local: Partial<EventRegistration> = localMap.get(id) || {};
+          const dailyAttendance: NonNullable<EventRegistration['dailyAttendance']> = {
+            ...(local.dailyAttendance || {}),
+          };
           if (r[17]) {
             try {
               const parsed = typeof r[17] === 'string' ? JSON.parse(r[17]) : r[17];
@@ -73,7 +90,9 @@ export async function getEventRegistrations(
               // fallback to local
             }
           }
-          let vipassanaInterviews: Record<string, any> = { ...(local.vipassanaInterviews || {}) };
+          let vipassanaInterviews: Record<string, VipassanaInterviewEntry> = {
+            ...(local.vipassanaInterviews || {}),
+          };
           if (r[18]) {
             try {
               const parsed = typeof r[18] === 'string' ? JSON.parse(r[18]) : r[18];
@@ -90,13 +109,13 @@ export async function getEventRegistrations(
               attendedDays = typeof r[19] === 'string' ? JSON.parse(r[19]) : r[19];
             } catch {}
           }
-          let extraMeta: Record<string, any> = {};
+          let extraMeta: RegistrationExtraMeta = {};
           if (r[20]) {
             try {
               extraMeta = typeof r[20] === 'string' ? JSON.parse(r[20]) : r[20];
             } catch {}
           }
-          const sInfo = studentMap.get(sCode.trim().toLowerCase()) || {};
+          const sInfo: Partial<Student> = studentMap.get(sCode.trim().toLowerCase()) || {};
           const groupNum = r[11]
             ? Number(r[11])
             : local.groupNumber !== undefined
@@ -206,9 +225,10 @@ export async function getEventRegistrations(
         return;
       }
 
-      const sInfo = studentMap.get(sCode) || {};
+      const sInfo: Partial<Student> = studentMap.get(sCode) || {};
       const degree = r.degreeLevel || sInfo.degree || 'ปริญญาตรี';
-      const prog = r.programType || r.program || sInfo.programType || 'THAI';
+      const legacyProgram = (r as EventRegistration & { program?: string }).program;
+      const prog = r.programType || legacyProgram || sInfo.programType || 'THAI';
       list.push({
         id: r.id,
         eventId: r.eventId,
@@ -383,7 +403,7 @@ export async function registerStudentForEvent(
     createdAt: new Date().toISOString(),
   };
 
-  const local = readLocalJson<any[]>('event_registrations.json', []);
+  const local = readLocalJson<EventRegistration[]>('event_registrations.json', []);
   local.unshift(newReg);
   writeLocalJson('event_registrations.json', local);
 
@@ -473,7 +493,7 @@ export async function checkInEventStudent(
   registrationId: string,
   status: 'ATTENDED' | 'REGISTERED' | 'CANCELLED' = 'ATTENDED'
 ): Promise<boolean> {
-  const local = readLocalJson<any[]>('event_registrations.json', []);
+  const local = readLocalJson<EventRegistration[]>('event_registrations.json', []);
   const found = local.find((r) => r.id === registrationId);
   if (found) {
     found.status = status;

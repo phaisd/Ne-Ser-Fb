@@ -120,10 +120,26 @@ export async function authenticateGoogleUser(gmailInput: string): Promise<Omit<I
   return safe;
 }
 
+export interface AuthenticatedStudentSession {
+  id: string;
+  studentCode: string;
+  name: string;
+  email: string;
+  department: string;
+  degree: string;
+  role: 'STUDENT';
+  programType: string;
+  yearLevel: number;
+  hasChangedPassword: boolean;
+  isActingOfficer: boolean;
+  studentData: Student;
+  [key: string]: unknown;
+}
+
 export async function authenticateStudent(
   identifier: string,
   passwordInput?: string
-): Promise<any | null> {
+): Promise<AuthenticatedStudentSession | null> {
   const students = await getStudents();
   const clean = (identifier || '').trim().toLowerCase();
   if (!clean) return null;

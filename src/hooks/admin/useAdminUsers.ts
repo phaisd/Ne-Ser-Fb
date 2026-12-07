@@ -289,7 +289,7 @@ export function useAdminUsers({
       contactAddress: user.contactAddress || '',
       role: user.role || 'INSTRUCTOR',
       isActingOfficer: Boolean(user.isActingOfficer),
-      isProjectCoordinator: Boolean((user as any).isProjectCoordinator),
+      isProjectCoordinator: Boolean(user.isProjectCoordinator),
     });
   };
 
