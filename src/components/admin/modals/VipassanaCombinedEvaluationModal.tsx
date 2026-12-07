@@ -24,9 +24,13 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import type { StudentEvent, EventRegistration } from '@/types';
-import { downloadCsvFile, downloadXlsx, type XlsxSheet } from '@/lib/utils';
 import { formatGroupDisplay } from '@/lib/events/groupImport';
 import { VipassanaExecutiveReportModal } from './vipassana';
+import {
+  buildLineBroadcastText,
+  exportEvaluationReport,
+} from './vipassana/evaluationExportHelpers';
+import { VipassanaEvaluationTable } from './vipassana/VipassanaEvaluationTable';
 import {
   StudentEvaluationRow,
   VipassanaBatchCertDialog,
@@ -370,155 +374,23 @@ export const VipassanaCombinedEvaluationModal: React.FC<VipassanaCombinedEvaluat
     mode: 'ALL' | 'PASSED' | 'FAILED' | 'REVIEW',
     format: 'XLSX' | 'CSV'
   ) => {
-    const targetRows = evaluationRows.filter((r) => {
-      if (mode === 'ALL') return true;
-      return r.overallStatus === mode;
+    const result = exportEvaluationReport({
+      event,
+      evaluationRows,
+      statusOverrides,
+      mode,
+      format,
     });
-
-    if (targetRows.length === 0) {
-      alert(
-        `ไม่พบข้อมูลนิสิตในกลุ่ม "${
-          mode === 'PASSED'
-            ? 'ผู้ผ่านโครงการ'
-            : mode === 'FAILED'
-            ? 'ผู้ไม่ผ่านโครงการ'
-            : mode === 'REVIEW'
-            ? 'ผู้รอพิจารณา/ดุลยพินิจ'
-            : 'ทั้งหมด'
-        }" สำหรับการส่งออก`
-      );
+    if (!result.exported) {
+      alert(`ไม่พบข้อมูลนิสิตในกลุ่ม "${result.emptyLabel}" สำหรับการส่งออก`);
       return;
-    }
-
-    const modeLabel =
-      mode === 'ALL'
-        ? 'ทั้งหมด'
-        : mode === 'PASSED'
-        ? `ผู้ผ่าน_${targetRows.length}_รูป`
-        : mode === 'FAILED'
-        ? `ผู้ไม่ผ่าน_${targetRows.length}_รูป`
-        : `รอพิจารณา_${targetRows.length}_รูป`;
-
-    const safeTitle = (event.title || 'วิปัสสนากัมมัฏฐาน')
-      .replace(/[/\\?%*:|"<>]/g, '_')
-      .slice(0, 30);
-    const dateTag = new Date().toISOString().slice(0, 10);
-    const filename = `ผลประเมิน_${safeTitle}_${modeLabel}_${dateTag}`;
-
-    const headers = [
-      'ลำดับ',
-      'กลุ่ม',
-      'เลขเฉพาะกลุ่ม',
-      'รหัสนิสิต',
-      'ชื่อ-ฉายา/นามสกุล',
-      'พรรษา',
-      'ระดับการศึกษา',
-      'หลักสูตร',
-      'สาขาวิชา',
-      'ชั้นปี',
-      'เวลาปฏิบัติที่เข้า (รอบ)',
-      'ขาด (รอบ)',
-      'เกณฑ์รวม (รอบ)',
-      'ร้อยละเวลา (%)',
-      'สถานะเกณฑ์เวลา',
-      'สอบอารมณ์ครั้งที่ 1',
-      'สอบอารมณ์ครั้งที่ 2',
-      'สอบอารมณ์ครั้งที่ 3',
-      'สถานะสอบอารมณ์',
-      'ผลรวมโครงการ',
-      'มติ/ดุลยพินิจ',
-      'สถานะวุฒิบัตร',
-      'เลขที่วุฒิบัตร',
-    ];
-
-    const dataRows = targetRows.map((r, idx) => {
-      const interviewStatus = r.interviewsPassed ? 'ผ่านครบตามเกณฑ์' : 'ยังไม่ครบ/รอประเมิน';
-      const overallText =
-        r.overallStatus === 'PASSED'
-          ? 'ผ่านโครงการ'
-          : r.overallStatus === 'FAILED'
-          ? 'ไม่ผ่าน'
-          : 'ดุลยพินิจ/รอผล';
-
-      const overrideText =
-        r.registration.finalMeditationResult === 'PASS' || statusOverrides[r.id] === 'PASS'
-          ? 'มติผ่าน (ดุลยพินิจ)'
-          : r.registration.finalMeditationResult === 'NOT_PASS' || statusOverrides[r.id] === 'NOT_PASS'
-          ? 'มติไม่ผ่าน'
-          : 'คำนวณตามเกณฑ์';
-
-      return [
-        idx + 1,
-        r.groupNumber || '-',
-        r.groupSpecificCode || '-',
-        r.studentCode,
-        r.studentName,
-        r.vasa || '-',
-        r.degreeLevel || 'ปริญญาตรี',
-        r.programType === 'ENGLISH' ? 'นานาชาติ (Inter)' : 'ภาคภาษาไทย',
-        r.registration.major || '-',
-        r.yearLevel || 1,
-        r.attendedPeriods,
-        r.absentPeriods,
-        r.totalPeriodsRequired,
-        `${r.attendancePercent}%`,
-        r.attendancePassed ? 'ผ่านเกณฑ์เวลา' : 'เวลาไม่ถึง',
-        r.interviewS1 === 'PASS' ? 'ผ่าน' : r.interviewS1 === 'NOT_PASS' ? 'ไม่ผ่าน' : '-',
-        r.interviewS2 === 'PASS' ? 'ผ่าน' : r.interviewS2 === 'NOT_PASS' ? 'ไม่ผ่าน' : '-',
-        r.interviewS3 === 'PASS' ? 'ผ่าน' : r.interviewS3 === 'NOT_PASS' ? 'ไม่ผ่าน' : '-',
-        interviewStatus,
-        overallText,
-        overrideText,
-        r.certificateIssued ? 'ออกแล้ว' : 'ยังไม่ออก',
-        r.certificateDocNo || '-',
-      ];
-    });
-
-    if (format === 'CSV') {
-      downloadCsvFile(`${filename}.csv`, headers, dataRows);
-    } else {
-      const sheet: XlsxSheet = {
-        name:
-          mode === 'PASSED'
-            ? 'ผู้ผ่านโครงการ'
-            : mode === 'FAILED'
-            ? 'ผู้ไม่ผ่านโครงการ'
-            : mode === 'REVIEW'
-            ? 'ผู้รอพิจารณา'
-            : 'ผลการประเมินรวม',
-        title: `รายงานผลการประเมินโครงการ: ${event.title}`,
-        subtitle: `ประเภท: ${modeLabel} | ข้อมูล ณ วันที่ ${new Date().toLocaleDateString(
-          'th-TH'
-        )} | จำนวน ${targetRows.length} รายการ`,
-        headers,
-        rows: dataRows,
-        columnWidths: [
-          8, 8, 14, 15, 26, 8, 14, 16, 20, 8, 12, 10, 12, 14, 16, 12, 12, 12, 18, 16, 18, 14, 25,
-        ],
-      };
-      downloadXlsx(`${filename}.xlsx`, [sheet]);
     }
     setShowExportMenu(false);
   };
 
   // Copy LINE Broadcast Message
   const handleCopyLineBroadcast = () => {
-    const text = `📢 ประกาศผลการประเมินโครงการปฏิบัติวิปัสสนากัมมัฏฐาน
-คณะพุทธศาสตร์ มหาวิทยาลัยมหาจุฬาลงกรณราชวิทยาลัย
-โครงการ: ${event.title}
-
-📊 สรุปภาพรวม:
-• นิสิตเข้าร่วมทั้งหมด: ${stats.total} รูป/คน
-• ผ่านเกณฑ์สมบูรณ์: ${stats.passed} รูป/คน
-• อยู่ระหว่างพิจารณา/สอบซ่อม: ${stats.review} รูป/คน
-• ออกวุฒิบัตรดิจิทัลแล้ว: ${stats.certIssued} ฉบับ
-
-✅ เกณฑ์การผ่านโครงการ:
-1. การบันทึกเวลา 4 ช่วงเวลาต่อวัน: ขาดได้ไม่เกิน 4 ช่วงเวลา (คิดเป็น 1 วัน) หรือเวลาปฏิบัติ >= 80%
-2. การสอบอารมณ์สติปัฏฐาน 4: ผ่านการประเมินจากพระวิปัสสนาจารย์
-
-🔗 ตรวจสอบรายชื่อและวุฒิบัตรดิจิทัลได้ที่ระบบบริการการศึกษา คณะพุทธศาสตร์`;
-
+    const text = buildLineBroadcastText(event.title, stats);
     navigator.clipboard.writeText(text);
     setCopiedLineMsg(true);
     setTimeout(() => setCopiedLineMsg(false), 3000);
@@ -884,268 +756,15 @@ export const VipassanaCombinedEvaluationModal: React.FC<VipassanaCombinedEvaluat
         </div>
 
         {/* Main Combined Table */}
-        <div className="flex-1 overflow-auto p-4 sm:p-6 bg-slate-50/40">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-            <table className="w-full text-left text-xs border-collapse">
-              <thead className="bg-slate-100 text-slate-700 font-bold border-b border-slate-200 text-[11px]">
-                <tr>
-                  <th className="p-3 w-10 text-center">
-                    <input
-                      type="checkbox"
-                      checked={filteredRows.length > 0 && selectedRegIds.size === filteredRows.length}
-                      onChange={handleSelectAllFiltered}
-                      className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
-                    />
-                  </th>
-                  <th className="p-3 w-12 text-center">กลุ่ม</th>
-                  <th className="p-3 w-24">รหัส</th>
-                  <th className="p-3 min-w-[160px]">ชื่อ-ฉายา / นามสกุล</th>
-                  <th className="p-3 text-center">หลักสูตร / สาขา</th>
-                  {/* Attendance Header */}
-                  <th className="p-3 bg-amber-50 text-amber-950 text-center border-l border-amber-200">
-                    เข้าเวลา (รอบ)
-                  </th>
-                  <th className="p-3 bg-amber-50 text-amber-950 text-center">
-                    ขาด (รอบ)
-                  </th>
-                  <th className="p-3 bg-amber-50 text-amber-950 text-center">
-                    เกณฑ์เวลา
-                  </th>
-                  {/* Interview Header */}
-                  <th className="p-3 bg-purple-50 text-purple-950 text-center border-l border-purple-200">
-                    สอบ 1
-                  </th>
-                  <th className="p-3 bg-purple-50 text-purple-950 text-center">
-                    สอบ 2
-                  </th>
-                  <th className="p-3 bg-purple-50 text-purple-950 text-center">
-                    สอบ 3
-                  </th>
-                  <th className="p-3 bg-purple-50 text-purple-950 text-center">
-                    ผลสอบอารมณ์
-                  </th>
-                  {/* Overall & Cert Header */}
-                  <th className="p-3 bg-emerald-50 text-emerald-950 text-center border-l border-emerald-200 min-w-[150px]">
-                    ผลรวมโครงการ
-                  </th>
-                  <th className="p-3 text-right">วุฒิบัตรดิจิทัล</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 text-slate-700">
-                {filteredRows.length === 0 ? (
-                  <tr>
-                    <td colSpan={14} className="p-12 text-center text-slate-400">
-                      ไม่พบข้อมูลนิสิตตามเงื่อนไขที่เลือก
-                    </td>
-                  </tr>
-                ) : (
-                  filteredRows.map((row) => {
-                    const isSelected = selectedRegIds.has(row.id);
-
-                    return (
-                      <tr
-                        key={row.id}
-                        onClick={() => handleToggleSelect(row.id)}
-                        className={`transition cursor-pointer select-none ${
-                          isSelected ? 'bg-emerald-50/70' : 'hover:bg-slate-50'
-                        }`}
-                      >
-                        <td className="p-3 text-center" onClick={(e) => e.stopPropagation()}>
-                          <input
-                            type="checkbox"
-                            checked={isSelected}
-                            onChange={() => handleToggleSelect(row.id)}
-                            className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
-                          />
-                        </td>
-                        <td className="p-3 text-center font-bold text-amber-900">
-                          {row.groupNumber || '-'}
-                        </td>
-                        <td className="p-3 font-mono font-bold text-slate-800">
-                          <div>{row.groupSpecificCode || row.studentCode}</div>
-                          {row.groupSpecificCode && (
-                            <div className="text-[10px] text-slate-400 font-normal">{row.studentCode}</div>
-                          )}
-                        </td>
-                        <td className="p-3 font-bold text-slate-900">
-                          <div>{row.studentName}</div>
-                          {row.vasa && <span className="text-[10px] text-purple-700 font-normal">พรรษา {row.vasa}</span>}
-                        </td>
-                        <td className="p-3 text-center text-[11px]">
-                          <div>{row.degreeLevel || 'ปริญญาตรี'}</div>
-                          <div className="text-[10px] text-slate-400">
-                            {row.programType === 'ENGLISH' ? '🌐 Inter' : '🇹🇭 ภาคไทย'} • ปี {row.yearLevel || 1}
-                          </div>
-                        </td>
-
-                        {/* Attendance Columns */}
-                        <td className="p-3 text-center font-mono font-bold text-amber-950 bg-amber-50/40 border-l border-amber-200">
-                          {row.attendedPeriods} / {row.totalPeriodsRequired}
-                        </td>
-                        <td className="p-3 text-center font-mono text-slate-600 bg-amber-50/40">
-                          {row.absentPeriods > 0 ? (
-                            <span className="text-rose-600 font-bold">{row.absentPeriods}</span>
-                          ) : (
-                            <span className="text-emerald-700">0</span>
-                          )}
-                        </td>
-                        <td className="p-3 text-center bg-amber-50/40">
-                          {row.attendancePassed ? (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-emerald-100 text-emerald-800">
-                              <CheckCircle2 className="w-3 h-3" />
-                              <span>{row.attendancePercent}% (ผ่าน)</span>
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-rose-100 text-rose-800">
-                              <XCircle className="w-3 h-3" />
-                              <span>{row.attendancePercent}% (ไม่ถึง)</span>
-                            </span>
-                          )}
-                        </td>
-
-                        {/* Interview Columns */}
-                        <td className="p-3 text-center font-mono bg-purple-50/40 border-l border-purple-200">
-                          {row.interviewS1 === 'PASS' ? (
-                            <span className="text-emerald-700 font-bold">✓</span>
-                          ) : row.interviewS1 === 'NOT_PASS' ? (
-                            <span className="text-rose-600 font-bold">✗</span>
-                          ) : (
-                            <span className="text-slate-300">-</span>
-                          )}
-                        </td>
-                        <td className="p-3 text-center font-mono bg-purple-50/40">
-                          {row.interviewS2 === 'PASS' ? (
-                            <span className="text-emerald-700 font-bold">✓</span>
-                          ) : row.interviewS2 === 'NOT_PASS' ? (
-                            <span className="text-rose-600 font-bold">✗</span>
-                          ) : (
-                            <span className="text-slate-300">-</span>
-                          )}
-                        </td>
-                        <td className="p-3 text-center font-mono bg-purple-50/40">
-                          {row.interviewS3 === 'PASS' ? (
-                            <span className="text-emerald-700 font-bold">✓</span>
-                          ) : row.interviewS3 === 'NOT_PASS' ? (
-                            <span className="text-rose-600 font-bold">✗</span>
-                          ) : (
-                            <span className="text-slate-300">-</span>
-                          )}
-                        </td>
-                        <td className="p-3 text-center bg-purple-50/40">
-                          {row.interviewsPassed ? (
-                            <span className="px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-emerald-100 text-emerald-800">
-                              ผ่านครบ
-                            </span>
-                          ) : (
-                            <span className="px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-amber-100 text-amber-800">
-                              รอประเมิน
-                            </span>
-                          )}
-                        </td>
-
-                        {/* Combined Overall Decision: ผ่าน, ไม่ผ่าน, ดุลยพินิจ */}
-                        <td className="p-3 text-center border-l border-emerald-200 bg-emerald-50/30">
-                          {row.overallStatus === 'PASSED' ? (
-                            <div className="flex items-center justify-center gap-1.5" onClick={(e) => e.stopPropagation()}>
-                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-black bg-emerald-600 text-white shadow-xs">
-                                <CheckCircle2 className="w-3.5 h-3.5" />
-                                <span>ผ่านโครงการ</span>
-                              </span>
-                              <button
-                                type="button"
-                                disabled={updatingId === row.id}
-                                onClick={() => handleUpdateEvaluationStatus(row.id, 'NOT_PASS')}
-                                title="คลิกเพื่อเปลี่ยนเป็น ไม่ผ่าน"
-                                className="text-[10.5px] font-bold text-slate-400 hover:text-rose-600 underline cursor-pointer p-0.5"
-                              >
-                                เปลี่ยน
-                              </button>
-                              {(row.registration.finalMeditationResult || statusOverrides[row.id]) && (
-                                <button
-                                  type="button"
-                                  disabled={updatingId === row.id}
-                                  onClick={() => handleUpdateEvaluationStatus(row.id, 'RESET')}
-                                  title="คืนค่าผลตามเกณฑ์คำนวณอัตโนมัติ"
-                                  className="text-[11px] font-bold text-slate-400 hover:text-indigo-600 cursor-pointer p-0.5"
-                                >
-                                  ↺
-                                </button>
-                              )}
-                            </div>
-                          ) : row.overallStatus === 'FAILED' ? (
-                            <div className="flex items-center justify-center gap-1.5" onClick={(e) => e.stopPropagation()}>
-                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800 border border-rose-200">
-                                <XCircle className="w-3.5 h-3.5 text-rose-600" />
-                                <span>ไม่ผ่าน</span>
-                              </span>
-                              <button
-                                type="button"
-                                disabled={updatingId === row.id}
-                                onClick={() => handleUpdateEvaluationStatus(row.id, 'PASS')}
-                                title="ดุลยพินิจ: คลิกเพื่อเปลี่ยนเป็น ผ่านโครงการ"
-                                className="text-[10.5px] font-bold text-slate-400 hover:text-emerald-700 underline cursor-pointer p-0.5"
-                              >
-                                เปลี่ยน
-                              </button>
-                              {(row.registration.finalMeditationResult || statusOverrides[row.id]) && (
-                                <button
-                                  type="button"
-                                  disabled={updatingId === row.id}
-                                  onClick={() => handleUpdateEvaluationStatus(row.id, 'RESET')}
-                                  title="คืนค่าผลตามเกณฑ์คำนวณอัตโนมัติ"
-                                  className="text-[11px] font-bold text-slate-400 hover:text-indigo-600 cursor-pointer p-0.5"
-                                >
-                                  ↺
-                                </button>
-                              )}
-                            </div>
-                          ) : (
-                            <div className="flex items-center justify-center gap-1.5" onClick={(e) => e.stopPropagation()}>
-                              <button
-                                type="button"
-                                disabled={updatingId === row.id}
-                                onClick={() => handleUpdateEvaluationStatus(row.id, 'PASS')}
-                                title="ดุลยพินิจคณะกรรมการ: ปรับผลเป็น ผ่านโครงการ"
-                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-black bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition cursor-pointer hover:scale-105 active:scale-95 disabled:opacity-50"
-                              >
-                                <Check className="w-3.5 h-3.5 stroke-[3]" />
-                                <span>ผ่าน</span>
-                              </button>
-                              <button
-                                type="button"
-                                disabled={updatingId === row.id}
-                                onClick={() => handleUpdateEvaluationStatus(row.id, 'NOT_PASS')}
-                                title="ดุลยพินิจคณะกรรมการ: ปรับผลเป็น ไม่ผ่าน"
-                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-black bg-rose-600 hover:bg-rose-700 text-white shadow-xs transition cursor-pointer hover:scale-105 active:scale-95 disabled:opacity-50"
-                              >
-                                <X className="w-3.5 h-3.5 stroke-[3]" />
-                                <span>ไม่ผ่าน</span>
-                              </button>
-                            </div>
-                          )}
-                        </td>
-
-                        {/* Certificate Info */}
-                        <td className="p-3 text-right">
-                          {row.certificateIssued ? (
-                            <div className="space-y-0.5">
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10.5px] font-mono font-bold bg-purple-100 text-purple-900 border border-purple-200">
-                                <Award className="w-3 h-3 text-purple-600" />
-                                <span>{row.certificateDocNo || 'ออกแล้ว'}</span>
-                              </span>
-                            </div>
-                          ) : (
-                            <span className="text-[11px] text-slate-400">ยังไม่ออก</span>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        <VipassanaEvaluationTable
+          filteredRows={filteredRows}
+          selectedRegIds={selectedRegIds}
+          statusOverrides={statusOverrides}
+          updatingId={updatingId}
+          onSelectAllFiltered={handleSelectAllFiltered}
+          onToggleSelect={handleToggleSelect}
+          onUpdateEvaluationStatus={handleUpdateEvaluationStatus}
+        />
 
         {/* Footer */}
         <div className="px-6 py-3 bg-white border-t border-slate-200 flex items-center justify-between text-xs shrink-0 print:hidden">

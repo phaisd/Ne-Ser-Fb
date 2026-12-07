@@ -13,6 +13,12 @@ import {
 import { parseXlsxBuffer } from '@/lib/utils/xlsx-import';
 import { getErrorMessage } from '@/lib/utils/error';
 import {
+  parseDelimitedTextToMatrix,
+  parseSeatingImportMatrix,
+  type ImportPreviewRow,
+} from './seatImportParser';
+import { useSeatMapLayoutActions } from './useSeatMapLayoutActions';
+import {
   INSPECTION_PERIODS,
   type InspectionPeriodKey,
   ZONE_COLORS,
@@ -99,20 +105,7 @@ export function useVipassanaSeatMap({
   const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
   const [importFileName, setImportFileName] = useState('');
   const [importRawText, setImportRawText] = useState('');
-  const [importPreviewRows, setImportPreviewRows] = useState<
-    Array<{
-      studentCode: string;
-      studentName: string;
-      seatNumber: string;
-      seatZone: string;
-      vasa?: string;
-      role?: string;
-      seatCheckedIn?: boolean;
-      checkinText?: string;
-      status: 'VALID' | 'DUPLICATE_SEAT' | 'NOT_FOUND';
-      statusNote?: string;
-    }>
-  >([]);
+  const [importPreviewRows, setImportPreviewRows] = useState<ImportPreviewRow[]>([]);
   const [isImporting, setIsImporting] = useState(false);
   const [resetExistingSeats, setResetExistingSeats] = useState<boolean>(false);
 
@@ -566,193 +559,7 @@ export function useVipassanaSeatMap({
 
   // Parse Matrix to Preview Rows
   const processImportMatrix = (matrix: string[][]) => {
-    if (matrix.length === 0) {
-      setImportPreviewRows([]);
-      return;
-    }
-
-    let headerIdx = 0;
-    let codeCol = -1;
-    let groupCodeCol = -1;
-    let seatCol = -1;
-    let zoneCol = -1;
-    let nameCol = -1;
-    let checkinCol = -1;
-    let vasaCol = -1;
-    let roleCol = -1;
-
-    for (let i = 0; i < Math.min(6, matrix.length); i++) {
-      const row = matrix[i].map((c) => String(c || '').trim().toLowerCase());
-      const cIdx = row.findIndex(
-        (cell) =>
-          cell === 'รหัสนิสิต' ||
-          cell === 'studentcode' ||
-          cell === 'code' ||
-          cell === 'รหัส' ||
-          (cell.includes('รหัส') && !cell.includes('กลุ่ม'))
-      );
-      const gIdx = row.findIndex(
-        (cell) =>
-          cell.includes('เลขเฉพาะกลุ่ม') ||
-          cell.includes('รหัสเฉพาะกลุ่ม') ||
-          cell.includes('รหัสกลุ่ม') ||
-          cell.includes('groupspecificcode') ||
-          cell.includes('groupcode')
-      );
-      const sIdx = row.findIndex(
-        (cell) =>
-          cell.includes('หมายเลขที่นั่ง') ||
-          cell.includes('seatnumber') ||
-          cell.includes('ที่นั่ง') ||
-          cell === 'seat'
-      );
-      if ((cIdx !== -1 || gIdx !== -1) && sIdx !== -1) {
-        headerIdx = i;
-        codeCol = cIdx !== -1 ? cIdx : gIdx;
-        groupCodeCol = gIdx;
-        seatCol = sIdx;
-        zoneCol = row.findIndex((cell) => cell.includes('โซน') || cell.includes('zone'));
-        nameCol = row.findIndex((cell) => cell.includes('ชื่อ') || cell.includes('name'));
-        checkinCol = row.findIndex(
-          (cell) =>
-            cell.includes('ตรวจเช็ค') ||
-            cell.includes('เช็คอิน') ||
-            cell.includes('checkin') ||
-            cell.includes('เข้าที่นั่ง')
-        );
-        vasaCol = row.findIndex(
-          (cell) => cell.includes('พรรษา') || cell === 'vasa' || cell === 'vassa' || cell.includes('vassa')
-        );
-        roleCol = row.findIndex(
-          (cell) =>
-            cell.includes('สถานภาพ') ||
-            cell.includes('เพศ') ||
-            cell === 'role' ||
-            cell === 'status'
-        );
-        break;
-      }
-    }
-
-    if (codeCol === -1 || seatCol === -1) {
-      codeCol = 1;
-      groupCodeCol = matrix[0] && matrix[0].length >= 3 ? 2 : -1;
-      seatCol = matrix[0] && matrix[0].length >= 10 ? 9 : (matrix[0] ? matrix[0].length - 1 : -1);
-      headerIdx = 0;
-    }
-
-    const normalizeName = (name: string) =>
-      name
-        .replace(/^(พระมหา|พระครู|พระ|สามเณร|แม่ชี|นาย|นางสาว|นาง|ดร\.)\s*/, '')
-        .replace(/\s+/g, '')
-        .toLowerCase();
-
-    const regMap = new Map<string, EventRegistration>();
-    registrations.forEach((r) => {
-      if (r.studentCode) regMap.set(r.studentCode.trim().toLowerCase(), r);
-      if (r.groupSpecificCode) regMap.set(r.groupSpecificCode.trim().toLowerCase(), r);
-      if (r.studentName) {
-        regMap.set(`name:${normalizeName(r.studentName)}`, r);
-      }
-    });
-
-    const parsed: typeof importPreviewRows = [];
-    const usedSeats = new Map<string, string>();
-
-    const cleanCell = (v: unknown) =>
-      String(v ?? '')
-        .replace(/[\u00A0\u200B\uFEFF]+/g, ' ')
-        .trim();
-
-    for (let i = headerIdx + 1; i < matrix.length; i++) {
-      const row = matrix[i];
-      if (!row || row.length === 0) continue;
-
-      const rawCode = codeCol !== -1 ? cleanCell(row[codeCol]) : '';
-      const rawGroupCode = groupCodeCol !== -1 ? cleanCell(row[groupCodeCol]) : '';
-      const rawName = nameCol !== -1 ? cleanCell(row[nameCol]) : '';
-      let rawSeat = seatCol !== -1 && row[seatCol] ? cleanCell(row[seatCol]).toUpperCase() : '';
-      if (rawSeat) {
-        rawSeat = normalizeSeatCode(rawSeat);
-      }
-      const rawZone = zoneCol !== -1 && row[zoneCol] ? cleanCell(row[zoneCol]) : '';
-      // พรรษา: undefined = ไม่มีคอลัมน์ (ไม่แตะข้อมูลเดิม), '' = เว้นว่าง (ล้างค่า)
-      let rawVasa: string | undefined = undefined;
-      if (vasaCol !== -1) {
-        const v = cleanCell(row[vasaCol]).replace(/\s*พรรษา$/g, '').trim();
-        rawVasa = v === '-' ? '' : v;
-      }
-      const rawRole = roleCol !== -1 && row[roleCol] ? cleanCell(row[roleCol]) : undefined;
-
-      if (!rawCode && !rawGroupCode && !rawSeat) continue;
-      if (rawCode.includes('รหัส') || rawCode.toLowerCase().includes('student')) continue;
-
-      let seatCheckedIn: boolean | undefined = undefined;
-      let checkinText = '';
-      if (checkinCol !== -1 && row[checkinCol] !== undefined) {
-        checkinText = String(row[checkinCol] || '').trim();
-        const rawChk = checkinText.toLowerCase();
-        if (
-          rawChk.includes('เช็คอินแล้ว') ||
-          rawChk.includes('เข้าที่นั่งแล้ว') ||
-          rawChk === 'y' ||
-          rawChk === 'yes' ||
-          rawChk === '1' ||
-          rawChk === 'true' ||
-          rawChk === 'checked' ||
-          rawChk === 'attended' ||
-          rawChk === 'pass'
-        ) {
-          seatCheckedIn = true;
-        } else if (
-          rawChk.includes('ยังไม่') ||
-          rawChk === 'n' ||
-          rawChk === 'no' ||
-          rawChk === '0' ||
-          rawChk === 'false'
-        ) {
-          seatCheckedIn = false;
-        }
-      }
-
-      let matchedReg = rawCode ? regMap.get(rawCode.toLowerCase()) : undefined;
-      if (!matchedReg && rawGroupCode) {
-        matchedReg = regMap.get(rawGroupCode.toLowerCase());
-      }
-      if (!matchedReg && rawName) {
-        matchedReg = regMap.get(`name:${normalizeName(rawName)}`);
-      }
-
-      let status: 'VALID' | 'DUPLICATE_SEAT' | 'NOT_FOUND' = 'VALID';
-      let statusNote = '';
-
-      if (!matchedReg) {
-        status = 'NOT_FOUND';
-        statusNote = 'ไม่พบรหัสในโครงการนี้';
-      } else if (rawSeat) {
-        if (usedSeats.has(rawSeat)) {
-          status = 'DUPLICATE_SEAT';
-          statusNote = `ที่นั่งซ้ำกับรหัส ${usedSeats.get(rawSeat)}`;
-        } else {
-          usedSeats.set(rawSeat, rawCode || rawGroupCode);
-        }
-      }
-
-      parsed.push({
-        studentCode: matchedReg?.studentCode || rawCode || rawGroupCode,
-        studentName: matchedReg?.studentName || (nameCol !== -1 ? row[nameCol] : '') || '-',
-        seatNumber: rawSeat,
-        seatZone: rawZone || matchedReg?.seatZone || '',
-        vasa: rawVasa,
-        role: rawRole || matchedReg?.role,
-        seatCheckedIn,
-        checkinText,
-        status,
-        statusNote,
-      });
-    }
-
-    setImportPreviewRows(parsed);
+    setImportPreviewRows(parseSeatingImportMatrix(matrix, registrations));
   };
 
   // Handle File Upload (.xlsx or .csv)
@@ -769,29 +576,7 @@ export function useVipassanaSeatMap({
       } else {
         const text = await file.text();
         setImportRawText(text);
-        const matrix = text
-          .split(/\r?\n/)
-          .filter((line) => line.trim())
-          .map((line) => {
-            if (line.includes('\t')) return line.split('\t');
-            const row: string[] = [];
-            let inQuotes = false;
-            let current = '';
-            for (let i = 0; i < line.length; i++) {
-              const char = line[i];
-              if (char === '"') {
-                inQuotes = !inQuotes;
-              } else if (char === ',' && !inQuotes) {
-                row.push(current.trim());
-                current = '';
-              } else {
-                current += char;
-              }
-            }
-            row.push(current.trim());
-            return row;
-          });
-        processImportMatrix(matrix);
+        processImportMatrix(parseDelimitedTextToMatrix(text));
       }
     } catch (err: unknown) {
       alert('เกิดข้อผิดพลาดในการอ่านไฟล์: ' + getErrorMessage(err));
@@ -805,29 +590,7 @@ export function useVipassanaSeatMap({
       setImportPreviewRows([]);
       return;
     }
-    const matrix = text
-      .split(/\r?\n/)
-      .filter((line) => line.trim())
-      .map((line) => {
-        if (line.includes('\t')) return line.split('\t');
-        const row: string[] = [];
-        let inQuotes = false;
-        let current = '';
-        for (let i = 0; i < line.length; i++) {
-          const char = line[i];
-          if (char === '"') {
-            inQuotes = !inQuotes;
-          } else if (char === ',' && !inQuotes) {
-            row.push(current.trim());
-            current = '';
-          } else {
-            current += char;
-          }
-        }
-        row.push(current.trim());
-        return row;
-      });
-    processImportMatrix(matrix);
+    processImportMatrix(parseDelimitedTextToMatrix(text));
   };
 
   // Apply Imported Seating to System
@@ -954,360 +717,36 @@ export function useVipassanaSeatMap({
     }
   };
 
-  // Toggle seat disabled (e.g. Aisle or Pillar)
-  const handleToggleDisableSeat = async (seatCode: string) => {
-    const disabled = new Set(config.disabledSeats || []);
-    if (disabled.has(seatCode)) {
-      disabled.delete(seatCode);
-    } else {
-      disabled.add(seatCode);
-    }
-    const newConfig = {
-      ...config,
-      disabledSeats: Array.from(disabled),
-    };
-    await handleSaveConfig(newConfig);
-  };
-
-  // Set seat representative status designation (e.g. MONK, MAECHI, etc.)
-  const handleDesignateSeatStatus = async (seatCode: string, status: ParticipantStatusCategory | null) => {
-    const designations = { ...(config.seatDesignations || {}) };
-    const upperCode = seatCode.trim().toUpperCase();
-    if (!status) {
-      delete designations[upperCode];
-    } else {
-      designations[upperCode] = status;
-    }
-    const newConfig = {
-      ...config,
-      seatDesignations: designations,
-    };
-    await handleSaveConfig(newConfig);
-  };
-
-  // Set representative status designation for an entire row
-  const handleDesignateRowStatus = async (
-    zone: SeatZone,
-    _rowChar: string,
-    rIdx: number,
-    status: ParticipantStatusCategory | null
-  ) => {
-    const designations = { ...(config.seatDesignations || {}) };
-
-    for (let c = 0; c < zone.cols; c++) {
-      const upperCode = formatSeatCode(zone, rIdx, c).toUpperCase();
-      if (!status) {
-        delete designations[upperCode];
-      } else {
-        designations[upperCode] = status;
-      }
-    }
-
-    const newConfig = {
-      ...config,
-      seatDesignations: designations,
-    };
-    await handleSaveConfig(newConfig);
-  };
-
-  // Set representative status designation for an entire column
-  const handleDesignateColStatus = async (
-    zone: SeatZone,
-    cIdx: number,
-    status: ParticipantStatusCategory | null
-  ) => {
-    const designations = { ...(config.seatDesignations || {}) };
-
-    for (let r = 0; r < zone.rows; r++) {
-      const upperCode = formatSeatCode(zone, r, cIdx - 1).toUpperCase();
-      if (!status) {
-        delete designations[upperCode];
-      } else {
-        designations[upperCode] = status;
-      }
-    }
-
-    const newConfig = {
-      ...config,
-      seatDesignations: designations,
-    };
-    await handleSaveConfig(newConfig);
-  };
-
-  // Toggle an entire column as Aisle / Walkway (ทางเดินและทางบิณฑบาตร)
-  const handleToggleColAisle = async (zone: SeatZone, cIdx: number) => {
-    const disabled = new Set(config.disabledSeats || []);
-
-    let allDisabled = true;
-    for (let r = 0; r < zone.rows; r++) {
-      const seatCode = formatSeatCode(zone, r, cIdx - 1).toUpperCase();
-      if (!disabled.has(seatCode)) {
-        allDisabled = false;
-        break;
-      }
-    }
-
-    for (let r = 0; r < zone.rows; r++) {
-      const seatCode = formatSeatCode(zone, r, cIdx - 1).toUpperCase();
-      if (allDisabled) {
-        disabled.delete(seatCode);
-      } else {
-        disabled.add(seatCode);
-      }
-    }
-
-    const newConfig = {
-      ...config,
-      disabledSeats: Array.from(disabled),
-    };
-    await handleSaveConfig(newConfig);
-  };
-
-
-
-  // Seat Click Handler supporting Single Click, Shift+Click (Range), and Batch Selection
-  const handleSeatClick = (seatCode: string, e: React.MouseEvent, zone: SeatZone) => {
-    const upperCode = seatCode.toUpperCase();
-
-    // 1. Shift + Click: Select rectangle between last clicked seat and this seat
-    if (e.shiftKey && lastClickedSeat) {
-      const box = getSeatsInRectangle(lastClickedSeat, upperCode, zone);
-      setSelectedSeats((prev) => {
-        const next = new Set(prev);
-        box.forEach((s) => next.add(s));
-        return next;
-      });
-      setLastClickedSeat(upperCode);
-      setIsBatchMode(true);
-      return;
-    }
-
-    // 2. Batch Selection Mode: Toggle this seat in/out of selection
-    if (isBatchMode) {
-      setSelectedSeats((prev) => {
-        const next = new Set(prev);
-        if (next.has(upperCode)) {
-          next.delete(upperCode);
-        } else {
-          next.add(upperCode);
-        }
-        return next;
-      });
-      setLastClickedSeat(upperCode);
-      return;
-    }
-
-    // 3. Normal Single Seat Click: Open seat details drawer
-    setSelectedSeat(upperCode);
-    setLastClickedSeat(upperCode);
-  };
-
-  // Batch Action: Disable Selected Seats (Make Aisle / Pillar)
-  const handleBatchDisableSeats = async (seatsToDisable: string[]) => {
-    if (seatsToDisable.length === 0) return;
-    setIsSaving(true);
-    try {
-      const disabled = new Set((config.disabledSeats || []).map((s) => s.trim().toUpperCase()));
-      const upperSeats = seatsToDisable.map((s) => s.trim().toUpperCase());
-      upperSeats.forEach((s) => disabled.add(s));
-
-      // Check if any of these seats currently has an occupant and unassign them so registrations stay safe
-      const occupantsToClear: string[] = [];
-      upperSeats.forEach((s) => {
-        const occ = seatOccupantMap.get(s);
-        if (occ && occ.id) {
-          occupantsToClear.push(occ.id);
-        }
-      });
-
-      if (occupantsToClear.length > 0) {
-        for (const regId of occupantsToClear) {
-          await fetch('/api/events', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              action: 'update_participant_seat',
-              registrationId: regId,
-              seatNumber: null,
-            }),
-          }).catch(() => {});
-        }
-      }
-
-      const newConfig: EventSeatingConfig = {
-        ...config,
-        disabledSeats: Array.from(disabled),
-        updatedAt: new Date().toISOString(),
-      };
-
-      await handleSaveConfig(newConfig);
-      setSelectedSeats(new Set());
-      setIsBatchMode(false);
-      setMessage({
-        text: `กำหนดที่นั่ง ${upperSeats.length} ที่ เป็นทางเดิน/เสา เรียบร้อยแล้ว`,
-        type: 'success',
-      });
-      onRefresh();
-    } catch (err: unknown) {
-      setMessage({ text: getErrorMessage(err) || 'เกิดข้อผิดพลาดในการแปลงเป็นทางเดิน/เสา', type: 'error' });
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
-  // Batch Action: Restore Disabled Seats back to Normal Usable Seats
-  const handleBatchEnableSeats = async (seatsToEnable: string[]) => {
-    if (seatsToEnable.length === 0) return;
-    setIsSaving(true);
-    try {
-      const disabled = new Set((config.disabledSeats || []).map((s) => s.trim().toUpperCase()));
-      const upperSeats = seatsToEnable.map((s) => s.trim().toUpperCase());
-      upperSeats.forEach((s) => disabled.delete(s));
-
-      const newConfig: EventSeatingConfig = {
-        ...config,
-        disabledSeats: Array.from(disabled),
-        updatedAt: new Date().toISOString(),
-      };
-
-      await handleSaveConfig(newConfig);
-      setSelectedSeats(new Set());
-      setIsBatchMode(false);
-      setMessage({
-        text: `คืนค่าที่นั่ง ${upperSeats.length} ที่ ให้กลับมาใช้งานได้ตามปกติเรียบร้อยแล้ว`,
-        type: 'success',
-      });
-      onRefresh();
-    } catch (err: unknown) {
-      setMessage({ text: getErrorMessage(err) || 'เกิดข้อผิดพลาดในการคืนค่าที่นั่ง', type: 'error' });
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
-  // Batch Action: Set representative status designation (พระภิกษุ, แม่ชี, ฯลฯ) for all selected seats
-  const handleBatchDesignateStatus = async (
-    seatsToDesignate: string[],
-    status: ParticipantStatusCategory | null
-  ) => {
-    if (seatsToDesignate.length === 0) return;
-    setIsSaving(true);
-    try {
-      const designations = { ...(config.seatDesignations || {}) };
-      seatsToDesignate.forEach((s) => {
-        const upper = s.trim().toUpperCase();
-        if (!status) {
-          delete designations[upper];
-        } else {
-          designations[upper] = status;
-        }
-      });
-
-      const newConfig: EventSeatingConfig = {
-        ...config,
-        seatDesignations: designations,
-        updatedAt: new Date().toISOString(),
-      };
-
-      await handleSaveConfig(newConfig);
-      setSelectedSeats(new Set());
-      setIsBatchMode(false);
-      setMessage({
-        text: `กำหนดสัญลักษณ์กลุ่ม ${seatsToDesignate.length} ที่นั่ง เรียบร้อยแล้ว`,
-        type: 'success',
-      });
-      onRefresh();
-    } catch (err: unknown) {
-      setMessage({ text: getErrorMessage(err) || 'เกิดข้อผิดพลาดในการกำหนดกลุ่มที่นั่ง', type: 'error' });
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
-  // Assign or Swap seat manually
-  const handleAssignSeatManually = async (seatCode: string, registrationId: string | null) => {
-    setIsSaving(true);
-    try {
-      if (!registrationId) {
-        // Unassign current occupant
-        const currentOcc = seatOccupantMap.get(seatCode.toUpperCase());
-        if (currentOcc) {
-          await fetch('/api/events', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              action: 'update_participant_seat',
-              registrationId: currentOcc.id,
-              seatNumber: null,
-            }),
-          });
-        }
-      } else {
-        await fetch('/api/events', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            action: 'update_participant_seat',
-            registrationId,
-            seatNumber: seatCode,
-          }),
-        });
-      }
-      setSelectedSeat(null);
-      setAssignTargetStudentCode('');
-      onRefresh();
-    } catch (err: unknown) {
-      alert('เกิดข้อผิดพลาด: ' + getErrorMessage(err));
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
-  // Add Zone
-  const handleAddZone = () => {
-    const nextChar = String.fromCharCode(65 + config.zones.length); // A, B, C, D...
-    const colors = ['amber', 'blue', 'emerald', 'purple', 'rose', 'teal', 'indigo'];
-    const nextColor = colors[config.zones.length % colors.length];
-
-    const newZone: SeatZone = {
-      id: `zone-${nextChar.toLowerCase()}`,
-      name: `โซน ${nextChar}`,
-      color: nextColor,
-      rows: 10,
-      cols: 15,
-      prefix: nextChar,
-      description: `แถวผังที่นั่งโซน ${nextChar}`,
-    };
-
-    const newConfig = {
-      ...config,
-      zones: [...config.zones, newZone],
-    };
-    handleSaveConfig(newConfig);
-  };
-
-  // Remove Zone
-  const handleRemoveZone = (zoneId: string) => {
-    if (config.zones.length <= 1) {
-      alert('โครงการต้องมีผังที่นั่งอย่างน้อย 1 โซน');
-      return;
-    }
-    if (!confirm('ยืนยันลบโซนนี้? ที่นั่งในโซนนี้จะถูกยกเลิก')) return;
-    const newConfig = {
-      ...config,
-      zones: config.zones.filter((z) => z.id !== zoneId),
-    };
-    handleSaveConfig(newConfig);
-  };
-
-  // Update Zone field
-  const handleUpdateZone = (zoneId: string, updates: Partial<SeatZone>) => {
-    const newConfig = {
-      ...config,
-      zones: config.zones.map((z) => (z.id === zoneId ? { ...z, ...updates } : z)),
-    };
-    setConfig(newConfig);
-  };
+  const {
+    handleToggleDisableSeat,
+    handleDesignateSeatStatus,
+    handleDesignateRowStatus,
+    handleDesignateColStatus,
+    handleToggleColAisle,
+    handleSeatClick,
+    handleBatchDisableSeats,
+    handleBatchEnableSeats,
+    handleBatchDesignateStatus,
+    handleAssignSeatManually,
+    handleAddZone,
+    handleRemoveZone,
+    handleUpdateZone,
+  } = useSeatMapLayoutActions({
+    config,
+    setConfig,
+    handleSaveConfig,
+    seatOccupantMap,
+    isBatchMode,
+    setIsBatchMode,
+    lastClickedSeat,
+    setLastClickedSeat,
+    setSelectedSeat,
+    setSelectedSeats,
+    setAssignTargetStudentCode,
+    setIsSaving,
+    setMessage,
+    onRefresh,
+  });
 
 
 

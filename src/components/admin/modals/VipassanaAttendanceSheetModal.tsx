@@ -38,6 +38,11 @@ import { VipassanaInterviewSheetModal } from './VipassanaInterviewSheetModal';
 import { VipassanaCombinedEvaluationModal } from './VipassanaCombinedEvaluationModal';
 import { VipassanaAttendancePrintSheet, VipassanaGroupAssignmentModal } from './vipassana';
 import {
+  computeDailyAttendanceStats,
+  evaluateLateAttendanceState,
+} from './vipassana/attendanceEvalHelpers';
+import { VipassanaAttendancePrintControls } from './vipassana/VipassanaAttendancePrintControls';
+import {
   PeriodStatus,
   MeditationPeriodConfig,
   DEFAULT_PERIODS,
@@ -446,55 +451,15 @@ export function VipassanaAttendanceSheetModal({
 
   // Auto-evaluate late status based on check-in times
   const handleAutoEvaluateLate = () => {
-    const parseStartMinutes = (timeStr?: string, fallbackMin: number = 0) => {
-      if (!timeStr) return fallbackMin;
-      const s = timeStr.split('-')[0]?.trim().replace('.', ':');
-      if (!s || !s.includes(':')) return fallbackMin;
-      const [h, m] = s.split(':').map(Number);
-      return (h || 0) * 60 + (m || 0);
-    };
-
-    const periodStarts: Record<'p1' | 'p2' | 'p3' | 'p4', number> = {
-      p1: parseStartMinutes(p1Conf?.time, 4 * 60 + 30),
-      p2: parseStartMinutes(p2Conf?.time, 8 * 60),
-      p3: parseStartMinutes(p3Conf?.time, 12 * 60 + 30),
-      p4: parseStartMinutes(p4Conf?.time, 17 * 60 + 30),
-    };
-
-    setAttendanceState((prev) => {
-      const updated = { ...prev };
-      attendanceRows.forEach((row) => {
-        const cur = updated[row.registrationId] || {
-          p1: row.p1,
-          p2: row.p2,
-          p3: row.p3,
-          p4: row.p4,
-        };
-
-        const evalPeriod = (pkey: 'p1' | 'p2' | 'p3' | 'p4') => {
-          const tStr = (timeState[row.registrationId]?.[pkey] !== undefined
-            ? timeState[row.registrationId]?.[pkey]
-            : row[`${pkey}Time` as keyof StudentAttendanceRow]) as string;
-          if (!tStr || !tStr.includes(':')) return cur[pkey];
-          if (cur[pkey] === 'SICK') return 'SICK';
-          const [h, m] = tStr.split(':').map(Number);
-          const tTotal = (h || 0) * 60 + (m || 0);
-          const startTotal = periodStarts[pkey];
-          const diff = tTotal - startTotal;
-          if (diff > lateGraceMinutes) return 'LATE';
-          return 'PRESENT';
-        };
-
-        updated[row.registrationId] = {
-          ...cur,
-          p1: evalPeriod('p1'),
-          p2: evalPeriod('p2'),
-          p3: evalPeriod('p3'),
-          p4: evalPeriod('p4'),
-        };
-      });
-      return updated;
-    });
+    setAttendanceState((prev) =>
+      evaluateLateAttendanceState({
+        prev,
+        attendanceRows,
+        timeState,
+        periods: { p1: p1Conf, p2: p2Conf, p3: p3Conf, p4: p4Conf },
+        lateGraceMinutes,
+      })
+    );
 
     setSaveSuccessMsg(`ปรับสถานะ มา/สาย ให้ทุกคนตามเกณฑ์เวลาเกิน ${lateGraceMinutes} นาที เรียบร้อย`);
     setTimeout(() => setSaveSuccessMsg(null), 3500);
@@ -569,37 +534,7 @@ export function VipassanaAttendanceSheetModal({
   };
 
   // Calculate stats for current day
-  const stats = useMemo(() => {
-    let p1Present = 0;
-    let p2Present = 0;
-    let p3Present = 0;
-    let p4Present = 0;
-    let sickCount = 0;
-    let riskCount = 0;
-
-    attendanceRows.forEach((row) => {
-      if (row.p1 === 'PRESENT' || row.p1 === 'LATE') p1Present++;
-      if (row.p2 === 'PRESENT' || row.p2 === 'LATE') p2Present++;
-      if (row.p3 === 'PRESENT' || row.p3 === 'LATE') p3Present++;
-      if (row.p4 === 'PRESENT' || row.p4 === 'LATE') p4Present++;
-
-      const sicks = [row.p1, row.p2, row.p3, row.p4].filter((s) => s === 'SICK').length;
-      if (sicks > 0) sickCount++;
-
-      const absences = [row.p1, row.p2, row.p3, row.p4].filter((s) => s === 'ABSENT').length;
-      if (absences >= 2) riskCount++;
-    });
-
-    return {
-      total: attendanceRows.length,
-      p1Present,
-      p2Present,
-      p3Present,
-      p4Present,
-      sickCount,
-      riskCount,
-    };
-  }, [attendanceRows]);
+  const stats = useMemo(() => computeDailyAttendanceStats(attendanceRows), [attendanceRows]);
 
   const [isExportingPdf, setIsExportingPdf] = useState(false);
   const [exportProgress, setExportProgress] = useState<string | null>(null);
@@ -859,7 +794,7 @@ export function VipassanaAttendanceSheetModal({
                   <span className="font-bold text-slate-700">แบบฟอร์ม:</span>
                   <select
                     value={programMode}
-                    onChange={(e) => setProgramMode(e.target.value as any)}
+                    onChange={(e) => setProgramMode(e.target.value as 'AUTO' | 'THAI' | 'ENGLISH')}
                     className="bg-transparent font-semibold text-slate-800 focus:outline-none cursor-pointer"
                   >
                     <option value="AUTO">อัตโนมัติตามกลุ่ม</option>
@@ -1148,129 +1083,23 @@ export function VipassanaAttendanceSheetModal({
             /* VIEW 2: OFFICIAL PRINTABLE A4 FORM */
             <div className="flex flex-col items-center space-y-4 print:space-y-0 print:block print:w-full">
               {/* Print Header Controls (Hidden during physical print) */}
-              <div className="w-full max-w-[800px] bg-amber-50/90 border border-amber-200/90 rounded-2xl p-3 shadow-xs flex flex-wrap items-center justify-between gap-3 text-xs print:hidden">
-                <div className="flex items-center gap-2 flex-wrap flex-1 min-w-[280px]">
-                  <span className="font-bold text-amber-950 flex items-center gap-1.5 shrink-0">
-                    <Camera className="w-4 h-4 text-emerald-600" />
-                    อาจารย์/เจ้าหน้าที่ ที่สแกนตรวจเช็ค (กรณีสแกน QR Code):
-                  </span>
-                  <input
-                    type="text"
-                    placeholder="พิมพ์ชื่อผู้สแกนตรวจเช็ค (หรือเว้นว่างเพื่อเซ็นสด)..."
-                    value={scannerStaff}
-                    onChange={(e) => setScannerStaff(e.target.value)}
-                    className="px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800 flex-1 min-w-[200px] outline-none focus:ring-2 focus:ring-purple-500 shadow-2xs"
-                  />
-                  {detectedScanners.length > 0 && (
-                    <div className="flex items-center gap-1 flex-wrap">
-                      <span className="text-[10.5px] text-slate-500">เลือก:</span>
-                      {detectedScanners.map((name, idx) => (
-                        <button
-                          key={idx}
-                          type="button"
-                          onClick={() => setScannerStaff(name)}
-                          className="px-2 py-0.5 rounded-md text-[10.5px] font-semibold bg-white border border-amber-200 text-amber-900 hover:bg-amber-100 transition cursor-pointer"
-                        >
-                          + {name}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                {/* Print Options & Actions */}
-                <div className="flex items-center gap-2 flex-wrap justify-end">
-                  <label className="flex items-center gap-1.5 text-xs text-slate-700 font-medium cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={printBlankRows}
-                      onChange={(e) => setPrintBlankRows(e.target.checked)}
-                      className="rounded text-purple-600 focus:ring-purple-500"
-                    />
-                    <span>พิมพ์แบบฟอร์มเปล่า</span>
-                  </label>
-
-                  {!printBlankRows && (
-                    <label className="flex items-center gap-1.5 text-xs text-purple-950 font-bold bg-white px-2 py-1 rounded-lg border border-purple-200 cursor-pointer shadow-2xs" title="ซ่อนเครื่องหมาย ✓ ใน 4 ช่องเวลา เพื่อให้เป็นช่องว่างสำหรับเดินตรวจและเซ็นสด">
-                      <input
-                        type="checkbox"
-                        checked={hideCheckmarks}
-                        onChange={(e) => setHideCheckmarks(e.target.checked)}
-                        className="rounded text-purple-600 focus:ring-purple-500"
-                      />
-                      <span>ซ่อนเครื่องหมาย ✓ (เว้น 4 ช่องว่าง)</span>
-                    </label>
-                  )}
-
-                  {/* ปุ่มเปิด/ปิด แสดงผลวันที่ (ถ้าปิดจะแสดง .......... แทน) */}
-                  <button
-                    type="button"
-                    onClick={() => setShowPrintDate((v) => !v)}
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold transition shadow-2xs cursor-pointer border ${
-                      showPrintDate
-                        ? 'bg-emerald-50 text-emerald-800 border-emerald-300 hover:bg-emerald-100'
-                        : 'bg-slate-100 text-slate-600 border-slate-300 hover:bg-slate-200'
-                    }`}
-                    title={showPrintDate ? 'คลิกเพื่อปิดแสดงวันที่ (จะแสดงเป็น จุดประ .......... แทน)' : 'คลิกเพื่อเปิดแสดงวันที่'}
-                  >
-                    <span>วันที่ในเอกสาร:</span>
-                    <span className={`px-1.5 py-0.2 rounded text-[10px] text-white font-extrabold ${showPrintDate ? 'bg-emerald-600' : 'bg-slate-500'}`}>
-                      {showPrintDate ? 'เปิดแสดง' : 'ปิด (..........)'}
-                    </span>
-                  </button>
-
-                  {/* Save to PDF button */}
-                  <button
-                    type="button"
-                    onClick={handleExportPdf}
-                    disabled={isExportingPdf}
-                    className="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs flex items-center gap-1.5 shadow-sm transition cursor-pointer disabled:opacity-50"
-                    title="บันทึกแบบฟอร์มเอกสารเช็คชื่อเป็นไฟล์ PDF"
-                  >
-                    {isExportingPdf ? (
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                    ) : (
-                      <FileDown className="w-4 h-4" />
-                    )}
-                    <span>{isExportingPdf ? 'กำลังสร้าง PDF...' : 'บันทึก PDF (Save PDF)'}</span>
-                  </button>
-
-                  {/* Print A4 button */}
-                  <button
-                    type="button"
-                    onClick={handlePrintA4}
-                    className="px-4 py-2 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-bold text-xs flex items-center gap-1.5 shadow-sm transition cursor-pointer"
-                  >
-                    <Printer className="w-4 h-4" />
-                    <span>สั่งพิมพ์เอกสาร A4 (Print Now)</span>
-                  </button>
-                </div>
-
-                {/* Custom Venue Location Input */}
-                <div className="w-full flex items-center gap-2 pt-2 border-t border-amber-200/60 flex-wrap sm:flex-nowrap">
-                  <span className="font-bold text-amber-950 flex items-center gap-1.5 shrink-0 text-xs">
-                    <MapPin className="w-3.5 h-3.5 text-rose-500" />
-                    สถานที่จัดกิจกรรม (พิมพ์แก้ไขได้เอง):
-                  </span>
-                  <input
-                    type="text"
-                    placeholder="พิมพ์สถานที่จัด เช่น อาคารวิปัสสนาธุระ (อาคารสมเด็จพระพุฒาจารย์ (อาจ อาสภมหาเถร) มจร..."
-                    value={customLocation}
-                    onChange={(e) => setCustomLocation(e.target.value)}
-                    className="px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-800 flex-1 min-w-[280px] outline-none focus:ring-2 focus:ring-purple-500 shadow-2xs"
-                  />
-                  {event.location && event.location !== customLocation && (
-                    <button
-                      type="button"
-                      onClick={() => setCustomLocation(event.location || '')}
-                      className="px-2.5 py-1 rounded-lg text-[10.5px] font-bold bg-amber-100/90 hover:bg-amber-200 text-amber-900 border border-amber-300 transition cursor-pointer shrink-0"
-                      title="คืนค่าเป็นสถานที่ตามที่ระบุในโครงการ"
-                    >
-                      รีเซ็ตตามโครงการ
-                    </button>
-                  )}
-                </div>
-              </div>
+              <VipassanaAttendancePrintControls
+                scannerStaff={scannerStaff}
+                setScannerStaff={setScannerStaff}
+                detectedScanners={detectedScanners}
+                printBlankRows={printBlankRows}
+                setPrintBlankRows={setPrintBlankRows}
+                hideCheckmarks={hideCheckmarks}
+                setHideCheckmarks={setHideCheckmarks}
+                showPrintDate={showPrintDate}
+                onToggleShowPrintDate={() => setShowPrintDate((v) => !v)}
+                isExportingPdf={isExportingPdf}
+                onExportPdf={handleExportPdf}
+                onPrintA4={handlePrintA4}
+                customLocation={customLocation}
+                setCustomLocation={setCustomLocation}
+                eventLocation={event.location}
+              />
 
               <VipassanaAttendancePrintSheet
                 activeProgram={activeProgram}

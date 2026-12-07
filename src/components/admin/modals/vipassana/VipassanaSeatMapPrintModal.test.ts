@@ -1,6 +1,15 @@
 import { describe, it, expect } from 'vitest';
-import type { EventRegistration, SeatZone } from '@/types/event';
+import type { EventRegistration, SeatZone, StudentEvent, EventSeatingConfig } from '@/types/event';
 import { chunkRowIndices, formatSeatCode, getZoneColumnSections } from './seat-map/seatGridUtils';
+import {
+  computeSeatMapStats,
+  buildZonePrintPages,
+  buildGroupRosterList,
+  isGroupEnglish,
+  getEnglishStatusLabel,
+  getVenueText,
+  getEffectiveAdvisor,
+} from './seat-map-print/printHelpers';
 
 // Test grouping and sorting logic used in ROSTER_BY_GROUP mode
 describe('Vipassana SeatMap Print Modal - Group Roster Logic', () => {
@@ -160,6 +169,63 @@ describe('Vipassana SeatMap Print Modal - Group Roster Logic', () => {
       ]);
       expect(chunkRowIndices(19, 0)).toEqual([Array.from({ length: 19 }, (_, i) => i)]);
       expect(chunkRowIndices(6, 12)).toEqual([[0, 1, 2, 3, 4, 5]]);
+    });
+  });
+
+  describe('Extracted seat-map-print pure helpers', () => {
+    it('computes active capacity, vacant count, and participant status counts accurately', () => {
+      const zone: SeatZone = { id: 'z1', name: 'Zone A', prefix: 'A', rows: 2, cols: 3, color: 'amber' };
+      const disabled = new Set(['A-02', 'STALE-99']); // stale seat outside grid should not reduce capacity
+      const stats = computeSeatMapStats([zone], disabled, dummyRegistrations.slice(0, 2));
+
+      expect(stats.totalSlots).toBe(6);
+      expect(stats.disabledCount).toBe(1);
+      expect(stats.activeCapacity).toBe(5);
+      expect(stats.assignedCount).toBe(2);
+      expect(stats.statusCounts.MONK).toBe(2);
+      // A-01 is active occupied; A-02 is disabled -> 1 occupied active seat -> 4 vacant
+      expect(stats.vacantCount).toBe(4);
+    });
+
+    it('builds grouped and sorted rosters with seated-only filter and bilingual detection', () => {
+      const allGroups = buildGroupRosterList(dummyRegistrations, false);
+      expect(allGroups.map((g) => g.groupId)).toEqual(['1', '2']);
+      expect(allGroups[0].registrations.map((r) => r.groupSpecificCode)).toEqual(['B01T01', 'B01T02']);
+      expect(allGroups[1].registrations).toHaveLength(3);
+
+      const seatedOnly = buildGroupRosterList(dummyRegistrations, true);
+      expect(seatedOnly[1].registrations).toHaveLength(2);
+
+      expect(isGroupEnglish(allGroups[0], 'AUTO')).toBe(false);
+      expect(isGroupEnglish(allGroups[0], 'EN')).toBe(true);
+      expect(getEnglishStatusLabel('MONK')).toBe('Monk');
+      expect(getEnglishStatusLabel('SAMANERA')).toBe('Novice');
+    });
+
+    it('builds split-side zone print pages and resolves venue text & advisor overrides', () => {
+      const zone: SeatZone = { id: 'z1', name: 'Zone A', prefix: 'A', rows: 4, cols: 5, color: 'amber' };
+      const disabled = new Set(['A-03', 'B-03', 'C-03', 'D-03']);
+      const occMap = new Map<string, EventRegistration>([['A-01', dummyRegistrations[1]]]);
+      const pages = buildZonePrintPages([zone], disabled, 'SPLIT_PAGES', occMap, 2);
+
+      // 2 sides (SEC1 + SEC2) x 2 row chunks = 4 pages
+      expect(pages).toHaveLength(4);
+      expect(pages[0].sideKey).toBe('SEC1');
+      expect(pages[0].sideOccupants).toBe(1);
+      expect(pages[2].sideKey).toBe('SEC2');
+
+      const mockEvent: StudentEvent = {
+        id: 'ev1',
+        title: 'Vipassana',
+        location: 'อาคารโพธิญาณมหาวิชชาลัย',
+        meditationConfig: {
+          groupAssignments: { '1': { groupNumber: 1, advisors: ['พระอาจารย์ ก'] } },
+        },
+      };
+      const mockConfig: EventSeatingConfig = { enabled: true, zones: [zone] };
+      expect(getVenueText(mockEvent, mockConfig, true)).toContain('Bodhinyana');
+      expect(getEffectiveAdvisor(mockEvent, {}, '1', 1).effectiveAdvisor).toBe('พระอาจารย์ ก');
+      expect(getEffectiveAdvisor(mockEvent, { '1': 'อาจารย์ใหม่' }, '1', 1).effectiveAdvisor).toBe('อาจารย์ใหม่');
     });
   });
 });
