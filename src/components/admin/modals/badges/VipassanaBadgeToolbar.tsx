@@ -17,10 +17,12 @@ import {
   ChevronUp,
   SlidersHorizontal,
   FlipHorizontal2,
+  Tag,
 } from 'lucide-react';
 import type {
   BadgeLayoutMode,
   BadgeOrientation,
+  BadgeHolderMode,
   BadgePrintSideMode,
   BadgeDuplexBackStyle,
   BadgeColorTheme,
@@ -47,6 +49,8 @@ interface VipassanaBadgeToolbarProps {
   setLayoutMode: (m: BadgeLayoutMode) => void;
   orientation: BadgeOrientation;
   setOrientation: (o: BadgeOrientation) => void;
+  holderMode: BadgeHolderMode;
+  setHolderMode: (m: BadgeHolderMode) => void;
   printSideMode: BadgePrintSideMode;
   setPrintSideMode: (m: BadgePrintSideMode) => void;
   duplexBackStyle: BadgeDuplexBackStyle;
@@ -101,6 +105,8 @@ export const VipassanaBadgeToolbar: React.FC<VipassanaBadgeToolbarProps> = ({
   setLayoutMode,
   orientation,
   setOrientation,
+  holderMode,
+  setHolderMode,
   printSideMode,
   setPrintSideMode,
   duplexBackStyle,
@@ -204,6 +210,40 @@ export const VipassanaBadgeToolbar: React.FC<VipassanaBadgeToolbarProps> = ({
             <option value="VERTICAL">📱 การ์ดแนวตั้ง (แนะนำ - ซองคล้องคอ QR ใหญ่)</option>
             <option value="HORIZONTAL">💳 การ์ดแนวนอน (รูปแบบดั้งเดิม)</option>
           </select>
+        </div>
+
+        {/* Badge Holder Mode: Plastic Sleeve vs Direct Card Slot Punch */}
+        <div className="flex items-center gap-1.5 bg-teal-50/80 px-2 py-1 rounded-xl border border-teal-200/90">
+          <span className="font-bold text-teal-950 flex items-center gap-1 shrink-0">
+            <Tag className="w-3.5 h-3.5 text-teal-600" />
+            วิธีคล้องคอ:
+          </span>
+          <div className="inline-flex rounded-lg bg-white p-0.5 border border-teal-200 shadow-2xs gap-0.5">
+            <button
+              type="button"
+              onClick={() => setHolderMode('PLASTIC_SLEEVE')}
+              className={`px-2 py-1 rounded-md text-[11px] font-bold transition cursor-pointer whitespace-nowrap ${
+                holderMode === 'PLASTIC_SLEEVE'
+                  ? 'bg-teal-600 text-white shadow-2xs'
+                  : 'text-slate-600 hover:bg-slate-100'
+              }`}
+              title="สำหรับใส่ซองพลาสติกคล้องคอ (ใช้พื้นที่บัตรเต็มใบ ไม่ต้องเว้นช่องเจาะรู)"
+            >
+              🪪 ใส่ซองพลาสติก
+            </button>
+            <button
+              type="button"
+              onClick={() => setHolderMode('DIRECT_PUNCH')}
+              className={`px-2 py-1 rounded-md text-[11px] font-bold transition cursor-pointer whitespace-nowrap ${
+                holderMode === 'DIRECT_PUNCH'
+                  ? 'bg-orange-600 text-white shadow-2xs'
+                  : 'text-slate-600 hover:bg-slate-100'
+              }`}
+              title="สำหรับเคลือบแข็งแล้วเจาะรู/เจาะช่องรีห้อยสายที่ตัวบัตรโดยตรง (เว้นขอบบน ~11 มม. พร้อมรอยเล็งเจาะตรงกลางทั้งหน้า-หลัง)"
+            >
+              🕳️ เจาะรูที่บัตร
+            </button>
+          </div>
         </div>
 
         {/* Duplex Front / Back Mirror / Auto-Duplex Both Side Mode */}

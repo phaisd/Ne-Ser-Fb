@@ -8,11 +8,39 @@ export type BadgeLayoutMode =
   | 'TEN_PER_PAGE';
 
 export type BadgeOrientation = 'VERTICAL' | 'HORIZONTAL';
+export type BadgeHolderMode = 'PLASTIC_SLEEVE' | 'DIRECT_PUNCH';
 export type BadgePrintSideMode = 'FRONT' | 'BACK_MIRROR' | 'DUPLEX_BOTH';
 export type BadgeDuplexBackStyle = 'NO_QR_TEXT' | 'SAME_AS_FRONT' | 'WITH_QR';
 export type BadgeColorTheme = 'GOLD' | 'PURPLE' | 'NAVY' | 'CRIMSON' | 'CLASSIC_BLACK';
 export type BadgeFontSize = 'SMALL' | 'MEDIUM' | 'LARGE' | 'XLARGE' | 'XXLARGE';
 export type QrScaleMode = '1X' | '1.5X' | '2X' | '2.5X';
+
+export interface BadgeHolderSpec {
+  mode: BadgeHolderMode;
+  reservePunchArea: boolean;
+  topClearanceMm: number;
+  labelTh: string;
+}
+
+/**
+ * Returns physical mounting specs for plastic badge sleeve vs direct card slot punching.
+ */
+export function getBadgeHolderSpec(mode: BadgeHolderMode): BadgeHolderSpec {
+  if (mode === 'DIRECT_PUNCH') {
+    return {
+      mode: 'DIRECT_PUNCH',
+      reservePunchArea: true,
+      topClearanceMm: 11,
+      labelTh: 'เจาะรูที่บัตร',
+    };
+  }
+  return {
+    mode: 'PLASTIC_SLEEVE',
+    reservePunchArea: false,
+    topClearanceMm: 3,
+    labelTh: 'ใส่ซองพลาสติก',
+  };
+}
 
 export interface BadgeThemeStyles {
   headerOrg: string;

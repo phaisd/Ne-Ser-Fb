@@ -6,6 +6,7 @@ import {
   formatBadgeFooterLocation,
   bindNonBreakingYearPhrases,
   formatBadgeProjectTitle,
+  getBadgeHolderSpec,
   DEFAULT_NO_QR_SETTINGS,
   A4_SHEET_WIDTH_PX,
   A4_SHEET_HEIGHT_PX,
@@ -194,6 +195,22 @@ describe('Vipassana Badges Formatting Helpers', () => {
           eventYearTh: '๒๕๖๙',
         })
       ).toBe('Vipassana Retreat\nYear\u00A02026');
+    });
+  });
+
+  describe('getBadgeHolderSpec (Plastic Sleeve vs Direct Punch)', () => {
+    it('returns full-bleed sleeve spec without top punch area for PLASTIC_SLEEVE', () => {
+      const spec = getBadgeHolderSpec('PLASTIC_SLEEVE');
+      expect(spec.mode).toBe('PLASTIC_SLEEVE');
+      expect(spec.reservePunchArea).toBe(false);
+      expect(spec.topClearanceMm).toBe(3);
+    });
+
+    it('reserves ~11mm top clearance with lanyard slot guide for DIRECT_PUNCH', () => {
+      const spec = getBadgeHolderSpec('DIRECT_PUNCH');
+      expect(spec.mode).toBe('DIRECT_PUNCH');
+      expect(spec.reservePunchArea).toBe(true);
+      expect(spec.topClearanceMm).toBeGreaterThanOrEqual(10);
     });
   });
 

@@ -6,6 +6,7 @@ import {
   type BadgeThemeStyles,
   type BadgeFontScale,
   type BadgeNoQrCustomSettings,
+  type BadgeHolderMode,
   DEFAULT_NO_QR_SETTINGS,
   formatBadgeGroupLabel,
   formatBadgeDegree,
@@ -25,6 +26,7 @@ interface VipassanaBadgeCardHorizontalProps {
   eventYearTh: string;
   eventAcademicYear?: string;
   headerProjectTitle?: string;
+  holderMode?: BadgeHolderMode;
   themeConfig: BadgeThemeStyles;
   fontScale: BadgeFontScale;
   qrDimension: number;
@@ -50,6 +52,7 @@ export const VipassanaBadgeCardHorizontal: React.FC<VipassanaBadgeCardHorizontal
   eventYearTh,
   eventAcademicYear,
   headerProjectTitle,
+  holderMode = 'PLASTIC_SLEEVE',
   themeConfig,
   fontScale,
   qrDimension,
@@ -101,6 +104,19 @@ export const VipassanaBadgeCardHorizontal: React.FC<VipassanaBadgeCardHorizontal
             className="object-contain max-w-[70%] max-h-[70%] filter grayscale contrast-125"
             crossOrigin="anonymous"
           />
+        </div>
+      )}
+
+      {/* Optional Direct-Punch Lanyard Slot Guide (Centered top clearance, 0mm drift front/back) */}
+      {holderMode === 'DIRECT_PUNCH' && (
+        <div
+          className="w-full h-[24px] print:h-[6.5mm] flex items-center justify-center shrink-0 relative z-10 pb-0.5"
+          aria-label="พื้นที่เจาะรูคล้องสายบัตร"
+          title="แนวเจาะช่องรีห้อยบัตร (13×3 มม.) หรือเจาะรูกลมตรงจุดกึ่งกลาง"
+        >
+          <div className="w-[48px] h-[11px] print:w-[13mm] print:h-[3mm] rounded-full border border-dashed border-slate-400/85 bg-slate-50/75 print:bg-transparent flex items-center justify-center">
+            <span className="w-1 h-1 rounded-full bg-slate-400/85" />
+          </div>
         </div>
       )}
 

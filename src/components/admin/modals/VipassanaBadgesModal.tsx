@@ -23,6 +23,7 @@ import { extractThaiYear } from '@/lib/utils/thai-formatters';
 import {
   type BadgeLayoutMode,
   type BadgeOrientation,
+  type BadgeHolderMode,
   type BadgePrintSideMode,
   type BadgeDuplexBackStyle,
   type BadgeColorTheme,
@@ -70,6 +71,15 @@ export function VipassanaBadgesModal({
   const [searchQuery, setSearchQuery] = useState('');
   const [layoutMode, setLayoutMode] = useState<BadgeLayoutMode>('NINE_3X3_PER_PAGE');
   const [orientation, setOrientation] = useState<BadgeOrientation>('VERTICAL');
+  const [holderMode, setHolderMode] = useState<BadgeHolderMode>(() => {
+    if (typeof window === 'undefined') return 'PLASTIC_SLEEVE';
+    try {
+      const saved = window.localStorage.getItem('mcu_badge_holder_mode_v1');
+      return saved === 'DIRECT_PUNCH' ? 'DIRECT_PUNCH' : 'PLASTIC_SLEEVE';
+    } catch {
+      return 'PLASTIC_SLEEVE';
+    }
+  });
   const [printSideMode, setPrintSideMode] = useState<BadgePrintSideMode>('FRONT');
   const [duplexBackStyle, setDuplexBackStyle] = useState<BadgeDuplexBackStyle>('NO_QR_TEXT');
   const [colorTheme, setColorTheme] = useState<BadgeColorTheme>('GOLD');
@@ -118,6 +128,13 @@ export function VipassanaBadgesModal({
     setHeaderProjectTitle(val);
     try {
       localStorage.setItem(`mcu_badge_header_project_${event.id}`, val);
+    } catch {}
+  };
+
+  const handleHolderModeChange = (mode: BadgeHolderMode) => {
+    setHolderMode(mode);
+    try {
+      localStorage.setItem('mcu_badge_holder_mode_v1', mode);
     } catch {}
   };
 
@@ -632,6 +649,8 @@ export function VipassanaBadgesModal({
           setLayoutMode={setLayoutMode}
           orientation={orientation}
           setOrientation={setOrientation}
+          holderMode={holderMode}
+          setHolderMode={handleHolderModeChange}
           printSideMode={printSideMode}
           setPrintSideMode={setPrintSideMode}
           duplexBackStyle={duplexBackStyle}
@@ -899,6 +918,7 @@ export function VipassanaBadgesModal({
                             eventYearTh={eventYearTh}
                             eventAcademicYear={event.academicYear}
                             headerProjectTitle={headerProjectTitle}
+                            holderMode={holderMode}
                             themeConfig={themeConfig}
                             fontScale={fontScale}
                             qrDimension={qrDimension}
@@ -926,6 +946,7 @@ export function VipassanaBadgesModal({
                           eventYearTh={eventYearTh}
                           eventAcademicYear={event.academicYear}
                           headerProjectTitle={headerProjectTitle}
+                          holderMode={holderMode}
                           themeConfig={themeConfig}
                           fontScale={fontScale}
                           qrDimension={qrDimension}
