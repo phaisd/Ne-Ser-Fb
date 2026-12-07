@@ -1,0 +1,142 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { EventRegistration, StudentEvent } from '@/types/event';
+
+let mockEvents: StudentEvent[] = [];
+let mockRegs: EventRegistration[] = [];
+
+vi.mock('../storageHelper', () => ({
+  readLocalJson: vi.fn((_file: string, fallback: unknown) => structuredClone(fallback)),
+  writeLocalJson: vi.fn((file: string, data: unknown) => {
+    if (file === 'event_registrations.json') {
+      mockRegs = structuredClone(data as EventRegistration[]);
+    }
+  }),
+  getSheetsClient: vi.fn(() => null),
+}));
+
+vi.mock('./eventCoreService', () => ({
+  getEvents: vi.fn(async () => structuredClone(mockEvents)),
+  updateEvent: vi.fn(async (id: string, updates: Partial<StudentEvent>) => {
+    const idx = mockEvents.findIndex((e) => e.id === id);
+    if (idx === -1) return null;
+    mockEvents[idx] = { ...mockEvents[idx], ...updates };
+    return structuredClone(mockEvents[idx]);
+  }),
+}));
+
+vi.mock('./eventRegistrationService', () => ({
+  getEventRegistrations: vi.fn(async (eventId?: string) =>
+    structuredClone(eventId ? mockRegs.filter((r) => r.eventId === eventId) : mockRegs)
+  ),
+}));
+
+vi.mock('./vipassanaService', () => ({
+  loadAndHydrateRegistrations: vi.fn(async () => structuredClone(mockRegs)),
+  syncUpdatedRegistrationsToSheets: vi.fn(async () => {}),
+}));
+
+import {
+  saveEventSeatingConfig,
+  assignSeatsAuto,
+  updateParticipantSeat,
+  clearEventSeats,
+} from './seatingService';
+
+describe('seatingService', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockEvents = [
+      {
+        id: 'ev-1',
+        title: 'โครงการปฏิบัติวิปัสสนา',
+        seatingConfig: {
+          enabled: true,
+          layoutType: 'GRID',
+          zones: [
+            { id: 'z1', name: 'โซน A', color: 'amber', rows: 1, cols: 3, prefix: 'A' },
+          ],
+          disabledSeats: ['A-02'],
+        },
+      },
+    ];
+    mockRegs = [
+      {
+        id: 'r-lay',
+        eventId: 'ev-1',
+        studentCode: '6701003',
+        studentName: 'นางสาวสมหญิง ใจดี',
+        role: 'ฆราวาสหญิง',
+        status: 'REGISTERED',
+        createdAt: '2026-11-01',
+      },
+      {
+        id: 'r-monk-junior',
+        eventId: 'ev-1',
+        studentCode: '6701002',
+        studentName: 'พระสมชาย สุจิตโต',
+        role: 'พระภิกษุ',
+        vasa: '5',
+        status: 'REGISTERED',
+        createdAt: '2026-11-01',
+      },
+      {
+        id: 'r-monk-senior',
+        eventId: 'ev-1',
+        studentCode: '6701001',
+        studentName: 'พระมหาวิชัย วิชโย',
+        role: 'พระภิกษุ',
+        vasa: '20',
+        status: 'REGISTERED',
+        createdAt: '2026-11-01',
+      },
+    ];
+  });
+
+  it('saves seating config with enabled default and updatedAt timestamp', async () => {
+    const updated = await saveEventSeatingConfig('ev-1', {
+      enabled: true,
+      layoutType: 'GRID',
+      zones: [{ id: 'z1', name: 'โซน A', color: 'amber', rows: 2, cols: 2, prefix: 'A' }],
+    });
+
+    expect(updated?.seatingConfig?.updatedAt).toBeTruthy();
+    await expect(saveEventSeatingConfig('', { enabled: true, zones: [] })).rejects.toThrow('eventId');
+  });
+
+  it('auto-assigns seats skipping disabled aisles and ordering monks by vassa descending', async () => {
+    // Zone has 3 cols, A-02 disabled -> 2 active seats: A-01, A-03
+    const result = await assignSeatsAuto('ev-1', { sortBy: 'VASSA' });
+
+    expect(result).toEqual({
+      assignedCount: 2,
+      unassignedCount: 1,
+      totalParticipants: 3,
+    });
+
+    const senior = mockRegs.find((r) => r.id === 'r-monk-senior');
+    const junior = mockRegs.find((r) => r.id === 'r-monk-junior');
+    const lay = mockRegs.find((r) => r.id === 'r-lay');
+
+    expect(senior?.seatNumber).toBe('A-01');
+    expect(junior?.seatNumber).toBe('A-03');
+    expect(lay?.seatNumber).toBeUndefined();
+  });
+
+  it('swaps seats cleanly when assigning an already-occupied seat and supports clearing', async () => {
+    await assignSeatsAuto('ev-1', { sortBy: 'VASSA' });
+
+    // Swap junior (A-03) into senior's seat (A-01)
+    const moved = await updateParticipantSeat('r-monk-junior', 'A-01', 'โซน A');
+    expect(moved?.seatNumber).toBe('A-01');
+    expect(mockRegs.find((r) => r.id === 'r-monk-senior')?.seatNumber).toBe('A-03');
+
+    // Unassign single participant
+    const unassigned = await updateParticipantSeat('r-monk-junior', null);
+    expect(unassigned?.seatNumber).toBeUndefined();
+
+    // Clear all seats for event
+    const cleared = await clearEventSeats('ev-1');
+    expect(cleared).toBeGreaterThanOrEqual(1);
+    expect(mockRegs.every((r) => !r.seatNumber)).toBe(true);
+  });
+});
