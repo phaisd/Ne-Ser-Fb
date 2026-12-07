@@ -7,6 +7,7 @@ export interface BatchTeachingSlipsModalProps {
   isOpen: boolean;
   onClose: () => void;
   instructors: UserAccount[];
+  allUsers?: UserAccount[];
   availableAcademicYears?: string[];
   getCoursesForInstructor: (user: UserAccount, year?: string, semester?: string) => TeachingSlipCourseRow[];
   settings?: Partial<SystemSettings>;

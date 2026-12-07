@@ -180,10 +180,10 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
               type="button"
               onClick={onOpenBatchTeachingSlips}
               className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 hover:from-indigo-700 hover:to-pink-700 text-white rounded-xl text-xs font-bold shadow-md shadow-indigo-600/20 transition cursor-pointer"
-              title="พิมพ์บัตรแจ้งภาระงานสอนเป็นชุด (A4 อัตรา 1:1 - 8:1) หรือส่งออกไฟล์ Excel (.xlsx) สำหรับกลุ่มอาจารย์"
+              title="พิมพ์บัตรแจ้งภาระงานสอน (1:1–8:1) หรือออกบัตรประจำตัวอาจารย์ & บุคลากรพร้อม QR รายบุคคล (6:1 / 4:1) บันทึก PDF / PNG / Excel"
             >
               <Printer className="w-3.5 h-3.5" />
-              <span>🖨️ ออกบัตรภาระงานเป็นชุด (พิมพ์ / Excel)</span>
+              <span>🖨️ ออกบัตรภาระงาน &amp; บัตรประจำตัว (QR / PDF / Excel)</span>
             </button>
           )}
 

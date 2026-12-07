@@ -8,12 +8,18 @@ import {
   Users,
   FileSpreadsheet,
   Scissors,
+  IdCard,
+  FileDown,
+  Image as ImageIcon,
+  Loader2,
 } from 'lucide-react';
 import {
   buildBatchTeachingSlipsFilename,
   buildBatchTeachingSlipsSheets,
   downloadXlsx,
 } from '@/lib/utils';
+import { exportMultiPagePdf } from '@/lib/utils/pdf-export';
+import { captureElementToCanvas } from '@/lib/utils/dom-capture';
 import {
   BatchTeachingSlipsModalProps,
   SlipLayoutRatio,
@@ -26,6 +32,7 @@ import {
   EightCard,
 } from './teaching-slips/TeachingSlipCards';
 import { SlipControlsToolbar } from './teaching-slips/SlipControlsToolbar';
+import { InstructorIdCardView } from './teaching-slips/InstructorIdCardView';
 
 export type { SlipLayoutRatio, BatchTeachingSlipsModalProps };
 
@@ -33,13 +40,18 @@ export const BatchTeachingSlipsModal: React.FC<BatchTeachingSlipsModalProps> = (
   isOpen,
   onClose,
   instructors = [],
+  allUsers,
   availableAcademicYears = ['2569'],
   getCoursesForInstructor,
   settings,
   signatories,
   adminName,
 }) => {
+  const [modalMode, setModalMode] = useState<'TEACHING_SLIPS' | 'ID_CARDS'>('TEACHING_SLIPS');
   const [ratio, setRatio] = useState<SlipLayoutRatio>('4:1');
+  const [isExportingPdf, setIsExportingPdf] = useState(false);
+  const [isExportingPng, setIsExportingPng] = useState(false);
+  const [exportProgress, setExportProgress] = useState<string | null>(null);
   const [selectedYear, setSelectedYear] = useState<string>(
     availableAcademicYears.length > 0 ? availableAcademicYears[0] : '2569'
   );
@@ -115,7 +127,7 @@ export const BatchTeachingSlipsModal: React.FC<BatchTeachingSlipsModalProps> = (
   const itemsPerPage = itemsPerPageMap[ratio];
 
   // Chunk instructors into pages
-  const pages = [];
+  const pages: Array<typeof activeInstructors> = [];
   for (let i = 0; i < activeInstructors.length; i += itemsPerPage) {
     pages.push(activeInstructors.slice(i, i + itemsPerPage));
   }
@@ -170,6 +182,87 @@ export const BatchTeachingSlipsModal: React.FC<BatchTeachingSlipsModalProps> = (
     downloadXlsx(filename, sheets);
   };
 
+  const handleExportSlipsPdf = async () => {
+    if (pages.length === 0) return;
+    setIsExportingPdf(true);
+    setExportProgress('กำลังเตรียมเอกสาร PDF บัตรแจ้งภาระงานสอน...');
+    try {
+      const pageElements = pages
+        .map((_, idx) => document.getElementById(`teaching-slip-page-${idx}`))
+        .filter(Boolean) as HTMLElement[];
+
+      await exportMultiPagePdf({
+        pageElements,
+        filename: `บัตรแจ้งภาระงานสอน_${selectedYear}_${ratio.replace(':', 'ต่อ')}.pdf`,
+        orientation: 'portrait',
+        format: 'a4',
+        scale: 2,
+        onProgress: (msg) => setExportProgress(msg),
+      });
+    } catch (err) {
+      console.error('Failed to export teaching slips PDF:', err);
+      alert('เกิดข้อผิดพลาดในการสร้างไฟล์ PDF กรุณาลองใหม่อีกครั้ง');
+    } finally {
+      setIsExportingPdf(false);
+      setExportProgress(null);
+    }
+  };
+
+  const handleExportSlipsPng = async () => {
+    if (pages.length === 0) return;
+    setIsExportingPng(true);
+    setExportProgress('กำลังเตรียมรูปภาพ PNG บัตรแจ้งภาระงานสอน...');
+    try {
+      for (let idx = 0; idx < pages.length; idx++) {
+        setExportProgress(`กำลังบันทึกรูปภาพ PNG แผ่นที่ ${idx + 1} จาก ${pages.length}...`);
+        const pageEl = document.getElementById(`teaching-slip-page-${idx}`);
+        if (!pageEl) continue;
+
+        const hiddenEls = pageEl.querySelectorAll('.no-print');
+        hiddenEls.forEach((el) => ((el as HTMLElement).style.display = 'none'));
+
+        const origBorder = pageEl.style.border;
+        const origShadow = pageEl.style.boxShadow;
+        const origRadius = pageEl.style.borderRadius;
+        pageEl.style.border = 'none';
+        pageEl.style.boxShadow = 'none';
+        pageEl.style.borderRadius = '0';
+
+        let canvas: HTMLCanvasElement;
+        try {
+          canvas = await captureElementToCanvas(pageEl, {
+            scale: 2,
+            backgroundColor: '#ffffff',
+          });
+        } finally {
+          pageEl.style.border = origBorder;
+          pageEl.style.boxShadow = origShadow;
+          pageEl.style.borderRadius = origRadius;
+          hiddenEls.forEach((el) => ((el as HTMLElement).style.display = ''));
+        }
+
+        const link = document.createElement('a');
+        link.href = canvas.toDataURL('image/png');
+        const ratioTag = ratio.replace(':', 'ต่อ');
+        link.download =
+          pages.length === 1
+            ? `บัตรแจ้งภาระงานสอน_${selectedYear}_${ratioTag}.png`
+            : `บัตรแจ้งภาระงานสอน_${selectedYear}_${ratioTag}_หน้า_${idx + 1}.png`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+      }
+    } catch (err) {
+      console.error('Failed to export teaching slips PNG:', err);
+      alert('เกิดข้อผิดพลาดในการบันทึกภาพ PNG');
+    } finally {
+      setIsExportingPng(false);
+      setExportProgress(null);
+    }
+  };
+
+  const idCardUsersPool = allUsers && allUsers.length > 0 ? allUsers : instructors;
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/60 backdrop-blur-sm print:p-0 print:bg-white print:static print:block animate-in fade-in">
       <div className="bg-white rounded-3xl max-w-5xl w-full p-4 sm:p-6 shadow-2xl border border-slate-200 max-h-[96vh] overflow-y-auto space-y-4 print:shadow-none print:border-none print:max-h-none print:p-0 print:w-full print:rounded-none print:overflow-visible print:h-auto print:space-y-0">
@@ -222,41 +315,71 @@ export const BatchTeachingSlipsModal: React.FC<BatchTeachingSlipsModalProps> = (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b pb-3 no-print">
           <div className="flex items-center gap-2.5">
             <div className="p-2.5 rounded-2xl bg-indigo-100 text-indigo-700 shrink-0">
-              <Printer className="w-5 h-5" />
+              {modalMode === 'ID_CARDS' ? <IdCard className="w-5 h-5" /> : <Printer className="w-5 h-5" />}
             </div>
             <div>
               <h3 className="font-extrabold text-slate-900 text-base flex items-center gap-2 flex-wrap">
-                <span>ออกบัตรแจ้งภาระงานสอนเป็นชุดสำหรับกลุ่มอาจารย์</span>
+                <span>
+                  {modalMode === 'ID_CARDS'
+                    ? 'ออกบัตรประจำตัวอาจารย์ & บุคลากร พร้อม QR Code เข้าระบบ'
+                    : 'ออกบัตรแจ้งภาระงานสอนเป็นชุดสำหรับกลุ่มอาจารย์'}
+                </span>
                 <span className="text-xs bg-indigo-100 text-indigo-800 font-bold px-2 py-0.5 rounded-full">
-                  Batch Print &amp; Excel
+                  {modalMode === 'ID_CARDS' ? '6:1 / 4:1 • PDF / PNG / พิมพ์' : 'Batch Print / PDF / PNG / Excel'}
                 </span>
               </h3>
               <p className="text-xs text-slate-500">
-                กำหนดจำนวนอาจารย์ต่อ 1 แผ่นกระดาษ A4 เพื่อพิมพ์ตัดแจก หรือส่งออกเป็นไฟล์ Excel (.xlsx) 2 ชีทได้ทันที
+                {modalMode === 'ID_CARDS'
+                  ? 'บัตรประจำตัวพกพาและป้ายคล้องคอพร้อม QR ล็อกอินรายบุคคล รองรับอาจารย์ทุกท่านและทุกบทบาท'
+                  : 'กำหนดจำนวนอาจารย์ต่อ 1 แผ่นกระดาษ A4 เพื่อพิมพ์ตัดแจก บันทึก PDF/PNG หรือส่งออกไฟล์ Excel (.xlsx)'}
               </p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={handleExportExcel}
-              disabled={activeInstructors.length === 0}
-              title="ส่งออกข้อมูลบัตรภาระงานสอนและรหัสผ่านของอาจารย์ที่เลือกเป็นไฟล์ Excel (.xlsx) 2 ชีท (แยกรายวิชา & สรุปรายอาจารย์)"
-              className="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white text-xs font-bold transition flex items-center gap-2 cursor-pointer shadow-md shadow-emerald-600/20 disabled:opacity-50"
-            >
-              <FileSpreadsheet className="w-4 h-4" />
-              <span>ส่งออก Excel (.xlsx) ({activeInstructors.length} ท่าน)</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => window.print()}
-              disabled={activeInstructors.length === 0}
-              className="px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white text-xs font-bold transition flex items-center gap-2 cursor-pointer shadow-md shadow-indigo-600/20 disabled:opacity-50"
-            >
-              <Printer className="w-4 h-4" />
-              <span>พิมพ์ออกกระดาษ A4 ({pages.length} แผ่น)</span>
-            </button>
+            {modalMode === 'TEACHING_SLIPS' && (
+              <>
+                <button
+                  type="button"
+                  onClick={handleExportSlipsPdf}
+                  disabled={activeInstructors.length === 0 || isExportingPdf || isExportingPng}
+                  className="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-xs disabled:opacity-50"
+                  title="บันทึกบัตรแจ้งภาระงานสอนทั้งหมดเป็นไฟล์ PDF A4"
+                >
+                  {isExportingPdf ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileDown className="w-3.5 h-3.5" />}
+                  <span>{isExportingPdf ? 'กำลังสร้าง PDF...' : 'บันทึก PDF'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleExportSlipsPng}
+                  disabled={activeInstructors.length === 0 || isExportingPdf || isExportingPng}
+                  className="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-xs disabled:opacity-50"
+                  title="บันทึกบัตรแจ้งภาระงานสอนเป็นรูปภาพ PNG ทีละแผ่น"
+                >
+                  {isExportingPng ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ImageIcon className="w-3.5 h-3.5" />}
+                  <span>{isExportingPng ? 'กำลังสร้างรูป...' : 'บันทึก PNG'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleExportExcel}
+                  disabled={activeInstructors.length === 0}
+                  title="ส่งออกข้อมูลบัตรภาระงานสอนและรหัสผ่านของอาจารย์ที่เลือกเป็นไฟล์ Excel (.xlsx) 2 ชีท (แยกรายวิชา & สรุปรายอาจารย์)"
+                  className="px-3 py-2 rounded-xl bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-xs disabled:opacity-50"
+                >
+                  <FileSpreadsheet className="w-3.5 h-3.5" />
+                  <span>Excel ({activeInstructors.length})</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  disabled={activeInstructors.length === 0 || isExportingPdf || isExportingPng}
+                  className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-md shadow-indigo-600/20 disabled:opacity-50"
+                >
+                  <Printer className="w-3.5 h-3.5" />
+                  <span>พิมพ์ A4 ({pages.length} แผ่น)</span>
+                </button>
+              </>
+            )}
             <button
               type="button"
               onClick={onClose}
@@ -267,7 +390,54 @@ export const BatchTeachingSlipsModal: React.FC<BatchTeachingSlipsModalProps> = (
           </div>
         </div>
 
-        {/* 2. Interactive Control Bar: Ratio Selection, Filters & Scaling */}
+        {/* 1.5 Mode Switcher: Teaching Slips vs Instructor/Staff ID Cards */}
+        <div className="flex flex-wrap items-center gap-2 p-1.5 bg-slate-100 rounded-2xl border border-slate-200/80 no-print">
+          <button
+            type="button"
+            onClick={() => setModalMode('TEACHING_SLIPS')}
+            className={`flex-1 sm:flex-initial px-4 py-2 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer ${
+              modalMode === 'TEACHING_SLIPS'
+                ? 'bg-white text-indigo-800 shadow-sm border border-indigo-200'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
+            }`}
+          >
+            <FileText className="w-4 h-4 text-indigo-600 shrink-0" />
+            <span>📋 ใบแจ้งภาระงานสอน (มีตารางรายวิชา • 1:1–8:1)</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setModalMode('ID_CARDS')}
+            className={`flex-1 sm:flex-initial px-4 py-2 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer ${
+              modalMode === 'ID_CARDS'
+                ? 'bg-white text-purple-900 shadow-sm border border-purple-200'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
+            }`}
+          >
+            <IdCard className="w-4 h-4 text-purple-600 shrink-0" />
+            <span>🪪 บัตรประจำตัวอาจารย์ &amp; บุคลากร ({idCardUsersPool.length} ท่าน)</span>
+            <span className="px-1.5 py-0.5 rounded-full text-[9.5px] font-extrabold bg-purple-100 text-purple-800">
+              QR รายบุคคล • 6:1 / 4:1
+            </span>
+          </button>
+        </div>
+
+        {modalMode === 'ID_CARDS' ? (
+          <InstructorIdCardView users={idCardUsersPool} settings={settings} />
+        ) : (
+          <>
+            {exportProgress && (
+              <div className="bg-gradient-to-r from-indigo-700 via-purple-700 to-indigo-800 text-white px-4 py-2.5 rounded-2xl text-xs flex items-center justify-between shadow-md animate-in fade-in no-print">
+                <div className="flex items-center gap-2">
+                  <Loader2 className="w-4 h-4 animate-spin text-amber-300" />
+                  <span className="font-bold">{exportProgress}</span>
+                </div>
+                <span className="text-[11px] text-indigo-100 hidden sm:inline">
+                  กำลังสร้างไฟล์ความละเอียดสูง (2x Retina) กรุณารอสักครู่...
+                </span>
+              </div>
+            )}
+
+            {/* 2. Interactive Control Bar: Ratio Selection, Filters & Scaling */}
         <SlipControlsToolbar
           ratio={ratio}
           setRatio={setRatio}
@@ -343,7 +513,9 @@ export const BatchTeachingSlipsModal: React.FC<BatchTeachingSlipsModalProps> = (
             pages.map((sheetInstructors, sheetIdx) => (
               <div
                 key={`sheet-${sheetIdx}`}
-                className="a4-print-sheet bg-white rounded-2xl border border-slate-300 shadow-lg p-6 sm:p-7 relative print:border-none print:shadow-none print:rounded-none print:p-0"
+                id={`teaching-slip-page-${sheetIdx}`}
+                className="a4-print-sheet dark-custom-surface bg-white rounded-2xl border border-slate-300 shadow-lg p-6 sm:p-7 relative print:border-none print:shadow-none print:rounded-none print:p-0"
+                style={{ backgroundColor: '#ffffff', color: '#0f172a' }}
               >
                 {/* Screen Sheet Header Badge (Hidden in Print) */}
                 <div className="no-print mb-4 pb-2 border-b border-slate-200 flex items-center justify-between text-xs text-slate-500">
@@ -474,6 +646,8 @@ export const BatchTeachingSlipsModal: React.FC<BatchTeachingSlipsModalProps> = (
             ))
           )}
         </div>
+          </>
+        )}
       </div>
     </div>
   );

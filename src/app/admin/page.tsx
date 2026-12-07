@@ -1087,6 +1087,7 @@ export default function AdminConsolePage() {
             u.role === 'OFFICER' ||
             u.role === 'SUPER_ADMIN'
         )}
+        allUsers={adminUsers.users}
         availableAcademicYears={availableAcademicYears}
         getCoursesForInstructor={adminUsers.getCoursesForInstructor}
         settings={adminSettings.settings}
