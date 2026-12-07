@@ -40,6 +40,9 @@ interface RosterByGroupViewProps {
   autoFitStudentRows: boolean;
   studentRowHeightPx: number;
   advisorSignHeightPx: number;
+  customVenue?: string;
+  groupVenueOverrides?: Record<string, string>;
+  onChangeGroupVenue?: (groupId: string, val: string) => void;
 }
 
 export const RosterByGroupView: React.FC<RosterByGroupViewProps> = ({
@@ -61,6 +64,9 @@ export const RosterByGroupView: React.FC<RosterByGroupViewProps> = ({
   autoFitStudentRows,
   studentRowHeightPx,
   advisorSignHeightPx,
+  customVenue,
+  groupVenueOverrides,
+  onChangeGroupVenue,
 }) => {
   return (
     <div className="flex flex-col gap-8 print:gap-0 w-full">
@@ -134,10 +140,43 @@ export const RosterByGroupView: React.FC<RosterByGroupViewProps> = ({
                   </div>
 
                   <div className="flex flex-col sm:flex-row items-end justify-between gap-2 pt-1 text-xs text-slate-700">
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 self-start sm:self-auto">
-                      <span>
-                        • {isEn ? 'Venue:' : 'สถานที่:'} {getVenueText(event, config, isEn)}
-                      </span>
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 self-start sm:self-auto min-w-0">
+                      {(() => {
+                        const defaultGroupVenue = getVenueText(event, config, isEn, customVenue);
+                        const effectiveGroupVenue =
+                          groupVenueOverrides && groupVenueOverrides[group.groupId] !== undefined
+                            ? groupVenueOverrides[group.groupId]
+                            : defaultGroupVenue;
+                        return (
+                          <span className="inline-flex items-center gap-1 max-w-full">
+                            <span className="shrink-0">• {isEn ? 'Venue:' : 'สถานที่:'}</span>
+                            {onChangeGroupVenue ? (
+                              <>
+                                <input
+                                  type="text"
+                                  value={effectiveGroupVenue}
+                                  onChange={(e) => onChangeGroupVenue(group.groupId, e.target.value)}
+                                  placeholder={defaultGroupVenue}
+                                  title={
+                                    isEn
+                                      ? 'Click to edit venue for this group'
+                                      : 'คลิกเพื่อแก้ไขสถานที่เฉพาะกลุ่มนี้ได้โดยตรง'
+                                  }
+                                  className="print:hidden bg-transparent border-b border-dashed border-slate-300 hover:border-blue-400 focus:border-blue-500 focus:outline-hidden text-xs text-slate-700 font-medium px-0.5 cursor-text max-w-full"
+                                  style={{
+                                    width: `${Math.max((effectiveGroupVenue || defaultGroupVenue).length + 3, 24)}ch`,
+                                  }}
+                                />
+                                <span className="hidden print:inline">
+                                  {effectiveGroupVenue || defaultGroupVenue}
+                                </span>
+                              </>
+                            ) : (
+                              <span>{effectiveGroupVenue || defaultGroupVenue}</span>
+                            )}
+                          </span>
+                        );
+                      })()}
                       {event.startDate && (
                         <span>
                           • {isEn ? 'Period:' : 'ช่วงเวลา:'} {getPeriodText(event, isEn)}

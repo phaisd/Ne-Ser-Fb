@@ -123,10 +123,16 @@ export function getEnglishStatusLabel(category: ParticipantStatusCategory): stri
 export function getVenueText(
   event: StudentEvent,
   config: EventSeatingConfig,
-  isEn: boolean
+  isEn: boolean,
+  customOverride?: string
 ): string {
-  const raw = event.location || config.venueName || 'อาคารโพธิญาณมหาวิชชาลัย';
+  const override = (customOverride || '').trim();
+  const raw = override || event.location || config.venueName || 'อาคารโพธิญาณมหาวิชชาลัย';
   if (!isEn) return raw;
+  // Preserve explicit custom English/mixed overrides as-is unless they are the default Thai MCU buildings
+  if (override && !/[\u0E00-\u0E7F]/.test(override)) {
+    return override;
+  }
   if (raw.includes('วิปัสสนาธุระ') || raw.includes('สมเด็จพระพุฒาจารย์')) {
     return 'Vipassana Dhura Building (Somdej Phra Buddhacarya Building), MCU';
   }

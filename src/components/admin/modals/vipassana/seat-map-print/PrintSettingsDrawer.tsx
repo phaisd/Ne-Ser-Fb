@@ -9,6 +9,7 @@ import {
   Columns3,
   LayoutGrid,
   Palette,
+  MapPin,
 } from 'lucide-react';
 import type {
   DocLanguageMode,
@@ -58,6 +59,11 @@ interface PrintSettingsDrawerProps {
   advisorSignHeightPx: number;
   setAdvisorSignHeightPx: (val: number) => void;
   onResetRosterHeights: () => void;
+  customVenue: string;
+  setCustomVenue: (val: string) => void;
+  defaultEventVenue: string;
+  hasPerItemVenueOverrides: boolean;
+  onResetAllVenues: () => void;
 }
 
 export const PrintSettingsDrawer: React.FC<PrintSettingsDrawerProps> = ({
@@ -98,6 +104,11 @@ export const PrintSettingsDrawer: React.FC<PrintSettingsDrawerProps> = ({
   advisorSignHeightPx,
   setAdvisorSignHeightPx,
   onResetRosterHeights,
+  customVenue,
+  setCustomVenue,
+  defaultEventVenue,
+  hasPerItemVenueOverrides,
+  onResetAllVenues,
 }) => {
   if (!isOpen) return null;
 
@@ -130,7 +141,38 @@ export const PrintSettingsDrawer: React.FC<PrintSettingsDrawerProps> = ({
         <section className="space-y-2.5">
           <div className="text-[11px] font-extrabold text-slate-700 uppercase tracking-wide flex items-center gap-1.5">
             <Palette className="w-3.5 h-3.5 text-blue-600" />
-            <span>1. หน้ากระดาษและโหมดสี</span>
+            <span>1. หน้ากระดาษ สถานที่ และโหมดสี</span>
+          </div>
+
+          {/* Editable Venue / Location (Global default + per-zone/group inline note) */}
+          <div className="space-y-1 bg-blue-50/50 p-2.5 rounded-xl border border-blue-200/80">
+            <div className="flex items-center justify-between gap-2">
+              <label className="text-[11px] font-bold text-blue-950 flex items-center gap-1">
+                <MapPin className="w-3.5 h-3.5 text-rose-500 shrink-0" />
+                <span>สถานที่จัดกิจกรรม (พิมพ์แก้ไขได้)</span>
+              </label>
+              {(customVenue !== defaultEventVenue || hasPerItemVenueOverrides) && (
+                <button
+                  type="button"
+                  onClick={onResetAllVenues}
+                  className="text-[10.5px] font-bold text-blue-700 hover:underline flex items-center gap-0.5 cursor-pointer shrink-0"
+                  title="คืนค่าสถานที่กลับตามที่ระบุในโครงการ"
+                >
+                  <RotateCcw className="w-2.5 h-2.5" />
+                  <span>รีเซ็ต</span>
+                </button>
+              )}
+            </div>
+            <input
+              type="text"
+              value={customVenue}
+              onChange={(e) => setCustomVenue(e.target.value)}
+              placeholder={defaultEventVenue}
+              className="w-full px-2.5 py-1.5 bg-white rounded-lg border border-blue-200 text-xs font-semibold text-slate-800 focus:border-blue-500 focus:outline-hidden"
+            />
+            <p className="text-[10px] text-slate-500 leading-snug">
+              💡 สามารถคลิกแก้ไขตรงคำว่า <strong>สถานที่:</strong> บนหน้ากระดาษเพื่อแยกชื่อห้อง/อาคารเฉพาะแต่ละโซนหรือแต่ละกลุ่มได้ทันที
+            </p>
           </div>
 
           <div className="grid grid-cols-2 gap-2">

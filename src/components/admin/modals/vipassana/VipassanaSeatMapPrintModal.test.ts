@@ -233,6 +233,8 @@ describe('Vipassana SeatMap Print Modal - Group Roster Logic', () => {
       };
       const mockConfig: EventSeatingConfig = { enabled: true, zones: [zone] };
       expect(getVenueText(mockEvent, mockConfig, true)).toContain('Bodhinyana');
+      expect(getVenueText(mockEvent, mockConfig, false, 'ห้องปฏิบัติธรรม D500')).toBe('ห้องปฏิบัติธรรม D500');
+      expect(getVenueText(mockEvent, mockConfig, true, 'Meditation Hall D500, MCU')).toBe('Meditation Hall D500, MCU');
       expect(getEffectiveAdvisor(mockEvent, {}, '1', 1).effectiveAdvisor).toBe('พระอาจารย์ ก');
       expect(getEffectiveAdvisor(mockEvent, { '1': 'อาจารย์ใหม่' }, '1', 1).effectiveAdvisor).toBe('อาจารย์ใหม่');
     });

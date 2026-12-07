@@ -118,6 +118,73 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
   const [docLanguage, setDocLanguage] = useState<DocLanguageMode>('AUTO');
   const [rosterHeights, setRosterHeights] = useState<SavedRosterHeights>(readSavedRosterHeights);
 
+  const defaultEventVenue =
+    event.location || config.venueName || 'อาคารโพธิญาณมหาวิชชาลัย';
+
+  interface SavedVenueOverrides {
+    customVenue: string;
+    zoneVenues: Record<string, string>;
+    groupVenues: Record<string, string>;
+  }
+
+  const venueStorageKey = `mcu_seatmap_venues_v1_${event.id}`;
+  const [venueState, setVenueState] = useState<SavedVenueOverrides>(() => {
+    const fallback: SavedVenueOverrides = {
+      customVenue: defaultEventVenue,
+      zoneVenues: {},
+      groupVenues: {},
+    };
+    if (typeof window === 'undefined') return fallback;
+    try {
+      const raw = window.localStorage.getItem(venueStorageKey);
+      if (!raw) return fallback;
+      const parsed = JSON.parse(raw) as Partial<SavedVenueOverrides>;
+      return {
+        customVenue:
+          typeof parsed.customVenue === 'string' && parsed.customVenue.trim()
+            ? parsed.customVenue
+            : defaultEventVenue,
+        zoneVenues:
+          parsed.zoneVenues && typeof parsed.zoneVenues === 'object' ? parsed.zoneVenues : {},
+        groupVenues:
+          parsed.groupVenues && typeof parsed.groupVenues === 'object' ? parsed.groupVenues : {},
+      };
+    } catch {
+      return fallback;
+    }
+  });
+
+  const { customVenue, zoneVenues, groupVenues } = venueState;
+
+  const setCustomVenue = (val: string) => {
+    setVenueState((prev) => ({ ...prev, customVenue: val }));
+  };
+
+  const handleChangeZoneVenue = (zoneId: string, val: string) => {
+    setVenueState((prev) => ({
+      ...prev,
+      zoneVenues: { ...prev.zoneVenues, [zoneId]: val },
+    }));
+  };
+
+  const handleChangeGroupVenue = (groupId: string, val: string) => {
+    setVenueState((prev) => ({
+      ...prev,
+      groupVenues: { ...prev.groupVenues, [groupId]: val },
+    }));
+  };
+
+  const handleResetAllVenues = () => {
+    setVenueState({
+      customVenue: defaultEventVenue,
+      zoneVenues: {},
+      groupVenues: {},
+    });
+  };
+
+  const hasPerItemVenueOverrides =
+    Object.keys(zoneVenues).length > 0 || Object.keys(groupVenues).length > 0;
+
   const { autoFitStudentRows, studentRowHeightPx, advisorSignHeightPx } = rosterHeights;
 
   const setAutoFitStudentRows = (val: boolean) => {
@@ -158,6 +225,15 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
       // Ignore storage quota / private mode errors
     }
   }, [mounted, rosterHeights]);
+
+  useEffect(() => {
+    if (!mounted) return;
+    try {
+      window.localStorage.setItem(venueStorageKey, JSON.stringify(venueState));
+    } catch {
+      // Ignore storage quota / private mode errors
+    }
+  }, [mounted, venueStorageKey, venueState]);
 
   const visibleColCount = useMemo(
     () =>
@@ -504,6 +580,8 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
                 showGroupCode={showGroupCode}
                 showStudentCode={showStudentCode}
                 printDateStr={printDateStr}
+                customVenue={customVenue}
+                setCustomVenue={setCustomVenue}
               />
             )}
 
@@ -521,6 +599,9 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
                 showStudentCode={showStudentCode}
                 showMajor={showMajor}
                 printDateStr={printDateStr}
+                customVenue={customVenue}
+                zoneVenueOverrides={zoneVenues}
+                onChangeZoneVenue={handleChangeZoneVenue}
               />
             )}
 
@@ -537,6 +618,8 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
                 colorMode={colorMode}
                 printDateStr={printDateStr}
                 studentRowHeightPx={studentRowHeightPx}
+                customVenue={customVenue}
+                setCustomVenue={setCustomVenue}
               />
             )}
 
@@ -560,6 +643,9 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
                 autoFitStudentRows={autoFitStudentRows}
                 studentRowHeightPx={studentRowHeightPx}
                 advisorSignHeightPx={advisorSignHeightPx}
+                customVenue={customVenue}
+                groupVenueOverrides={groupVenues}
+                onChangeGroupVenue={handleChangeGroupVenue}
               />
             )}
           </div>
@@ -604,6 +690,11 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
           advisorSignHeightPx={advisorSignHeightPx}
           setAdvisorSignHeightPx={setAdvisorSignHeightPx}
           onResetRosterHeights={handleResetRosterHeights}
+          customVenue={customVenue}
+          setCustomVenue={setCustomVenue}
+          defaultEventVenue={defaultEventVenue}
+          hasPerItemVenueOverrides={hasPerItemVenueOverrides}
+          onResetAllVenues={handleResetAllVenues}
         />
         </div>
       </div>

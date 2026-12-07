@@ -19,6 +19,9 @@ interface ByZonePrintViewProps {
   showStudentCode: boolean;
   showMajor: boolean;
   printDateStr: string;
+  customVenue?: string;
+  zoneVenueOverrides?: Record<string, string>;
+  onChangeZoneVenue?: (zoneId: string, val: string) => void;
 }
 
 export const ByZonePrintView: React.FC<ByZonePrintViewProps> = ({
@@ -34,7 +37,11 @@ export const ByZonePrintView: React.FC<ByZonePrintViewProps> = ({
   showStudentCode,
   showMajor,
   printDateStr,
+  customVenue,
+  zoneVenueOverrides,
+  onChangeZoneVenue,
 }) => {
+  const defaultVenue = (customVenue || '').trim() || event.location || config.venueName || 'อาคารโพธิญาณมหาวิชชาลัย';
   return (
     <div className="flex flex-col gap-8 print:gap-0">
       {zonePrintPages.length === 0 ? (
@@ -93,9 +100,37 @@ export const ByZonePrintView: React.FC<ByZonePrintViewProps> = ({
                     </h2>
                     <div className="text-xs text-slate-600 flex flex-wrap items-center gap-x-4 gap-y-1 mt-1">
                       <span className="font-bold text-slate-800">{event.title}</span>
-                      <span>
-                        • สถานที่: {event.location || config.venueName || 'อาคารโพธิญาณมหาวิชชาลัย'}
-                      </span>
+                      {(() => {
+                        const zoneVenueValue =
+                          zoneVenueOverrides && zoneVenueOverrides[zone.id] !== undefined
+                            ? zoneVenueOverrides[zone.id]
+                            : defaultVenue;
+                        return (
+                          <span className="inline-flex items-center gap-1 max-w-full">
+                            <span className="shrink-0">• สถานที่:</span>
+                            {onChangeZoneVenue ? (
+                              <>
+                                <input
+                                  type="text"
+                                  value={zoneVenueValue}
+                                  onChange={(e) => onChangeZoneVenue(zone.id, e.target.value)}
+                                  placeholder={defaultVenue}
+                                  title="คลิกเพื่อแก้ไขสถานที่เฉพาะโซนนี้ได้โดยตรง"
+                                  className="print:hidden bg-transparent border-b border-dashed border-slate-300 hover:border-blue-400 focus:border-blue-500 focus:outline-hidden text-xs text-slate-700 font-medium px-0.5 cursor-text max-w-full"
+                                  style={{
+                                    width: `${Math.max((zoneVenueValue || defaultVenue).length + 3, 24)}ch`,
+                                  }}
+                                />
+                                <span className="hidden print:inline">
+                                  {zoneVenueValue || defaultVenue}
+                                </span>
+                              </>
+                            ) : (
+                              <span>{zoneVenueValue || defaultVenue}</span>
+                            )}
+                          </span>
+                        );
+                      })()}
                       {event.startDate && (
                         <span>
                           • วันที่: {new Date(event.startDate).toLocaleDateString('th-TH')}

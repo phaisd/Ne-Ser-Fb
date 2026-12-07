@@ -18,6 +18,8 @@ interface RosterTableViewProps {
   colorMode: PrintColorMode;
   printDateStr: string;
   studentRowHeightPx: number;
+  customVenue?: string;
+  setCustomVenue?: (val: string) => void;
 }
 
 export const RosterTableView: React.FC<RosterTableViewProps> = ({
@@ -32,7 +34,12 @@ export const RosterTableView: React.FC<RosterTableViewProps> = ({
   colorMode,
   printDateStr,
   studentRowHeightPx,
+  customVenue,
+  setCustomVenue,
 }) => {
+  const defaultVenue = event.location || config.venueName || 'อาคารโพธิญาณมหาวิชชาลัย';
+  const effectiveVenue = customVenue !== undefined ? customVenue : defaultVenue;
+
   return (
     <div
       id="seatmap-roster-table-view"
@@ -40,7 +47,7 @@ export const RosterTableView: React.FC<RosterTableViewProps> = ({
     >
       {/* Header */}
       <div className="border-b-2 border-slate-800 pb-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
-        <div>
+        <div className="min-w-0 flex-1">
           <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
             คณะพุทธศาสตร์ มหาวิทยาลัยมหาจุฬาลงกรณราชวิทยาลัย
           </div>
@@ -49,7 +56,25 @@ export const RosterTableView: React.FC<RosterTableViewProps> = ({
           </h2>
           <div className="text-xs text-slate-600 flex flex-wrap items-center gap-x-4 gap-y-1 mt-0.5">
             <span className="font-bold text-slate-800">{event.title}</span>
-            <span>• สถานที่: {event.location || config.venueName || 'อาคารโพธิญาณมหาวิชชาลัย'}</span>
+            <span className="inline-flex items-center gap-1 max-w-full">
+              <span className="shrink-0">• สถานที่:</span>
+              {setCustomVenue ? (
+                <>
+                  <input
+                    type="text"
+                    value={effectiveVenue}
+                    onChange={(e) => setCustomVenue(e.target.value)}
+                    placeholder={defaultVenue}
+                    title="คลิกเพื่อแก้ไขชื่อสถานที่ที่ต้องการพิมพ์"
+                    className="print:hidden bg-transparent border-b border-dashed border-slate-300 hover:border-blue-400 focus:border-blue-500 focus:outline-hidden text-xs text-slate-700 font-medium px-0.5 cursor-text max-w-full"
+                    style={{ width: `${Math.max((effectiveVenue || defaultVenue).length + 3, 24)}ch` }}
+                  />
+                  <span className="hidden print:inline">{effectiveVenue || defaultVenue}</span>
+                </>
+              ) : (
+                <span>{effectiveVenue || defaultVenue}</span>
+              )}
+            </span>
           </div>
         </div>
 
