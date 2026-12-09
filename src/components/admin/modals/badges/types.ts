@@ -455,6 +455,39 @@ export function getBadgeSheetFrameMetrics(layoutMode: BadgeLayoutMode): BadgeShe
   };
 }
 
+export interface BadgeCropMarkPositionsMm {
+  /** Exact X positions (mm from left edge of A4) for left/right edges of every badge column */
+  xLinesMm: number[];
+  /** Exact Y positions (mm from top edge of A4) for top/bottom edges of every badge row */
+  yLinesMm: number[];
+}
+
+/**
+ * Computes exact physical millimeter coordinates for guillotine crop marks in the 7mm A4 outer margins.
+ */
+export function getBadgeCropMarkPositionsMm(
+  layoutMode: BadgeLayoutMode
+): BadgeCropMarkPositionsMm {
+  const { cols, rows, marginLeftMm, marginTopMm, gapMm, cardWidthMm, cardHeightMm } =
+    getBadgeSheetFrameMetrics(layoutMode);
+
+  const xLinesMm: number[] = [];
+  for (let c = 0; c < cols; c++) {
+    const left = marginLeftMm + c * (cardWidthMm + gapMm);
+    xLinesMm.push(Number(left.toFixed(3)));
+    xLinesMm.push(Number((left + cardWidthMm).toFixed(3)));
+  }
+
+  const yLinesMm: number[] = [];
+  for (let r = 0; r < rows; r++) {
+    const top = marginTopMm + r * (cardHeightMm + gapMm);
+    yLinesMm.push(Number(top.toFixed(3)));
+    yLinesMm.push(Number((top + cardHeightMm).toFixed(3)));
+  }
+
+  return { xLinesMm, yLinesMm };
+}
+
 export interface BadgeGridLayoutSpec {
   cols: number;
   rows: number;

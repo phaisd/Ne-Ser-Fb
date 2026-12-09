@@ -51,6 +51,18 @@ const DEFAULT_VISIBLE_COLUMNS: VisibleColumnsState = {
 };
 
 const ROSTER_HEIGHTS_STORAGE_KEY = 'mcu_seatmap_roster_heights_v1';
+const SHOW_ZONE_PREFIX_STORAGE_KEY = 'mcu_seatmap_show_zone_prefix_v1';
+
+function readSavedShowZonePrefix(): boolean {
+  if (typeof window === 'undefined') return true;
+  try {
+    const raw = window.localStorage.getItem(SHOW_ZONE_PREFIX_STORAGE_KEY);
+    if (raw === 'false') return false;
+    return true;
+  } catch {
+    return true;
+  }
+}
 
 interface SavedRosterHeights {
   autoFitStudentRows: boolean;
@@ -108,6 +120,7 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
   const [showGroupCode, setShowGroupCode] = useState<boolean>(true);
   const [showStudentCode, setShowStudentCode] = useState<boolean>(true);
   const [showMajor, setShowMajor] = useState<boolean>(false);
+  const [showZonePrefix, setShowZonePrefix] = useState<boolean>(readSavedShowZonePrefix);
   const [colorMode, setColorMode] = useState<PrintColorMode>('COLOR');
   const [isPrinting, setIsPrinting] = useState<boolean>(false);
   const [mounted, setMounted] = useState<boolean>(false);
@@ -185,6 +198,29 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
   const hasPerItemVenueOverrides =
     Object.keys(zoneVenues).length > 0 || Object.keys(groupVenues).length > 0;
 
+  const zoneTitleStorageKey = `mcu_seatmap_zone_titles_v1_${event.id}`;
+  const [zoneTitleOverrides, setZoneTitleOverrides] = useState<Record<string, string>>(() => {
+    if (typeof window === 'undefined') return {};
+    try {
+      const raw = window.localStorage.getItem(zoneTitleStorageKey);
+      if (!raw) return {};
+      const parsed = JSON.parse(raw) as unknown;
+      return parsed && typeof parsed === 'object' ? (parsed as Record<string, string>) : {};
+    } catch {
+      return {};
+    }
+  });
+
+  const handleChangeZoneTitle = (zoneId: string, val: string) => {
+    setZoneTitleOverrides((prev) => ({ ...prev, [zoneId]: val }));
+  };
+
+  const handleResetZoneTitles = () => {
+    setZoneTitleOverrides({});
+  };
+
+  const hasZoneTitleOverrides = Object.keys(zoneTitleOverrides).length > 0;
+
   const { autoFitStudentRows, studentRowHeightPx, advisorSignHeightPx } = rosterHeights;
 
   const setAutoFitStudentRows = (val: boolean) => {
@@ -234,6 +270,24 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
       // Ignore storage quota / private mode errors
     }
   }, [mounted, venueStorageKey, venueState]);
+
+  useEffect(() => {
+    if (!mounted) return;
+    try {
+      window.localStorage.setItem(SHOW_ZONE_PREFIX_STORAGE_KEY, String(showZonePrefix));
+    } catch {
+      // Ignore storage quota / private mode errors
+    }
+  }, [mounted, showZonePrefix]);
+
+  useEffect(() => {
+    if (!mounted) return;
+    try {
+      window.localStorage.setItem(zoneTitleStorageKey, JSON.stringify(zoneTitleOverrides));
+    } catch {
+      // Ignore storage quota / private mode errors
+    }
+  }, [mounted, zoneTitleStorageKey, zoneTitleOverrides]);
 
   const visibleColCount = useMemo(
     () =>
@@ -362,6 +416,8 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
         eventTitle: event.title,
         zonePrintPages,
         displayedGroupRosters,
+        showZonePrefix,
+        zoneTitleOverrides,
         onProgress: setPngProgress,
       });
     } catch (err: unknown) {
@@ -553,6 +609,8 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
           hasHiddenColumns={hasHiddenColumns}
           colorMode={colorMode}
           orientation={orientation}
+          showZonePrefix={showZonePrefix}
+          setShowZonePrefix={setShowZonePrefix}
           isSettingsOpen={isSettingsOpen}
           onToggleSettings={() => setIsSettingsOpen((v) => !v)}
         />
@@ -579,6 +637,9 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
                 showNames={showNames}
                 showGroupCode={showGroupCode}
                 showStudentCode={showStudentCode}
+                showZonePrefix={showZonePrefix}
+                zoneTitleOverrides={zoneTitleOverrides}
+                onChangeZoneTitle={handleChangeZoneTitle}
                 printDateStr={printDateStr}
                 customVenue={customVenue}
                 setCustomVenue={setCustomVenue}
@@ -598,6 +659,9 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
                 showGroupCode={showGroupCode}
                 showStudentCode={showStudentCode}
                 showMajor={showMajor}
+                showZonePrefix={showZonePrefix}
+                zoneTitleOverrides={zoneTitleOverrides}
+                onChangeZoneTitle={handleChangeZoneTitle}
                 printDateStr={printDateStr}
                 customVenue={customVenue}
                 zoneVenueOverrides={zoneVenues}
@@ -677,6 +741,10 @@ export const VipassanaSeatMapPrintModal: React.FC<VipassanaSeatMapPrintModalProp
           setShowStudentCode={setShowStudentCode}
           showMajor={showMajor}
           setShowMajor={setShowMajor}
+          showZonePrefix={showZonePrefix}
+          setShowZonePrefix={setShowZonePrefix}
+          hasZoneTitleOverrides={hasZoneTitleOverrides}
+          onResetZoneTitles={handleResetZoneTitles}
           docLanguage={docLanguage}
           setDocLanguage={setDocLanguage}
           colorMode={colorMode}

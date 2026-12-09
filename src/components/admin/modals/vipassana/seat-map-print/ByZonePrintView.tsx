@@ -4,6 +4,7 @@ import React from 'react';
 import type { StudentEvent, EventRegistration, EventSeatingConfig } from '@/types/event';
 import { detectParticipantStatus, STATUS_THEMES } from '@/services/events/seatingUtils';
 import { formatSeatCode, formatRowLabel } from '../seat-map';
+import { formatZoneDisplayName } from './printHelpers';
 import type { PrintColorMode, RowsPerPageOption, ZonePrintPageItem } from './types';
 
 interface ByZonePrintViewProps {
@@ -18,6 +19,9 @@ interface ByZonePrintViewProps {
   showGroupCode: boolean;
   showStudentCode: boolean;
   showMajor: boolean;
+  showZonePrefix?: boolean;
+  zoneTitleOverrides?: Record<string, string>;
+  onChangeZoneTitle?: (zoneId: string, val: string) => void;
   printDateStr: string;
   customVenue?: string;
   zoneVenueOverrides?: Record<string, string>;
@@ -36,6 +40,9 @@ export const ByZonePrintView: React.FC<ByZonePrintViewProps> = ({
   showGroupCode,
   showStudentCode,
   showMajor,
+  showZonePrefix = true,
+  zoneTitleOverrides,
+  onChangeZoneTitle,
   printDateStr,
   customVenue,
   zoneVenueOverrides,
@@ -58,6 +65,16 @@ export const ByZonePrintView: React.FC<ByZonePrintViewProps> = ({
           const sideTitleFull = sideBadge
             ? `${sideKey === 'SEC1' ? '👈' : '👉'} ${sideBadge} (${colRangeLabel})`
             : colRangeLabel;
+          const defaultZoneTitle = formatZoneDisplayName(zone, showZonePrefix);
+          const hasCustomTitle =
+            zoneTitleOverrides !== undefined && zoneTitleOverrides[zone.id] !== undefined;
+          const displayZoneName = hasCustomTitle
+            ? zoneTitleOverrides[zone.id]
+            : defaultZoneTitle;
+          const trimmedZoneName = displayZoneName.trim();
+          const zoneBadgeText = (zone.description || 'ผังประจำโซน').trim();
+          const shouldShowZoneBadge =
+            (showZonePrefix && !hasCustomTitle) || zoneBadgeText !== trimmedZoneName;
 
           return (
             <div
@@ -70,12 +87,36 @@ export const ByZonePrintView: React.FC<ByZonePrintViewProps> = ({
               {/* Top Header */}
               <div className="flex flex-col gap-2.5">
                 <div className="border-b-2 border-slate-800 pb-2.5 flex items-start justify-between gap-3">
-                  <div>
+                  <div className="min-w-0 flex-1">
                     <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
                       คณะพุทธศาสตร์ มหาวิทยาลัยมหาจุฬาลงกรณราชวิทยาลัย
                     </div>
                     <h2 className="text-base sm:text-xl font-black text-slate-900 tracking-tight flex flex-wrap items-center gap-2">
-                      <span>ผังที่นั่ง: {zone.name}</span>
+                      {onChangeZoneTitle ? (
+                        <span className="inline-flex items-center gap-1 max-w-full">
+                          <span className="print:hidden inline-flex items-center gap-1 max-w-full">
+                            <span className="shrink-0">
+                              {trimmedZoneName || defaultZoneTitle ? 'ผังที่นั่ง:' : 'ผังที่นั่ง'}
+                            </span>
+                            <input
+                              type="text"
+                              value={displayZoneName}
+                              onChange={(e) => onChangeZoneTitle(zone.id, e.target.value)}
+                              placeholder={defaultZoneTitle || 'คลิกเพิ่มชื่อหัวผัง'}
+                              title="คลิกเพื่อแก้ไขชื่อหัวผังที่นั่งเฉพาะโซนนี้ได้โดยตรง"
+                              className="bg-transparent border-b border-dashed border-transparent hover:border-blue-400 focus:border-blue-500 focus:bg-blue-50/40 focus:outline-hidden font-black text-slate-900 tracking-tight px-0.5 rounded-xs cursor-text max-w-full"
+                              style={{
+                                width: `${Math.max((displayZoneName || defaultZoneTitle || 'ชื่อหัวผัง').length + 2, 12)}ch`,
+                              }}
+                            />
+                          </span>
+                          <span className="hidden print:inline">
+                            {trimmedZoneName ? `ผังที่นั่ง: ${trimmedZoneName}` : 'ผังที่นั่ง'}
+                          </span>
+                        </span>
+                      ) : (
+                        <span>{trimmedZoneName ? `ผังที่นั่ง: ${trimmedZoneName}` : 'ผังที่นั่ง'}</span>
+                      )}
                       {sideBadge && (
                         <span
                           className={`text-xs font-black px-2.5 py-0.5 rounded-full border ${
@@ -87,9 +128,11 @@ export const ByZonePrintView: React.FC<ByZonePrintViewProps> = ({
                           {sideTitleFull}
                         </span>
                       )}
-                      <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300">
-                        {zone.description || 'ผังประจำโซน'}
-                      </span>
+                      {shouldShowZoneBadge && (
+                        <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300">
+                          {zoneBadgeText}
+                        </span>
+                      )}
                       {pg.totalPagesInSide > 1 && (
                         <span className="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-900 border border-blue-300">
                           แผ่นที่ {pg.pageIndexInSide + 1}/{pg.totalPagesInSide} (แถว {firstRowChar}–
@@ -176,7 +219,7 @@ export const ByZonePrintView: React.FC<ByZonePrintViewProps> = ({
                   }`}
                 >
                   {isContinuedPage
-                    ? `▲ ต่อจากหน้าก่อน • ${zone.name}${
+                    ? `▲ ต่อจากหน้าก่อน${trimmedZoneName ? ` • ${trimmedZoneName}` : ''}${
                         sideBadge ? ` • ${sideBadge} (${colRangeLabel})` : ''
                       } • แถว ${firstRowChar}–${lastRowChar} (ด้านหน้าหอประชุมอยู่ด้านบน) ▲`
                     : `▲ ทิศทางด้านหน้าเวที / แท่นบรรยาย / พระวิปัสสนาจารย์ (STAGE FRONT)${
@@ -198,7 +241,7 @@ export const ByZonePrintView: React.FC<ByZonePrintViewProps> = ({
                                 : 'bg-indigo-50 text-indigo-900 border-indigo-200'
                             }`}
                           >
-                            {zone.name} • {sideTitleFull}
+                            {trimmedZoneName ? `${trimmedZoneName} • ${sideTitleFull}` : sideTitleFull}
                           </th>
                         </tr>
                       )}
@@ -328,7 +371,7 @@ export const ByZonePrintView: React.FC<ByZonePrintViewProps> = ({
                     หมายเหตุการตรวจเช็ค:{' '}
                     {sideBadge && (
                       <span className="text-slate-600 font-semibold">
-                        ({zone.name} • {sideBadge})
+                        ({trimmedZoneName ? `${trimmedZoneName} • ${sideBadge}` : sideBadge})
                       </span>
                     )}
                   </div>
@@ -338,7 +381,7 @@ export const ByZonePrintView: React.FC<ByZonePrintViewProps> = ({
                   <div className="text-[10px] text-slate-400">
                     พิมพ์เมื่อ: {printDateStr} • หน้า {pageIdx + 1}/{zonePrintPages.length}
                     {pg.totalPagesInSide > 1
-                      ? ` (ชุด ${sideBadge || zone.name} แผ่น ${pg.pageIndexInSide + 1}/${pg.totalPagesInSide})`
+                      ? ` (ชุด ${sideBadge || trimmedZoneName || 'ผังที่นั่ง'} แผ่น ${pg.pageIndexInSide + 1}/${pg.totalPagesInSide})`
                       : ''}
                   </div>
                 </div>

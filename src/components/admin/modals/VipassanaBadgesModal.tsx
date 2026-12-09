@@ -40,6 +40,7 @@ import {
   DEFAULT_NO_QR_SETTINGS,
   DEFAULT_BACK_OFFSET_MM,
   A4_WIDTH_MM,
+  A4_HEIGHT_MM,
   A4_SHEET_WIDTH_PX,
   A4_SHEET_HEIGHT_PX,
   A4_BADGE_MARGIN_MM,
@@ -50,6 +51,7 @@ import {
   mmToA4SheetPx,
   getBadgeFontScale,
   getBadgeGridLayout,
+  getBadgeCropMarkPositionsMm,
   getBadgePresetConfig,
   buildPrintableBadgeSheets,
   isPractitionerEnglish,
@@ -58,6 +60,7 @@ import { VipassanaBadgeToolbar } from './badges/VipassanaBadgeToolbar';
 import { VipassanaBadgeSettingsDrawer } from './badges/VipassanaBadgeSettingsDrawer';
 import { VipassanaBadgeCardVertical } from './badges/VipassanaBadgeCardVertical';
 import { VipassanaBadgeCardHorizontal } from './badges/VipassanaBadgeCardHorizontal';
+import { DuplexPrintGuideBanner } from './badges/DuplexPrintGuideBanner';
 
 export type {
   BadgeLayoutMode,
@@ -107,6 +110,15 @@ export function VipassanaBadgesModal({
       return DEFAULT_BACK_OFFSET_MM;
     }
   });
+  const [showCropMarks, setShowCropMarks] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    try {
+      return window.localStorage.getItem('mcu_badge_show_crop_marks_v1') === 'true';
+    } catch {
+      return false;
+    }
+  });
+  const [isTestSheetPrinting, setIsTestSheetPrinting] = useState(false);
   const [colorTheme, setColorTheme] = useState<BadgeColorTheme>('GOLD');
   const [fontSize, setFontSize] = useState<BadgeFontSize>('MEDIUM');
   const [qrScale, setQrScale] = useState<QrScaleMode>('2X');
@@ -172,6 +184,13 @@ export function VipassanaBadgesModal({
     } catch {}
   };
 
+  const handleToggleCropMarks = (val: boolean) => {
+    setShowCropMarks(val);
+    try {
+      localStorage.setItem('mcu_badge_show_crop_marks_v1', String(val));
+    } catch {}
+  };
+
   // Inject authoritative A4 portrait @page + print rules at the end of document.head
   // while this modal is open so no background tab @page rule can override badge geometry.
   useEffect(() => {
@@ -217,6 +236,7 @@ export function VipassanaBadgesModal({
           padding: 0 !important;
         }
         #vipassana-badges-root .a4-print-sheet {
+          position: relative !important;
           width: ${A4_WIDTH_MM}mm !important;
           height: 296.8mm !important;
           min-height: 296.8mm !important;
@@ -233,6 +253,13 @@ export function VipassanaBadgesModal({
           border-radius: 0 !important;
           box-shadow: none !important;
           display: block !important;
+        }
+        #vipassana-badges-root.print-test-sheet-only .a4-sheet-wrapper:not([data-physical-sheet="1"]) {
+          display: none !important;
+        }
+        #vipassana-badges-root.print-test-sheet-only .a4-sheet-wrapper[data-test-sheet-last="true"] .a4-print-sheet {
+          page-break-after: auto !important;
+          break-after: auto !important;
         }
         #vipassana-badges-root .a4-badge-grid {
           width: 100% !important;
@@ -500,6 +527,7 @@ export function VipassanaBadgesModal({
 
   // Symmetrical A4 grid specification (rows, columns, badges per page)
   const gridLayout = useMemo(() => getBadgeGridLayout(layoutMode), [layoutMode]);
+  const cropMarkPositions = useMemo(() => getBadgeCropMarkPositionsMm(layoutMode), [layoutMode]);
   const badgesPerPage = gridLayout.badgesPerPage;
   const colsPerRow = gridLayout.cols;
 
@@ -538,12 +566,39 @@ export function VipassanaBadgesModal({
   };
 
   const handlePrintBadges = () => {
+    setIsTestSheetPrinting(false);
     try {
       window.print();
     } catch (err) {
       console.error('window.print error:', err);
       toast.error('ไม่สามารถเปิดคำสั่งพิมพ์ได้ กรุณาใช้ปุ่ม "ดาวน์โหลด → บันทึก PDF หรือ PNG" แทน');
     }
+  };
+
+  // Print only Physical Sheet 1 (pages 1-2 in DUPLEX_BOTH, or page 1 in single-side modes)
+  // so admins can check front/back alignment against light before printing the full batch.
+  const handlePrintTestSheet = () => {
+    setIsTestSheetPrinting(true);
+    let cleanedUp = false;
+    const cleanup = () => {
+      if (cleanedUp) return;
+      cleanedUp = true;
+      window.removeEventListener('afterprint', cleanup);
+      setIsTestSheetPrinting(false);
+    };
+    window.addEventListener('afterprint', cleanup, { once: true });
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        try {
+          window.print();
+        } catch (err) {
+          console.error('window.print test sheet error:', err);
+          toast.error('ไม่สามารถเปิดคำสั่งพิมพ์ได้ กรุณาใช้ปุ่ม "ดาวน์โหลด → บันทึก PDF" แทน');
+        } finally {
+          setTimeout(cleanup, 300);
+        }
+      });
+    });
   };
 
   // Export all pages directly to a multi-page A4 PDF file using the unified exporter
@@ -655,7 +710,9 @@ export function VipassanaBadgesModal({
   return (
     <div
       id="vipassana-badges-root"
-      className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 print:p-0 print:bg-white print:static print:block print:overflow-visible animate-in fade-in"
+      className={`fixed inset-0 z-50 overflow-y-auto bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 print:p-0 print:bg-white print:static print:block print:overflow-visible animate-in fade-in${
+        isTestSheetPrinting ? ' print-test-sheet-only' : ''
+      }`}
     >
       {/* Container */}
       <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-7xl max-h-[95vh] flex flex-col overflow-hidden print:shadow-none print:border-none print:max-h-none print:w-full print:p-0 print:static print:block print:overflow-visible print:h-auto animate-in fade-in zoom-in-95 duration-200">
@@ -866,30 +923,22 @@ export function VipassanaBadgesModal({
           )}
 
           {printSideMode === 'DUPLEX_BOTH' && filteredRegistrations.length > 0 && (
-            <div className="mb-4 max-w-[794px] mx-auto p-3 rounded-2xl bg-emerald-50 border border-emerald-300 text-emerald-950 text-xs flex flex-wrap items-center justify-between gap-2 shadow-2xs print:hidden">
-              <div className="space-y-0.5 leading-relaxed flex-1 min-w-0">
-                <div className="font-extrabold text-emerald-900">
-                  🖨️ โหมดพิมพ์ 2 หน้าอัตโนมัติ (หน้า–หลังสลับคู่) — ทั้งหมด {printableSheets.length} หน้า ({pages.length} แผ่น A4)
-                  {(backOffsetMm.xMm !== 0 || backOffsetMm.yMm !== 0) && (
-                    <span className="ml-2 inline-block px-2 py-0.5 rounded-full bg-emerald-200/80 text-emerald-950 text-[10.5px]">
-                      ชดเชยด้านหลัง: X {backOffsetMm.xMm > 0 ? `+${backOffsetMm.xMm}` : backOffsetMm.xMm} มม., Y {backOffsetMm.yMm > 0 ? `+${backOffsetMm.yMm}` : backOffsetMm.yMm} มม.
-                    </span>
-                  )}
-                </div>
-                <p className="text-[11px] text-emerald-800">
-                  ขอบหน้า–หลังสมมาตร 4 ด้าน ({A4_BADGE_MARGIN_MM} มม. เท่ากันทั้ง PDF และสั่งพิมพ์ A4) • ตั้งเครื่องพิมพ์เป็น <strong>ขนาดจริง 100% (Actual Size — ห้ามเลือกพอดีหน้า)</strong> + <strong>พิมพ์ 2 หน้า → พลิกตามขอบยาว (Flip on long edge)</strong>
-                </p>
-              </div>
-              {!isSettingsOpen && (
-                <button
-                  type="button"
-                  onClick={() => setIsSettingsOpen(true)}
-                  className="px-2.5 py-1.5 rounded-xl bg-white hover:bg-emerald-100/70 border border-emerald-300 text-emerald-900 font-bold text-[11px] shrink-0 cursor-pointer transition"
-                >
-                  ปรับชดเชย มม.
-                </button>
-              )}
-            </div>
+            <DuplexPrintGuideBanner
+              totalPrintablePages={printableSheets.length}
+              physicalSheetCount={pages.length}
+              colsPerRow={colsPerRow}
+              duplexBackStyle={duplexBackStyle}
+              holderMode={holderMode}
+              backOffsetMm={backOffsetMm}
+              showCropMarks={showCropMarks}
+              isSettingsOpen={isSettingsOpen}
+              isExporting={isExportingPdf || isExportingPng}
+              onOpenSettings={() => setIsSettingsOpen(true)}
+              onToggleCropMarks={() => handleToggleCropMarks(!showCropMarks)}
+              onExportPdf={handleExportPdf}
+              onPrintTestSheet={handlePrintTestSheet}
+              onPrint={handlePrintBadges}
+            />
           )}
 
           {filteredRegistrations.length === 0 ? (
@@ -929,9 +978,15 @@ export function VipassanaBadgesModal({
                       gap: `${A4_BADGE_GAP_PX}px`,
                     };
 
+                const isLastPageOfFirstSheet =
+                  sheet.physicalSheetNumber === 1 &&
+                  (printableSheets[sheetIdx + 1]?.physicalSheetNumber !== 1);
+
                 return (
                 <div
                   key={sheet.sheetKey}
+                  data-physical-sheet={sheet.physicalSheetNumber}
+                  data-test-sheet-last={isLastPageOfFirstSheet ? 'true' : undefined}
                   className="a4-sheet-wrapper mx-auto w-[794px] print:w-full"
                 >
                   {/* Screen-only Sheet Indicator (placed OUTSIDE the captured A4 sheet so PDF/PNG capture is 100% pure A4 geometry) */}
@@ -970,8 +1025,40 @@ export function VipassanaBadgesModal({
                       height: `${A4_SHEET_HEIGHT_PX}px`,
                       padding: `${A4_BADGE_MARGIN_PX}px`,
                     }}
-                    className="a4-print-sheet bg-white rounded-2xl border border-slate-200 print:border-none shadow-sm print:shadow-none box-border overflow-hidden"
+                    className="a4-print-sheet relative bg-white rounded-2xl border border-slate-200 print:border-none shadow-sm print:shadow-none box-border overflow-hidden"
                   >
+                    {/* Optional Guillotine Crop Marks in 7mm outer margin (pure mm SVG, follows back-side calibration offset) */}
+                    {showCropMarks && (
+                      <svg
+                        viewBox={`0 0 ${A4_WIDTH_MM} ${A4_HEIGHT_MM}`}
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 w-full h-full z-20"
+                      >
+                        <g
+                          transform={
+                            hasBackCalibration
+                              ? `translate(${backOffsetMm.xMm}, ${backOffsetMm.yMm})`
+                              : undefined
+                          }
+                          stroke="#64748b"
+                          strokeWidth="0.25"
+                          strokeLinecap="square"
+                        >
+                          {cropMarkPositions.xLinesMm.map((xMm, i) => (
+                            <React.Fragment key={`cx-${i}`}>
+                              <line x1={xMm} y1={1.5} x2={xMm} y2={5.5} />
+                              <line x1={xMm} y1={A4_HEIGHT_MM - 5.5} x2={xMm} y2={A4_HEIGHT_MM - 1.5} />
+                            </React.Fragment>
+                          ))}
+                          {cropMarkPositions.yLinesMm.map((yMm, i) => (
+                            <React.Fragment key={`cy-${i}`}>
+                              <line x1={1.5} y1={yMm} x2={5.5} y2={yMm} />
+                              <line x1={A4_WIDTH_MM - 5.5} y1={yMm} x2={A4_WIDTH_MM - 1.5} y2={yMm} />
+                            </React.Fragment>
+                          ))}
+                        </g>
+                      </svg>
+                    )}
                     {/* Grid of badges on this A4 sheet — equal columns & equal rows for exact Front/Back frame alignment */}
                     <div
                       style={backGridStyle}
@@ -1105,6 +1192,8 @@ export function VipassanaBadgesModal({
           setDuplexBackStyle={setDuplexBackStyle}
           backOffsetMm={backOffsetMm}
           onBackOffsetChange={handleBackOffsetChange}
+          showCropMarks={showCropMarks}
+          onToggleCropMarks={handleToggleCropMarks}
           watermarkMode={watermarkMode}
           setWatermarkMode={setWatermarkMode}
           watermarkOpacity={watermarkOpacity}

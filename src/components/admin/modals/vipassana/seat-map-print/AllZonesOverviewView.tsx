@@ -4,6 +4,7 @@ import React from 'react';
 import type { StudentEvent, EventRegistration, EventSeatingConfig } from '@/types/event';
 import { detectParticipantStatus, STATUS_THEMES } from '@/services/events/seatingUtils';
 import { formatSeatCode, getZoneColumnSections, formatRowLabel } from '../seat-map';
+import { formatZoneDisplayName } from './printHelpers';
 import type { PrintColorMode, PrintSideFilter, SeatMapStats } from './types';
 
 interface AllZonesOverviewViewProps {
@@ -17,6 +18,9 @@ interface AllZonesOverviewViewProps {
   showNames: boolean;
   showGroupCode: boolean;
   showStudentCode: boolean;
+  showZonePrefix?: boolean;
+  zoneTitleOverrides?: Record<string, string>;
+  onChangeZoneTitle?: (zoneId: string, val: string) => void;
   printDateStr: string;
   customVenue?: string;
   setCustomVenue?: (val: string) => void;
@@ -33,6 +37,9 @@ export const AllZonesOverviewView: React.FC<AllZonesOverviewViewProps> = ({
   showNames,
   showGroupCode,
   showStudentCode,
+  showZonePrefix = true,
+  zoneTitleOverrides,
+  onChangeZoneTitle,
   printDateStr,
   customVenue,
   setCustomVenue,
@@ -136,6 +143,16 @@ export const AllZonesOverviewView: React.FC<AllZonesOverviewViewProps> = ({
               ? `👉 ฝั่ง II (ฝั่งขวา) • ${sections.section2Label}`
               : '';
           if (activeCols.length === 0) return null;
+          const defaultZoneTitle = formatZoneDisplayName(zone, showZonePrefix);
+          const hasCustomTitle =
+            zoneTitleOverrides !== undefined && zoneTitleOverrides[zone.id] !== undefined;
+          const displayZoneName = hasCustomTitle
+            ? zoneTitleOverrides[zone.id]
+            : defaultZoneTitle;
+          const trimmedZoneName = displayZoneName.trim();
+          const showOverviewDesc =
+            (showZonePrefix && !hasCustomTitle) ||
+            (zone.description || '').trim() !== trimmedZoneName;
 
           return (
             <div
@@ -146,7 +163,24 @@ export const AllZonesOverviewView: React.FC<AllZonesOverviewViewProps> = ({
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-1.5">
                 <div className="font-extrabold text-xs sm:text-sm text-slate-800 flex flex-wrap items-center gap-2">
                   <span className="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block" />
-                  <span>{zone.name}</span>
+                  {onChangeZoneTitle ? (
+                    <>
+                      <input
+                        type="text"
+                        value={displayZoneName}
+                        onChange={(e) => onChangeZoneTitle(zone.id, e.target.value)}
+                        placeholder={defaultZoneTitle || 'ระบุชื่อโซน'}
+                        title="คลิกเพื่อแก้ไขชื่อโซนนี้ได้โดยตรง"
+                        className="print:hidden bg-transparent border-b border-dashed border-transparent hover:border-blue-400 focus:border-blue-500 focus:bg-blue-50/40 focus:outline-hidden font-extrabold text-xs sm:text-sm text-slate-800 px-0.5 rounded-xs cursor-text max-w-full"
+                        style={{
+                          width: `${Math.max((displayZoneName || defaultZoneTitle || 'ชื่อโซน').length + 2, 10)}ch`,
+                        }}
+                      />
+                      {trimmedZoneName && <span className="hidden print:inline">{trimmedZoneName}</span>}
+                    </>
+                  ) : (
+                    trimmedZoneName && <span>{trimmedZoneName}</span>
+                  )}
                   {activeSideLabel && (
                     <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-orange-100 text-orange-900 border border-orange-300">
                       {activeSideLabel}
@@ -156,7 +190,9 @@ export const AllZonesOverviewView: React.FC<AllZonesOverviewViewProps> = ({
                     ({zone.rows} แถว × {activeCols.length} คอลัมน์ = {zone.rows * activeCols.length} ที่นั่ง)
                   </span>
                 </div>
-                <span className="text-[11px] text-slate-500">{zone.description || ''}</span>
+                {showOverviewDesc && (
+                  <span className="text-[11px] text-slate-500">{zone.description || ''}</span>
+                )}
               </div>
 
               {/* Column Numbers Header */}

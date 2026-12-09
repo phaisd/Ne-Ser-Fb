@@ -165,6 +165,49 @@ export function getPeriodText(event: StudentEvent, isEn: boolean): string {
   return `${s} - ${e}`;
 }
 
+function unwrapOuterParentheses(text: string): string {
+  const trimmed = text.trim();
+  if (!trimmed.startsWith('(') || !trimmed.endsWith(')')) {
+    return trimmed;
+  }
+  let depth = 0;
+  for (let i = 0; i < trimmed.length; i++) {
+    const ch = trimmed[i];
+    if (ch === '(') depth++;
+    else if (ch === ')') depth--;
+    if (depth === 0 && i < trimmed.length - 1) {
+      return trimmed;
+    }
+  }
+  return depth === 0 ? trimmed.slice(1, -1).trim() : trimmed;
+}
+
+const ZONE_PREFIX_PATTERN =
+  /^(?:โซน(?:ที่)?|zone)(?:\s*[A-Za-z0-9]+(?:-[A-Za-z0-9]+)?|\s+[^\s(\-:–—•|/]+)?(?=$|[\s(\-:–—•|/])(?:\s*[-:–—•|/]\s*|\s*)/i;
+
+/**
+ * Formats a SeatZone title for printed seating charts.
+ * When `showZonePrefix` is false, strips leading zone labels such as "โซน A", "โซนที่ 1", or "Zone B"
+ * and cleanly unwraps outer parentheses (e.g. "โซน A (ห้อง 1)" -> "ห้อง 1").
+ */
+export function formatZoneDisplayName(
+  zone: Pick<SeatZone, 'name' | 'description'>,
+  showZonePrefix: boolean
+): string {
+  const rawName = (zone.name || '').trim();
+  if (showZonePrefix) return rawName;
+
+  const stripped = rawName.replace(ZONE_PREFIX_PATTERN, '').trim();
+  const unwrapped = unwrapOuterParentheses(stripped);
+  if (unwrapped) return unwrapped;
+
+  const desc = (zone.description || '').trim();
+  if (desc && !/^แถวผังที่นั่งโซน\s/i.test(desc)) {
+    return desc;
+  }
+  return '';
+}
+
 export function computeSeatMapStats(
   zones: SeatZone[],
   disabledSet: Set<string>,
@@ -425,9 +468,19 @@ export async function exportSeatMapToPng(params: {
   eventTitle: string;
   zonePrintPages: ZonePrintPageItem[];
   displayedGroupRosters: GroupRosterItem[];
+  showZonePrefix?: boolean;
+  zoneTitleOverrides?: Record<string, string>;
   onProgress: (msg: string) => void;
 }): Promise<void> {
-  const { printMode, eventTitle, zonePrintPages, displayedGroupRosters, onProgress } = params;
+  const {
+    printMode,
+    eventTitle,
+    zonePrintPages,
+    displayedGroupRosters,
+    showZonePrefix = true,
+    zoneTitleOverrides,
+    onProgress,
+  } = params;
   const cleanEventTitle = eventTitle.replace(/[\/\\:*?"<>|]/g, '_').slice(0, 40);
   const today = new Date().toISOString().slice(0, 10);
 
@@ -466,11 +519,14 @@ export async function exportSeatMapToPng(params: {
   } else if (printMode === 'BY_ZONE') {
     for (let i = 0; i < zonePrintPages.length; i++) {
       const pg = zonePrintPages[i];
+      const overrideTitle = zoneTitleOverrides?.[pg.zone.id]?.trim();
+      const zoneTitle =
+        overrideTitle || formatZoneDisplayName(pg.zone, showZonePrefix) || pg.zone.name;
       const sideSuffix =
         pg.sideKey === 'SEC1' ? '_ฝั่งI' : pg.sideKey === 'SEC2' ? '_ฝั่งII' : '';
       const pageSuffix = pg.totalPagesInSide > 1 ? `_หน้า${pg.pageIndexInSide + 1}` : '';
       onProgress(
-        `กำลังบันทึกภาพ ${pg.zone.name}${pg.sideBadge ? ` (${pg.sideBadge})` : ''}${
+        `กำลังบันทึกภาพ ${zoneTitle}${pg.sideBadge ? ` (${pg.sideBadge})` : ''}${
           pg.totalPagesInSide > 1 ? ` หน้า ${pg.pageIndexInSide + 1}/${pg.totalPagesInSide}` : ''
         } (${i + 1}/${zonePrintPages.length})...`
       );
@@ -478,7 +534,7 @@ export async function exportSeatMapToPng(params: {
       if (el) {
         await captureAndDownload(
           el,
-          `ผังที่นั่ง_${pg.zone.name.replace(/[\/\\:*?"<>|\s]/g, '_')}${sideSuffix}${pageSuffix}_${today}.png`
+          `ผังที่นั่ง_${zoneTitle.replace(/[\/\\:*?"<>|\s]/g, '_')}${sideSuffix}${pageSuffix}_${today}.png`
         );
         if (zonePrintPages.length > 1) {
           await new Promise((r) => setTimeout(r, 400));

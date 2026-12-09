@@ -18,6 +18,7 @@ import {
   getEnglishStatusLabel,
   getVenueText,
   getEffectiveAdvisor,
+  formatZoneDisplayName,
 } from './seat-map-print/printHelpers';
 
 // Test grouping and sorting logic used in ROSTER_BY_GROUP mode
@@ -291,6 +292,51 @@ describe('Vipassana SeatMap Print Modal - Group Roster Logic', () => {
           orientation: 'PORTRAIT',
         })
       ).toBe(46);
+    });
+
+    it('formats zone display names with or without leading zone prefix (e.g. "โซน A")', () => {
+      const zoneWithParens = {
+        name: 'โซน A (ที่นั่งปฏิบัติและทำวัตร ห้อง 1)',
+        description: 'ที่นั่งปฏิบัติและทำวัตร ห้อง 1',
+      };
+      expect(formatZoneDisplayName(zoneWithParens, true)).toBe(
+        'โซน A (ที่นั่งปฏิบัติและทำวัตร ห้อง 1)'
+      );
+      expect(formatZoneDisplayName(zoneWithParens, false)).toBe('ที่นั่งปฏิบัติและทำวัตร ห้อง 1');
+
+      // Handles nested parentheses cleanly
+      expect(
+        formatZoneDisplayName({ name: 'โซน A (อาคารวิปัสสนา (ห้อง 1))' }, false)
+      ).toBe('อาคารวิปัสสนา (ห้อง 1)');
+
+      // Preserves separate sibling parenthetical groups without corrupting brackets
+      expect(formatZoneDisplayName({ name: 'โซน B (ห้อง 2) (ชั้น 1)' }, false)).toBe(
+        '(ห้อง 2) (ชั้น 1)'
+      );
+
+      // Handles hyphen/colon separators and English Zone prefix
+      expect(formatZoneDisplayName({ name: 'โซน A - ห้องปฏิบัติธรรม 1' }, false)).toBe(
+        'ห้องปฏิบัติธรรม 1'
+      );
+      expect(formatZoneDisplayName({ name: 'Zone B: Meditation Hall 2' }, false)).toBe(
+        'Meditation Hall 2'
+      );
+      expect(formatZoneDisplayName({ name: 'โซนที่ 1 (ห้อง 1)' }, false)).toBe('ห้อง 1');
+      expect(formatZoneDisplayName({ name: 'โซน A-1 (ห้อง 1)' }, false)).toBe('ห้อง 1');
+
+      // Falls back to meaningful description when zone name is only "โซน A"
+      expect(
+        formatZoneDisplayName({ name: 'โซน A', description: 'ที่นั่งปฏิบัติและทำวัตร ห้อง 1' }, false)
+      ).toBe('ที่นั่งปฏิบัติและทำวัตร ห้อง 1');
+
+      // Ignores auto-generated boilerplate description containing "โซน"
+      expect(
+        formatZoneDisplayName({ name: 'โซน B', description: 'แถวผังที่นั่งโซน B' }, false)
+      ).toBe('');
+
+      // Leaves non-prefixed names and Thai compound words intact
+      expect(formatZoneDisplayName({ name: 'ห้องปฏิบัติธรรม 1' }, false)).toBe('ห้องปฏิบัติธรรม 1');
+      expect(formatZoneDisplayName({ name: 'โซนปฏิบัติธรรม' }, false)).toBe('โซนปฏิบัติธรรม');
     });
   });
 });

@@ -46,6 +46,10 @@ interface PrintSettingsDrawerProps {
   setShowStudentCode: (val: boolean) => void;
   showMajor: boolean;
   setShowMajor: (val: boolean) => void;
+  showZonePrefix: boolean;
+  setShowZonePrefix: (val: boolean) => void;
+  hasZoneTitleOverrides?: boolean;
+  onResetZoneTitles?: () => void;
   docLanguage: DocLanguageMode;
   setDocLanguage: (val: DocLanguageMode) => void;
   colorMode: PrintColorMode;
@@ -91,6 +95,10 @@ export const PrintSettingsDrawer: React.FC<PrintSettingsDrawerProps> = ({
   setShowStudentCode,
   showMajor,
   setShowMajor,
+  showZonePrefix,
+  setShowZonePrefix,
+  hasZoneTitleOverrides = false,
+  onResetZoneTitles,
   docLanguage,
   setDocLanguage,
   colorMode,
@@ -346,8 +354,31 @@ export const PrintSettingsDrawer: React.FC<PrintSettingsDrawerProps> = ({
               )}
 
               <div className="space-y-1.5 pt-1">
-                <label className="text-[11px] font-semibold text-slate-600">ข้อมูลที่แสดงบนช่องที่นั่ง</label>
+                <label className="text-[11px] font-semibold text-slate-600">ข้อมูลที่แสดงบนหัวผังและช่องที่นั่ง</label>
                 <div className="space-y-1 bg-slate-50 p-2 rounded-xl border border-slate-200/80">
+                  <label className="flex items-center justify-between px-1.5 py-1 rounded hover:bg-white cursor-pointer">
+                    <span className="font-medium text-slate-700">แสดงชื่อโซน (เช่น โซน A) บนหัวผัง</span>
+                    <input
+                      type="checkbox"
+                      checked={showZonePrefix}
+                      onChange={(e) => setShowZonePrefix(e.target.checked)}
+                      className="rounded text-blue-600 w-4 h-4 cursor-pointer"
+                    />
+                  </label>
+                  <div className="px-1.5 pb-1 flex items-center justify-between gap-2 text-[10px] text-slate-500">
+                    <span>💡 คลิกแก้ชื่อหัวผังแต่ละโซนบนกระดาษได้โดยตรง</span>
+                    {hasZoneTitleOverrides && onResetZoneTitles && (
+                      <button
+                        type="button"
+                        onClick={onResetZoneTitles}
+                        className="text-[10px] font-bold text-blue-700 hover:underline inline-flex items-center gap-0.5 cursor-pointer shrink-0"
+                        title="คืนค่าชื่อหัวผังทุกโซนกลับเป็นค่าอัตโนมัติ"
+                      >
+                        <RotateCcw className="w-2.5 h-2.5" />
+                        <span>รีเซ็ตหัวผัง</span>
+                      </button>
+                    )}
+                  </div>
                   <label className="flex items-center justify-between px-1.5 py-1 rounded hover:bg-white cursor-pointer">
                     <span className="font-medium text-slate-700">แสดงชื่อผู้เข้าที่นั่ง</span>
                     <input

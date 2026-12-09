@@ -7,6 +7,8 @@ import {
   FileText,
   Users,
   SlidersHorizontal,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import type { EventSeatingConfig } from '@/types/event';
 import type {
@@ -29,6 +31,8 @@ interface PrintConfigBarProps {
   hasHiddenColumns: boolean;
   colorMode: PrintColorMode;
   orientation: PrintOrientation;
+  showZonePrefix: boolean;
+  setShowZonePrefix: (val: boolean) => void;
   isSettingsOpen: boolean;
   onToggleSettings: () => void;
 }
@@ -46,6 +50,8 @@ export const PrintConfigBar: React.FC<PrintConfigBarProps> = ({
   hasHiddenColumns,
   colorMode,
   orientation,
+  showZonePrefix,
+  setShowZonePrefix,
   isSettingsOpen,
   onToggleSettings,
 }) => {
@@ -130,6 +136,32 @@ export const PrintConfigBar: React.FC<PrintConfigBarProps> = ({
               ))}
             </select>
           </div>
+        )}
+
+        {/* Quick Toggle: Show/Hide Zone Prefix (e.g. "โซน A") in Seat Map Modes */}
+        {!isRosterMode && (
+          <button
+            type="button"
+            onClick={() => setShowZonePrefix(!showZonePrefix)}
+            aria-pressed={showZonePrefix}
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl font-bold text-xs transition cursor-pointer border shadow-2xs whitespace-nowrap ${
+              showZonePrefix
+                ? 'bg-white hover:bg-slate-100 text-slate-700 border-slate-300'
+                : 'bg-amber-50 hover:bg-amber-100 text-amber-900 border-amber-300'
+            }`}
+            title={
+              showZonePrefix
+                ? 'คลิกเพื่อซ่อนข้อความชื่อโซน (เช่น "โซน A") บนหัวผังที่นั่ง'
+                : 'คลิกเพื่อแสดงข้อความชื่อโซน (เช่น "โซน A") บนหัวผังที่นั่ง'
+            }
+          >
+            {showZonePrefix ? (
+              <Eye className="w-3.5 h-3.5 text-blue-600" />
+            ) : (
+              <EyeOff className="w-3.5 h-3.5 text-amber-700" />
+            )}
+            <span>{showZonePrefix ? 'แสดงชื่อโซน' : 'ซ่อนชื่อโซน'}</span>
+          </button>
         )}
 
         {/* Contextual Primary Filter: Group (Mode 4) */}

@@ -14,6 +14,7 @@ import {
   Tag,
   Move,
   RotateCcw,
+  Scissors,
 } from 'lucide-react';
 import type {
   BadgeLayoutMode,
@@ -50,6 +51,8 @@ interface VipassanaBadgeSettingsDrawerProps {
   setDuplexBackStyle: (s: BadgeDuplexBackStyle) => void;
   backOffsetMm: BadgeBackOffsetMm;
   onBackOffsetChange: (offset: BadgeBackOffsetMm) => void;
+  showCropMarks?: boolean;
+  onToggleCropMarks?: (val: boolean) => void;
   watermarkMode: WatermarkMode;
   setWatermarkMode: (m: WatermarkMode) => void;
   watermarkOpacity: number;
@@ -98,6 +101,8 @@ export const VipassanaBadgeSettingsDrawer: React.FC<VipassanaBadgeSettingsDrawer
   setDuplexBackStyle,
   backOffsetMm,
   onBackOffsetChange,
+  showCropMarks = false,
+  onToggleCropMarks,
   watermarkMode,
   setWatermarkMode,
   watermarkOpacity,
@@ -335,6 +340,28 @@ export const VipassanaBadgeSettingsDrawer: React.FC<VipassanaBadgeSettingsDrawer
               </div>
             </div>
           </div>
+
+          {onToggleCropMarks && (
+            <label className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200 hover:bg-slate-100/70 cursor-pointer transition">
+              <div className="flex items-center gap-2 min-w-0">
+                <Scissors className="w-3.5 h-3.5 text-slate-600 shrink-0" />
+                <div className="min-w-0">
+                  <div className="font-bold text-slate-800 text-[11px]">
+                    เส้นเล็งตัดกระดาษ (Crop Marks)
+                  </div>
+                  <div className="text-[10px] text-slate-500 truncate">
+                    ขีดเล็งขอบ A4 สำหรับตัดด้วยกิโยติน/คัตเตอร์
+                  </div>
+                </div>
+              </div>
+              <input
+                type="checkbox"
+                checked={showCropMarks}
+                onChange={(e) => onToggleCropMarks(e.target.checked)}
+                className="rounded text-purple-600 w-4 h-4 cursor-pointer shrink-0"
+              />
+            </label>
+          )}
 
           {printSideMode === 'DUPLEX_BOTH' && (
             <div className="space-y-1">

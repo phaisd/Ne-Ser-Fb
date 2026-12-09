@@ -23,6 +23,7 @@ import {
   clampBadgeBackOffset,
   mmToA4SheetPx,
   getBadgeSheetFrameMetrics,
+  getBadgeCropMarkPositionsMm,
   getBadgeFontScale,
   getBadgeGridLayout,
   getBadgeColumnsPerRow,
@@ -414,6 +415,20 @@ describe('Vipassana Badges Formatting Helpers', () => {
       expect(mmToA4SheetPx(0)).toBe(0);
       expect(Math.abs(mmToA4SheetPx(210) - A4_SHEET_WIDTH_PX)).toBeLessThan(0.01);
       expect(mmToA4SheetPx(-1)).toBe(-3.78);
+    });
+
+    it('computes symmetrical guillotine crop mark coordinates in mm matching every card edge', () => {
+      const marks3x3 = getBadgeCropMarkPositionsMm('NINE_3X3_PER_PAGE');
+      expect(marks3x3.xLinesMm).toHaveLength(6); // 3 cols x 2 edges
+      expect(marks3x3.yLinesMm).toHaveLength(6); // 3 rows x 2 edges
+      expect(marks3x3.xLinesMm[0]).toBe(A4_BADGE_MARGIN_MM);
+      expect(Math.abs(marks3x3.xLinesMm[5] - (A4_WIDTH_MM - A4_BADGE_MARGIN_MM))).toBeLessThan(0.01);
+      expect(marks3x3.yLinesMm[0]).toBe(A4_BADGE_MARGIN_MM);
+      expect(Math.abs(marks3x3.yLinesMm[5] - (A4_HEIGHT_MM - A4_BADGE_MARGIN_MM))).toBeLessThan(0.01);
+
+      const marks2x4 = getBadgeCropMarkPositionsMm('EIGHT_PER_PAGE');
+      expect(marks2x4.xLinesMm).toHaveLength(4);
+      expect(marks2x4.yLinesMm).toHaveLength(8);
     });
   });
 });
