@@ -21,6 +21,7 @@ import { downloadCsvFile } from '@/lib/utils/csv-helpers';
 import { exportMultiPagePdf } from '@/lib/utils/pdf-export';
 import { captureElementToCanvas } from '@/lib/utils/dom-capture';
 import { extractThaiYear } from '@/lib/utils/thai-formatters';
+import { syncDynamicPrintStyle } from '@/lib/print/a4PrintStyles';
 
 import {
   type BadgeLayoutMode,
@@ -35,9 +36,18 @@ import {
   type BadgeFontScale,
   type BadgeNoQrCustomSettings,
   type BadgePresetId,
+  type BadgeBackOffsetMm,
   DEFAULT_NO_QR_SETTINGS,
+  DEFAULT_BACK_OFFSET_MM,
+  A4_WIDTH_MM,
   A4_SHEET_WIDTH_PX,
   A4_SHEET_HEIGHT_PX,
+  A4_BADGE_MARGIN_MM,
+  A4_BADGE_MARGIN_PX,
+  A4_BADGE_GAP_MM,
+  A4_BADGE_GAP_PX,
+  clampBadgeBackOffset,
+  mmToA4SheetPx,
   getBadgeFontScale,
   getBadgeGridLayout,
   getBadgePresetConfig,
@@ -87,6 +97,16 @@ export function VipassanaBadgesModal({
   });
   const [printSideMode, setPrintSideMode] = useState<BadgePrintSideMode>('FRONT');
   const [duplexBackStyle, setDuplexBackStyle] = useState<BadgeDuplexBackStyle>('NO_QR_TEXT');
+  const [backOffsetMm, setBackOffsetMm] = useState<BadgeBackOffsetMm>(() => {
+    if (typeof window === 'undefined') return DEFAULT_BACK_OFFSET_MM;
+    try {
+      const saved = window.localStorage.getItem('mcu_badge_back_offset_v1');
+      if (!saved) return DEFAULT_BACK_OFFSET_MM;
+      return clampBadgeBackOffset(JSON.parse(saved));
+    } catch {
+      return DEFAULT_BACK_OFFSET_MM;
+    }
+  });
   const [colorTheme, setColorTheme] = useState<BadgeColorTheme>('GOLD');
   const [fontSize, setFontSize] = useState<BadgeFontSize>('MEDIUM');
   const [qrScale, setQrScale] = useState<QrScaleMode>('2X');
@@ -143,6 +163,98 @@ export function VipassanaBadgesModal({
       localStorage.setItem('mcu_badge_holder_mode_v1', mode);
     } catch {}
   };
+
+  const handleBackOffsetChange = (next: BadgeBackOffsetMm) => {
+    const clamped = clampBadgeBackOffset(next);
+    setBackOffsetMm(clamped);
+    try {
+      localStorage.setItem('mcu_badge_back_offset_v1', JSON.stringify(clamped));
+    } catch {}
+  };
+
+  // Inject authoritative A4 portrait @page + print rules at the end of document.head
+  // while this modal is open so no background tab @page rule can override badge geometry.
+  useEffect(() => {
+    if (!isOpen) return;
+    const printCss = `
+      @media print {
+        @page {
+          size: A4 portrait;
+          margin: 0;
+        }
+        html, body {
+          height: auto !important;
+          min-height: 100% !important;
+          overflow: visible !important;
+          background: white !important;
+          margin: 0 !important;
+          padding: 0 !important;
+        }
+        body {
+          -webkit-print-color-adjust: exact !important;
+          print-color-adjust: exact !important;
+        }
+        #vipassana-badges-root,
+        #vipassana-badges-root * {
+          visibility: visible !important;
+        }
+        #vipassana-badges-root {
+          position: static !important;
+          display: block !important;
+          width: ${A4_WIDTH_MM}mm !important;
+          height: auto !important;
+          overflow: visible !important;
+          margin: 0 auto !important;
+          padding: 0 !important;
+          background: white !important;
+        }
+        .print\\:hidden, .no-print {
+          display: none !important;
+        }
+        #vipassana-badges-root .a4-sheet-wrapper {
+          width: ${A4_WIDTH_MM}mm !important;
+          margin: 0 auto !important;
+          padding: 0 !important;
+        }
+        #vipassana-badges-root .a4-print-sheet {
+          width: ${A4_WIDTH_MM}mm !important;
+          height: 296.8mm !important;
+          min-height: 296.8mm !important;
+          max-height: 296.8mm !important;
+          padding: ${A4_BADGE_MARGIN_MM}mm !important;
+          page-break-after: always !important;
+          break-after: page !important;
+          page-break-inside: avoid !important;
+          break-inside: avoid !important;
+          overflow: hidden !important;
+          box-sizing: border-box !important;
+          margin: 0 auto !important;
+          border: none !important;
+          border-radius: 0 !important;
+          box-shadow: none !important;
+          display: block !important;
+        }
+        #vipassana-badges-root .a4-badge-grid {
+          width: 100% !important;
+          height: 100% !important;
+          gap: ${A4_BADGE_GAP_MM}mm !important;
+        }
+        #vipassana-badges-root .a4-badge-grid-calibrated {
+          position: relative !important;
+          left: var(--badge-back-offset-x-mm, 0mm) !important;
+          top: var(--badge-back-offset-y-mm, 0mm) !important;
+        }
+        #vipassana-badges-root .a4-sheet-wrapper:last-of-type .a4-print-sheet,
+        #vipassana-badges-root .a4-sheet-wrapper:last-child .a4-print-sheet,
+        #vipassana-badges-root .a4-print-sheet:last-of-type,
+        #vipassana-badges-root .a4-print-sheet:last-child {
+          page-break-after: auto !important;
+          break-after: auto !important;
+        }
+      }
+    `;
+    return syncDynamicPrintStyle('vipassana-badges-print-style', printCss);
+  }, [isOpen]);
 
   const handleApplyPreset = (presetId: BadgePresetId) => {
     const preset = getBadgePresetConfig(presetId);
@@ -709,7 +821,7 @@ export function VipassanaBadgesModal({
           setSearchQuery={setSearchQuery}
         />
 
-        {/* EMBEDDED PRINT STYLES FOR EXACT MULTI-PAGE A4 OUTPUT WITHOUT BLANK PAGES */}
+        {/* BADGE TYPOGRAPHY FONTS (A4 @media print rules are synced dynamically to document.head) */}
         <style>{`
               @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Sarabun:wght@300;400;500;600;700;800&display=swap');
 
@@ -720,66 +832,6 @@ export function VipassanaBadgesModal({
               .badge-font-en {
                 font-family: 'Cinzel', 'Playfair Display', 'Georgia', serif !important;
               }
-
-              @media print {
-                @page {
-                  size: A4 portrait;
-                  margin: 6mm 5mm;
-                }
-                html, body {
-                  height: auto !important;
-                  min-height: 100% !important;
-                  overflow: visible !important;
-                  background: white !important;
-                  margin: 0 !important;
-                  padding: 0 !important;
-                }
-                body {
-                  -webkit-print-color-adjust: exact !important;
-                  print-color-adjust: exact !important;
-                }
-                #vipassana-badges-root,
-                #vipassana-badges-root * {
-                  visibility: visible !important;
-                }
-                #vipassana-badges-root {
-                  position: static !important;
-                  display: block !important;
-                  width: 100% !important;
-                  height: auto !important;
-                  overflow: visible !important;
-                  margin: 0 !important;
-                  padding: 0 !important;
-                  background: white !important;
-                }
-                .print\\:hidden, .no-print {
-                  display: none !important;
-                }
-                .a4-print-sheet {
-                  width: 100% !important;
-                  height: 284mm !important;
-                  min-height: 284mm !important;
-                  max-height: 284mm !important;
-                  page-break-after: always !important;
-                  break-after: page !important;
-                  page-break-inside: avoid !important;
-                  break-inside: avoid !important;
-                  overflow: hidden !important;
-                  box-sizing: border-box !important;
-                  margin: 0 auto !important;
-                  padding: 0 !important;
-                  display: flex !important;
-                  flex-direction: column !important;
-                  justify-content: flex-start !important;
-                }
-                .a4-sheet-wrapper:last-of-type .a4-print-sheet,
-                .a4-sheet-wrapper:last-child .a4-print-sheet,
-                .a4-print-sheet:last-of-type,
-                .a4-print-sheet:last-child {
-                  page-break-after: auto !important;
-                  break-after: auto !important;
-                }
-              }
             `}</style>
 
         {/* WORKSPACE: LIVE A4 PREVIEW + OPTIONAL SIDE SETTINGS DRAWER */}
@@ -788,27 +840,55 @@ export function VipassanaBadgesModal({
         <div id="vipassana-badges-print-area" className="flex-1 min-w-0 overflow-auto p-3 sm:p-5 bg-slate-100/70 print:p-0 print:bg-white print:overflow-visible">
           {printSideMode === 'BACK_MIRROR' && filteredRegistrations.length > 0 && (
             <div className="mb-4 max-w-[794px] mx-auto p-3 rounded-2xl bg-amber-50 border border-amber-300 text-amber-950 text-xs flex flex-wrap items-center justify-between gap-2 shadow-2xs print:hidden">
-              <div className="space-y-0.5 leading-relaxed">
+              <div className="space-y-0.5 leading-relaxed flex-1 min-w-0">
                 <div className="font-extrabold text-amber-900">
-                  🔄 กำลังอยู่ในโหมด &quot;พิมพ์ด้านหลัง (ประกบหน้า-หลัง)&quot; — เรียงสลับซ้าย-ขวาแต่ละแถว ({Array.from({ length: colsPerRow }, (_, i) => colsPerRow - i).join(' | ')})
+                  🔄 โหมด &quot;พิมพ์ด้านหลัง (ประกบหน้า-หลัง)&quot; — เรียงสลับซ้าย-ขวา ({Array.from({ length: colsPerRow }, (_, i) => colsPerRow - i).join(' | ')})
+                  {(backOffsetMm.xMm !== 0 || backOffsetMm.yMm !== 0) && (
+                    <span className="ml-2 inline-block px-2 py-0.5 rounded-full bg-amber-200/80 text-amber-950 text-[10.5px]">
+                      ชดเชยด้านหลัง: X {backOffsetMm.xMm > 0 ? `+${backOffsetMm.xMm}` : backOffsetMm.xMm} มม., Y {backOffsetMm.yMm > 0 ? `+${backOffsetMm.yMm}` : backOffsetMm.yMm} มม.
+                    </span>
+                  )}
                 </div>
                 <p className="text-[11px] text-amber-800">
-                  เมื่อพิมพ์ด้านหน้าเสร็จแล้ว ให้พลิกกระดาษ A4 ตามแนวยาว (Long-edge flip) แล้วสั่งพิมพ์หน้านี้ ป้ายแต่ละใบจะประกบหน้า-หลังตรงกันพอดี (กรอบขนาดเท่ากันเป๊ะทุกใบแม้เปิด/ปิด QR Code ต่างกัน)
+                  ขอบกระดาษ A4 สมมาตร 4 ด้าน (บน-ล่าง-ซ้าย-ขวา {A4_BADGE_MARGIN_MM} มม. เท่ากันเป๊ะ) • ตั้งค่าเครื่องพิมพ์เป็น <strong>ขนาดจริง 100% (Actual Size)</strong> และ <strong>พลิกตามขอบยาว (Long-edge flip)</strong> — หากเครื่องพิมพ์ดึงกระดาษเยื้อง กด <strong>ปรับแต่งป้าย → ชดเชยระยะด้านหลัง</strong>
                 </p>
               </div>
+              {!isSettingsOpen && (
+                <button
+                  type="button"
+                  onClick={() => setIsSettingsOpen(true)}
+                  className="px-2.5 py-1.5 rounded-xl bg-white hover:bg-amber-100/70 border border-amber-300 text-amber-900 font-bold text-[11px] shrink-0 cursor-pointer transition"
+                >
+                  ปรับชดเชย มม.
+                </button>
+              )}
             </div>
           )}
 
           {printSideMode === 'DUPLEX_BOTH' && filteredRegistrations.length > 0 && (
             <div className="mb-4 max-w-[794px] mx-auto p-3 rounded-2xl bg-emerald-50 border border-emerald-300 text-emerald-950 text-xs flex flex-wrap items-center justify-between gap-2 shadow-2xs print:hidden">
-              <div className="space-y-0.5 leading-relaxed">
+              <div className="space-y-0.5 leading-relaxed flex-1 min-w-0">
                 <div className="font-extrabold text-emerald-900">
-                  🖨️ โหมดพิมพ์ 2 หน้าอัตโนมัติ (หน้า–หลังสลับคู่) — ทั้งหมด {printableSheets.length} หน้า ({pages.length} แผ่นกระดาษ A4)
+                  🖨️ โหมดพิมพ์ 2 หน้าอัตโนมัติ (หน้า–หลังสลับคู่) — ทั้งหมด {printableSheets.length} หน้า ({pages.length} แผ่น A4)
+                  {(backOffsetMm.xMm !== 0 || backOffsetMm.yMm !== 0) && (
+                    <span className="ml-2 inline-block px-2 py-0.5 rounded-full bg-emerald-200/80 text-emerald-950 text-[10.5px]">
+                      ชดเชยด้านหลัง: X {backOffsetMm.xMm > 0 ? `+${backOffsetMm.xMm}` : backOffsetMm.xMm} มม., Y {backOffsetMm.yMm > 0 ? `+${backOffsetMm.yMm}` : backOffsetMm.yMm} มม.
+                    </span>
+                  )}
                 </div>
                 <p className="text-[11px] text-emerald-800">
-                  ล็อกสัดส่วนหน้ากระดาษ A4 และกรอบป้ายหน้า–หลังเท่ากันเป๊ะ 100% (0 มม. คลาดเคลื่อน) • กด <strong>&quot;สั่งพิมพ์ป้าย A4&quot;</strong> หรือ <strong>&quot;บันทึก PDF&quot;</strong> แล้วตั้งเครื่องพิมพ์เป็น <strong>พิมพ์ 2 หน้า → พลิกตามขอบยาว (Flip on long edge)</strong>
+                  ขอบหน้า–หลังสมมาตร 4 ด้าน ({A4_BADGE_MARGIN_MM} มม. เท่ากันทั้ง PDF และสั่งพิมพ์ A4) • ตั้งเครื่องพิมพ์เป็น <strong>ขนาดจริง 100% (Actual Size — ห้ามเลือกพอดีหน้า)</strong> + <strong>พิมพ์ 2 หน้า → พลิกตามขอบยาว (Flip on long edge)</strong>
                 </p>
               </div>
+              {!isSettingsOpen && (
+                <button
+                  type="button"
+                  onClick={() => setIsSettingsOpen(true)}
+                  className="px-2.5 py-1.5 rounded-xl bg-white hover:bg-emerald-100/70 border border-emerald-300 text-emerald-900 font-bold text-[11px] shrink-0 cursor-pointer transition"
+                >
+                  ปรับชดเชย มม.
+                </button>
+              )}
             </div>
           )}
 
@@ -834,6 +914,20 @@ export function VipassanaBadgesModal({
                 // All cards fill 100% of their equal CSS Grid cell track (repeat(R, minmax(0, 1fr)))
                 // ensuring identical frame coordinates between Front (QR) and Back (No-QR) sheets
                 const printCardHeight = 'h-full min-h-0 print:h-full';
+                const hasBackCalibration =
+                  sheet.side === 'BACK' && (backOffsetMm.xMm !== 0 || backOffsetMm.yMm !== 0);
+                const backGridStyle: React.CSSProperties = hasBackCalibration
+                  ? {
+                      gap: `${A4_BADGE_GAP_PX}px`,
+                      position: 'relative',
+                      left: `${mmToA4SheetPx(backOffsetMm.xMm)}px`,
+                      top: `${mmToA4SheetPx(backOffsetMm.yMm)}px`,
+                      ['--badge-back-offset-x-mm' as string]: `${backOffsetMm.xMm}mm`,
+                      ['--badge-back-offset-y-mm' as string]: `${backOffsetMm.yMm}mm`,
+                    }
+                  : {
+                      gap: `${A4_BADGE_GAP_PX}px`,
+                    };
 
                 return (
                 <div
@@ -864,22 +958,26 @@ export function VipassanaBadgesModal({
                       ) : null}
                     </span>
                     <span>
-                      ({sheet.badgeCount} ป้ายในหน้านี้ • A4 Portrait ล็อกสัดส่วน 210×297 มม.)
+                      ({sheet.badgeCount} ป้ายในหน้านี้ • A4 Portrait 210×297 มม. • ขอบสมมาตร {A4_BADGE_MARGIN_MM} มม.)
                     </span>
                   </div>
 
-                  {/* Pure A4 Portrait Sheet (Fixed 794x1123px on screen/PDF/PNG, 100%x284mm on window.print) */}
+                  {/* Pure A4 Portrait Sheet (Exact 794x1123px / 210x297mm with 7mm symmetrical padding on all 4 sides) */}
                   <div
                     id={`vipassana-badge-page-${sheetIdx}`}
                     style={{
                       width: `${A4_SHEET_WIDTH_PX}px`,
                       height: `${A4_SHEET_HEIGHT_PX}px`,
+                      padding: `${A4_BADGE_MARGIN_PX}px`,
                     }}
-                    className="a4-print-sheet bg-white p-[22px] print:p-0 rounded-2xl border border-slate-200 print:border-none shadow-sm print:shadow-none box-border overflow-hidden"
+                    className="a4-print-sheet bg-white rounded-2xl border border-slate-200 print:border-none shadow-sm print:shadow-none box-border overflow-hidden"
                   >
                     {/* Grid of badges on this A4 sheet — equal columns & equal rows for exact Front/Back frame alignment */}
                     <div
-                      className={`grid gap-[10px] print:gap-[2mm] w-full h-full ${gridLayout.gridClass}`}
+                      style={backGridStyle}
+                      className={`a4-badge-grid grid w-full h-full ${gridLayout.gridClass}${
+                        hasBackCalibration ? ' a4-badge-grid-calibrated' : ''
+                      }`}
                     >
                       {sheet.slots.map((slot, slotIdx) => {
                         if (!slot.item) {
@@ -1005,6 +1103,8 @@ export function VipassanaBadgesModal({
           printSideMode={printSideMode}
           duplexBackStyle={duplexBackStyle}
           setDuplexBackStyle={setDuplexBackStyle}
+          backOffsetMm={backOffsetMm}
+          onBackOffsetChange={handleBackOffsetChange}
           watermarkMode={watermarkMode}
           setWatermarkMode={setWatermarkMode}
           watermarkOpacity={watermarkOpacity}

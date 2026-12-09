@@ -230,7 +230,7 @@ export const VipassanaBadgeCardVertical: React.FC<VipassanaBadgeCardVerticalProp
       ) : (
         /* Centered Text Layout when QR Code is Hidden (Thai-safe line-heights & inline group code option) */
         <div
-          className="flex flex-col items-center justify-center text-center my-auto px-1.5 py-1 w-full min-w-0 flex-1 relative z-10 overflow-visible"
+          className="flex flex-col items-center justify-center text-center my-auto px-1.5 py-1 w-full min-w-0 min-h-0 flex-1 relative z-10 overflow-visible"
           style={{ gap: `${settings.lineGap}px` }}
         >
           {/* 1. ระดับ */}

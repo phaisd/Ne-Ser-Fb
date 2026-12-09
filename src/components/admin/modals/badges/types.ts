@@ -363,12 +363,97 @@ export function formatBadgeProjectTitle(params: {
 }
 
 /**
- * Exact A4 portrait canvas pixel dimensions (at 96 DPI: 210mm x 297mm -> 794px x 1123px)
- * Used for both screen preview and PDF/PNG capture so Front (With QR) and Back (No QR)
- * produce 100% identical card frame coordinates with 0mm vertical/horizontal drift.
+ * Exact A4 portrait physical & canvas dimensions (210mm x 297mm -> 794px x 1123px at 96 DPI).
+ * Both screen/PDF capture and @media print use identical 4-edge symmetrical margins (7mm)
+ * and grid gaps (2.65mm / 10px) so Front (With QR) and Back (No QR) frames align with 0mm
+ * geometric drift across Top, Bottom, Left, and Right edges.
  */
+export const A4_WIDTH_MM = 210;
+export const A4_HEIGHT_MM = 297;
 export const A4_SHEET_WIDTH_PX = 794;
 export const A4_SHEET_HEIGHT_PX = 1123;
+export const A4_BADGE_MARGIN_MM = 7;
+export const A4_BADGE_MARGIN_PX = Number(
+  ((A4_BADGE_MARGIN_MM / A4_WIDTH_MM) * A4_SHEET_WIDTH_PX).toFixed(2)
+);
+export const A4_BADGE_GAP_MM = 2.65;
+export const A4_BADGE_GAP_PX = 10;
+
+export interface BadgeBackOffsetMm {
+  /** Horizontal shift for BACK side in mm (+ moves right, - moves left) */
+  xMm: number;
+  /** Vertical shift for BACK side in mm (+ moves down, - moves up) */
+  yMm: number;
+}
+
+export const DEFAULT_BACK_OFFSET_MM: BadgeBackOffsetMm = {
+  xMm: 0,
+  yMm: 0,
+};
+
+export const MAX_BACK_OFFSET_MM = 5;
+
+/**
+ * Clamps and snaps printer back-side calibration offsets to 0.5 mm increments within [-5, +5] mm.
+ */
+export function clampBadgeBackOffset(
+  offset: Partial<BadgeBackOffsetMm> | null | undefined
+): BadgeBackOffsetMm {
+  const snap = (val: unknown): number => {
+    const num = typeof val === 'number' && Number.isFinite(val) ? val : 0;
+    const clamped = Math.max(-MAX_BACK_OFFSET_MM, Math.min(MAX_BACK_OFFSET_MM, num));
+    const rounded = Math.round(clamped * 2) / 2;
+    return Object.is(rounded, -0) ? 0 : rounded;
+  };
+  return {
+    xMm: snap(offset?.xMm),
+    yMm: snap(offset?.yMm),
+  };
+}
+
+/**
+ * Converts physical millimeters to exact A4 canvas pixels (794px = 210mm).
+ */
+export function mmToA4SheetPx(mm: number): number {
+  const px = Number(((mm / A4_WIDTH_MM) * A4_SHEET_WIDTH_PX).toFixed(2));
+  return Object.is(px, -0) ? 0 : px;
+}
+
+export interface BadgeSheetFrameMetrics {
+  cols: number;
+  rows: number;
+  marginTopMm: number;
+  marginBottomMm: number;
+  marginLeftMm: number;
+  marginRightMm: number;
+  gapMm: number;
+  cardWidthMm: number;
+  cardHeightMm: number;
+}
+
+/**
+ * Computes exact physical millimeter dimensions of every badge cell on an A4 sheet.
+ * Guaranteed 4-edge symmetrical: marginLeft === marginRight and marginTop === marginBottom.
+ */
+export function getBadgeSheetFrameMetrics(layoutMode: BadgeLayoutMode): BadgeSheetFrameMetrics {
+  const { cols, rows } = getBadgeGridLayout(layoutMode);
+  const margin = A4_BADGE_MARGIN_MM;
+  const gap = A4_BADGE_GAP_MM;
+  const cardWidthMm = Number(((A4_WIDTH_MM - 2 * margin - (cols - 1) * gap) / cols).toFixed(3));
+  const cardHeightMm = Number(((A4_HEIGHT_MM - 2 * margin - (rows - 1) * gap) / rows).toFixed(3));
+
+  return {
+    cols,
+    rows,
+    marginTopMm: margin,
+    marginBottomMm: margin,
+    marginLeftMm: margin,
+    marginRightMm: margin,
+    gapMm: gap,
+    cardWidthMm,
+    cardHeightMm,
+  };
+}
 
 export interface BadgeGridLayoutSpec {
   cols: number;

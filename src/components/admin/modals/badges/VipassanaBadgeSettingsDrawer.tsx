@@ -12,6 +12,8 @@ import {
   Type,
   QrCode as QrCodeIcon,
   Tag,
+  Move,
+  RotateCcw,
 } from 'lucide-react';
 import type {
   BadgeLayoutMode,
@@ -24,8 +26,13 @@ import type {
   QrScaleMode,
   BadgeNoQrCustomSettings,
   BadgePresetId,
+  BadgeBackOffsetMm,
 } from './types';
-import { DEFAULT_NO_QR_SETTINGS } from './types';
+import {
+  DEFAULT_NO_QR_SETTINGS,
+  DEFAULT_BACK_OFFSET_MM,
+  MAX_BACK_OFFSET_MM,
+} from './types';
 import type { WatermarkMode } from '@/hooks/useWatermarkSettings';
 
 interface VipassanaBadgeSettingsDrawerProps {
@@ -41,6 +48,8 @@ interface VipassanaBadgeSettingsDrawerProps {
   printSideMode: BadgePrintSideMode;
   duplexBackStyle: BadgeDuplexBackStyle;
   setDuplexBackStyle: (s: BadgeDuplexBackStyle) => void;
+  backOffsetMm: BadgeBackOffsetMm;
+  onBackOffsetChange: (offset: BadgeBackOffsetMm) => void;
   watermarkMode: WatermarkMode;
   setWatermarkMode: (m: WatermarkMode) => void;
   watermarkOpacity: number;
@@ -87,6 +96,8 @@ export const VipassanaBadgeSettingsDrawer: React.FC<VipassanaBadgeSettingsDrawer
   printSideMode,
   duplexBackStyle,
   setDuplexBackStyle,
+  backOffsetMm,
+  onBackOffsetChange,
   watermarkMode,
   setWatermarkMode,
   watermarkOpacity,
@@ -339,6 +350,114 @@ export const VipassanaBadgeSettingsDrawer: React.FC<VipassanaBadgeSettingsDrawer
                 <option value="SAME_AS_FRONT">เหมือนด้านหน้า</option>
                 <option value="WITH_QR">แสดง QR Code ทั้ง 2 ด้าน</option>
               </select>
+            </div>
+          )}
+
+          {(printSideMode === 'BACK_MIRROR' || printSideMode === 'DUPLEX_BOTH') && (
+            <div className="space-y-2 rounded-xl bg-sky-50/80 border border-sky-200 p-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-extrabold text-sky-950 flex items-center gap-1.5">
+                  <Move className="w-3.5 h-3.5 text-sky-600 shrink-0" />
+                  <span>ชดเชยระยะด้านหลัง (แก้เครื่องพิมพ์เยื้อง)</span>
+                </span>
+                {(backOffsetMm.xMm !== 0 || backOffsetMm.yMm !== 0) && (
+                  <button
+                    type="button"
+                    onClick={() => onBackOffsetChange(DEFAULT_BACK_OFFSET_MM)}
+                    className="inline-flex items-center gap-1 text-[10px] font-bold text-sky-800 hover:underline cursor-pointer shrink-0"
+                    title="คืนค่าระยะชดเชยเป็น 0 มม."
+                  >
+                    <RotateCcw className="w-3 h-3" />
+                    <span>รีเซ็ต 0</span>
+                  </button>
+                )}
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                {/* Horizontal X Offset */}
+                <div className="bg-white rounded-lg border border-sky-200 p-1.5 space-y-1">
+                  <div className="text-[10px] font-bold text-slate-600 text-center">
+                    ซ้าย / ขวา (X)
+                  </div>
+                  <div className="flex items-center justify-between gap-1">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onBackOffsetChange({
+                          ...backOffsetMm,
+                          xMm: backOffsetMm.xMm - 0.5,
+                        })
+                      }
+                      disabled={backOffsetMm.xMm <= -MAX_BACK_OFFSET_MM}
+                      className="w-6 h-6 rounded-md bg-slate-100 hover:bg-sky-100 text-slate-800 font-black text-xs flex items-center justify-center cursor-pointer disabled:opacity-40"
+                      title="เลื่อนด้านหลังไปทางซ้าย 0.5 มม."
+                    >
+                      −
+                    </button>
+                    <span className="font-mono font-extrabold text-[11px] text-sky-950">
+                      {backOffsetMm.xMm > 0 ? `+${backOffsetMm.xMm}` : backOffsetMm.xMm} มม.
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onBackOffsetChange({
+                          ...backOffsetMm,
+                          xMm: backOffsetMm.xMm + 0.5,
+                        })
+                      }
+                      disabled={backOffsetMm.xMm >= MAX_BACK_OFFSET_MM}
+                      className="w-6 h-6 rounded-md bg-slate-100 hover:bg-sky-100 text-slate-800 font-black text-xs flex items-center justify-center cursor-pointer disabled:opacity-40"
+                      title="เลื่อนด้านหลังไปทางขวา 0.5 มม."
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+
+                {/* Vertical Y Offset */}
+                <div className="bg-white rounded-lg border border-sky-200 p-1.5 space-y-1">
+                  <div className="text-[10px] font-bold text-slate-600 text-center">
+                    ขึ้น / ลง (Y)
+                  </div>
+                  <div className="flex items-center justify-between gap-1">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onBackOffsetChange({
+                          ...backOffsetMm,
+                          yMm: backOffsetMm.yMm - 0.5,
+                        })
+                      }
+                      disabled={backOffsetMm.yMm <= -MAX_BACK_OFFSET_MM}
+                      className="w-6 h-6 rounded-md bg-slate-100 hover:bg-sky-100 text-slate-800 font-black text-xs flex items-center justify-center cursor-pointer disabled:opacity-40"
+                      title="เลื่อนด้านหลังขึ้นบน 0.5 มม."
+                    >
+                      −
+                    </button>
+                    <span className="font-mono font-extrabold text-[11px] text-sky-950">
+                      {backOffsetMm.yMm > 0 ? `+${backOffsetMm.yMm}` : backOffsetMm.yMm} มม.
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onBackOffsetChange({
+                          ...backOffsetMm,
+                          yMm: backOffsetMm.yMm + 0.5,
+                        })
+                      }
+                      disabled={backOffsetMm.yMm >= MAX_BACK_OFFSET_MM}
+                      className="w-6 h-6 rounded-md bg-slate-100 hover:bg-sky-100 text-slate-800 font-black text-xs flex items-center justify-center cursor-pointer disabled:opacity-40"
+                      title="เลื่อนด้านหลังลงล่าง 0.5 มม."
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <p className="text-[10px] text-sky-900/90 leading-relaxed">
+                ใช้เมื่อเครื่องพิมพ์ดึงกระดาษด้านหลังเยื้อง (ปรับได้ ±{MAX_BACK_OFFSET_MM} มม. ทีละ 0.5 มม. และจำค่าไว้ให้เครื่องนี้อัตโนมัติ) • อย่าลืมตั้งเครื่องพิมพ์เป็น <strong>ขนาดจริง 100%</strong>
+              </p>
             </div>
           )}
         </section>

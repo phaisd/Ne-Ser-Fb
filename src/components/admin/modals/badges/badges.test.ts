@@ -10,8 +10,19 @@ import {
   getBadgePresetConfig,
   getBadgeLayoutShortLabel,
   DEFAULT_NO_QR_SETTINGS,
+  DEFAULT_BACK_OFFSET_MM,
+  MAX_BACK_OFFSET_MM,
+  A4_WIDTH_MM,
+  A4_HEIGHT_MM,
   A4_SHEET_WIDTH_PX,
   A4_SHEET_HEIGHT_PX,
+  A4_BADGE_MARGIN_MM,
+  A4_BADGE_MARGIN_PX,
+  A4_BADGE_GAP_MM,
+  A4_BADGE_GAP_PX,
+  clampBadgeBackOffset,
+  mmToA4SheetPx,
+  getBadgeSheetFrameMetrics,
   getBadgeFontScale,
   getBadgeGridLayout,
   getBadgeColumnsPerRow,
@@ -360,7 +371,49 @@ describe('Vipassana Badges Formatting Helpers', () => {
         expect(spec.cols * spec.rows).toBe(spec.badgesPerPage);
         expect(spec.gridClass).toContain(`grid-cols-${spec.cols}`);
         expect(spec.gridClass).toContain(`grid-rows-${spec.rows}`);
+
+        // Verify 4-edge symmetry (Top === Bottom === Left === Right) and exact A4 total coverage
+        const metrics = getBadgeSheetFrameMetrics(mode);
+        expect(metrics.marginTopMm).toBe(A4_BADGE_MARGIN_MM);
+        expect(metrics.marginBottomMm).toBe(A4_BADGE_MARGIN_MM);
+        expect(metrics.marginLeftMm).toBe(A4_BADGE_MARGIN_MM);
+        expect(metrics.marginRightMm).toBe(A4_BADGE_MARGIN_MM);
+
+        const totalWidth =
+          metrics.marginLeftMm +
+          metrics.marginRightMm +
+          metrics.cols * metrics.cardWidthMm +
+          (metrics.cols - 1) * metrics.gapMm;
+        const totalHeight =
+          metrics.marginTopMm +
+          metrics.marginBottomMm +
+          metrics.rows * metrics.cardHeightMm +
+          (metrics.rows - 1) * metrics.gapMm;
+
+        expect(Math.abs(totalWidth - A4_WIDTH_MM)).toBeLessThan(0.01);
+        expect(Math.abs(totalHeight - A4_HEIGHT_MM)).toBeLessThan(0.01);
       }
+
+      // Verify screen/PDF pixel constants match physical print mm constants (< 0.02mm drift)
+      const pdfMarginMm = (A4_BADGE_MARGIN_PX / A4_SHEET_WIDTH_PX) * A4_WIDTH_MM;
+      const pdfGapMm = (A4_BADGE_GAP_PX / A4_SHEET_WIDTH_PX) * A4_WIDTH_MM;
+      expect(Math.abs(pdfMarginMm - A4_BADGE_MARGIN_MM)).toBeLessThan(0.02);
+      expect(Math.abs(pdfGapMm - A4_BADGE_GAP_MM)).toBeLessThan(0.02);
+    });
+
+    it('clamps and snaps back-side printer calibration offsets to 0.5mm increments and converts mm to A4 px', () => {
+      expect(DEFAULT_BACK_OFFSET_MM).toEqual({ xMm: 0, yMm: 0 });
+      expect(clampBadgeBackOffset({ xMm: 1.4, yMm: -2.6 })).toEqual({ xMm: 1.5, yMm: -2.5 });
+      expect(clampBadgeBackOffset({ xMm: 12, yMm: -99 })).toEqual({
+        xMm: MAX_BACK_OFFSET_MM,
+        yMm: -MAX_BACK_OFFSET_MM,
+      });
+      expect(clampBadgeBackOffset({ xMm: -0.1, yMm: Number.NaN })).toEqual({ xMm: 0, yMm: 0 });
+      expect(clampBadgeBackOffset(undefined)).toEqual({ xMm: 0, yMm: 0 });
+
+      expect(mmToA4SheetPx(0)).toBe(0);
+      expect(Math.abs(mmToA4SheetPx(210) - A4_SHEET_WIDTH_PX)).toBeLessThan(0.01);
+      expect(mmToA4SheetPx(-1)).toBe(-3.78);
     });
   });
 });
