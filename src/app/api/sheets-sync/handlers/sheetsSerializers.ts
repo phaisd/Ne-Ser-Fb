@@ -89,6 +89,19 @@ export function buildEventSheetRows(events: StudentEvent[]): string[][] {
       const meditationConfigWithSeating = {
         ...(evt.meditationConfig || {}),
         seatingConfig: evt.seatingConfig || evt.meditationConfig?.seatingConfig,
+        eventMeta: {
+          ...(evt.meditationConfig?.eventMeta || {}),
+          activityHours: evt.activityHours,
+          description: evt.description,
+          durationFormat: evt.durationFormat,
+          totalDays: evt.totalDays,
+          attendanceMode: evt.attendanceMode,
+          meditationDaysRequired: evt.meditationDaysRequired,
+          coordinatorTitle: evt.coordinatorTitle,
+          coordinatorPhone: evt.coordinatorPhone,
+          coordinatorEmail: evt.coordinatorEmail,
+          targetYearLevels: evt.targetYearLevels,
+        },
       };
       return [
         evt.id || '',

@@ -80,10 +80,15 @@ export async function getEvents(options?: { forceRefresh?: boolean }): Promise<S
             }
           }
 
+          const remoteMeta = remoteMed.eventMeta || {};
+          const localMeta = localMed.eventMeta || {};
+          const mergedEventMeta = { ...localMeta, ...remoteMeta };
+
           sheetEvents.push({
             ...local,
             id,
             title: r[1] || local.title || '',
+            description: mergedEventMeta.description ?? local.description ?? '',
             eventType: r[2] || local.eventType || 'SPECIAL',
             startDate: r[3] || local.startDate || '',
             endDate: r[4] || local.endDate || '',
@@ -92,14 +97,27 @@ export async function getEvents(options?: { forceRefresh?: boolean }): Promise<S
             academicYear: r[7] || local.academicYear || '2569',
             semester: r[8] ? parseInt(r[8], 10) : (local.semester || 1),
             maxParticipants: r[9] ? parseInt(r[9], 10) : (local.maxParticipants || 100),
+            activityHours:
+              mergedEventMeta.activityHours !== undefined
+                ? Number(mergedEventMeta.activityHours)
+                : local.activityHours || 3,
             status: r[10] || local.status || 'ACTIVE',
             targetDegree: r[11] || local.targetDegree || 'ALL',
             targetProgram: r[12] || local.targetProgram || 'ALL',
+            targetYearLevels: mergedEventMeta.targetYearLevels ?? local.targetYearLevels,
             coordinatorName: r[13] || local.coordinatorName || '',
+            coordinatorTitle: mergedEventMeta.coordinatorTitle ?? local.coordinatorTitle,
+            coordinatorPhone: mergedEventMeta.coordinatorPhone ?? local.coordinatorPhone,
+            coordinatorEmail: mergedEventMeta.coordinatorEmail ?? local.coordinatorEmail,
             showCoordinator:
               r[14] !== undefined
                 ? String(r[14]).toUpperCase() === 'TRUE'
                 : local.showCoordinator !== false,
+            durationFormat: mergedEventMeta.durationFormat ?? local.durationFormat,
+            totalDays: mergedEventMeta.totalDays ?? local.totalDays,
+            attendanceMode: mergedEventMeta.attendanceMode ?? local.attendanceMode,
+            meditationDaysRequired:
+              mergedEventMeta.meditationDaysRequired ?? local.meditationDaysRequired,
             meditationConfig,
             seatingConfig,
           });
@@ -243,7 +261,21 @@ export async function createEvent(data: Partial<StudentEvent>): Promise<StudentE
         newEvent.targetProgram,
         newEvent.coordinatorName,
         newEvent.showCoordinator ? 'TRUE' : 'FALSE',
-        JSON.stringify(newEvent.meditationConfig || {}),
+        JSON.stringify({
+          ...(newEvent.meditationConfig || {}),
+          eventMeta: {
+            activityHours: newEvent.activityHours,
+            description: newEvent.description,
+            durationFormat: newEvent.durationFormat,
+            totalDays: newEvent.totalDays,
+            attendanceMode: newEvent.attendanceMode,
+            meditationDaysRequired: newEvent.meditationDaysRequired,
+            coordinatorTitle: newEvent.coordinatorTitle,
+            coordinatorPhone: newEvent.coordinatorPhone,
+            coordinatorEmail: newEvent.coordinatorEmail,
+            targetYearLevels: newEvent.targetYearLevels,
+          },
+        }),
         JSON.stringify(newEvent.seatingConfig || {}),
       ]]);
     } catch (err) {
@@ -352,6 +384,7 @@ export async function updateEvent(id: string, updates: Partial<StudentEvent>): P
             }
           : liveMedConfig;
 
+        const liveEventMeta = liveMedConfig.eventMeta || {};
         const effectiveSeatingConfig =
           updates.seatingConfig !== undefined
             ? updates.seatingConfig
@@ -360,6 +393,7 @@ export async function updateEvent(id: string, updates: Partial<StudentEvent>): P
         updated = {
           ...updated,
           title: updates.title ?? liveRow[1] ?? updated.title,
+          description: updates.description ?? liveEventMeta.description ?? updated.description,
           eventType: updates.eventType ?? liveRow[2] ?? updated.eventType,
           startDate: updates.startDate ?? liveRow[3] ?? updated.startDate,
           endDate: updates.endDate ?? liveRow[4] ?? updated.endDate,
@@ -378,25 +412,59 @@ export async function updateEvent(id: string, updates: Partial<StudentEvent>): P
               : liveRow[9]
               ? parseInt(liveRow[9], 10)
               : updated.maxParticipants,
+          activityHours:
+            updates.activityHours !== undefined
+              ? Number(updates.activityHours)
+              : liveEventMeta.activityHours ?? updated.activityHours,
           status: updates.status ?? liveRow[10] ?? updated.status,
           targetDegree: updates.targetDegree ?? liveRow[11] ?? updated.targetDegree,
           targetProgram: updates.targetProgram ?? liveRow[12] ?? updated.targetProgram,
+          targetYearLevels:
+            updates.targetYearLevels ?? liveEventMeta.targetYearLevels ?? updated.targetYearLevels,
           coordinatorName: updates.coordinatorName ?? liveRow[13] ?? updated.coordinatorName,
+          coordinatorTitle:
+            updates.coordinatorTitle ?? liveEventMeta.coordinatorTitle ?? updated.coordinatorTitle,
+          coordinatorPhone:
+            updates.coordinatorPhone ?? liveEventMeta.coordinatorPhone ?? updated.coordinatorPhone,
+          coordinatorEmail:
+            updates.coordinatorEmail ?? liveEventMeta.coordinatorEmail ?? updated.coordinatorEmail,
           showCoordinator:
             updates.showCoordinator !== undefined
               ? updates.showCoordinator
               : liveRow[14] !== undefined
               ? String(liveRow[14]).toUpperCase() === 'TRUE'
               : updated.showCoordinator,
+          durationFormat:
+            updates.durationFormat ?? liveEventMeta.durationFormat ?? updated.durationFormat,
+          totalDays: updates.totalDays ?? liveEventMeta.totalDays ?? updated.totalDays,
+          attendanceMode:
+            updates.attendanceMode ?? liveEventMeta.attendanceMode ?? updated.attendanceMode,
+          meditationDaysRequired:
+            updates.meditationDaysRequired ??
+            liveEventMeta.meditationDaysRequired ??
+            updated.meditationDaysRequired,
           meditationConfig: mergedMeditationConfig,
           seatingConfig: effectiveSeatingConfig,
         };
       }
 
-      // Ensure seatingConfig is safely backed up inside meditationConfig as well
+      // Ensure seatingConfig & eventMeta (activityHours, totalDays, etc.) are safely persisted inside Col P
       const meditationConfigWithSeating = {
         ...(updated.meditationConfig || {}),
         seatingConfig: updated.seatingConfig || updated.meditationConfig?.seatingConfig,
+        eventMeta: {
+          ...(updated.meditationConfig?.eventMeta || {}),
+          activityHours: updated.activityHours,
+          description: updated.description,
+          durationFormat: updated.durationFormat,
+          totalDays: updated.totalDays,
+          attendanceMode: updated.attendanceMode,
+          meditationDaysRequired: updated.meditationDaysRequired,
+          coordinatorTitle: updated.coordinatorTitle,
+          coordinatorPhone: updated.coordinatorPhone,
+          coordinatorEmail: updated.coordinatorEmail,
+          targetYearLevels: updated.targetYearLevels,
+        },
       };
 
       const rowValues = [

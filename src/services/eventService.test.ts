@@ -668,4 +668,41 @@ describe('eventService unit tests', () => {
     const writtenSeating = JSON.parse(writtenRow[16]);
     expect(writtenSeating.zones).toHaveLength(3);
   });
+
+  it('persists activityHours > 72 (e.g. 170 hours for 10-day retreat) to Google Sheets and reads it back over stale local JSON', async () => {
+    let savedSheetRow: string[] = [
+      'ev-170', 'วิปัสสนา 10 วัน', 'MEDITATION', '2026-12-01', '2026-12-10',
+      '04:00 - 21:00', 'มจร', '2569', '2', '350', 'ACTIVE', 'ALL', 'ALL', 'ผู้รับผิดชอบ', 'TRUE',
+      '{}', '{}',
+    ];
+
+    const mockUpdateValues = vi.fn(async (_range: string, values: string[][]) => {
+      savedSheetRow = values[0];
+      return {};
+    });
+    const mockGetValues = vi.fn(async (range: string) => {
+      if (range.startsWith('Events!')) return [savedSheetRow];
+      return [];
+    });
+
+    vi.mocked(storageHelper.getSheetsClient).mockReturnValue({
+      getValues: mockGetValues,
+      updateValues: mockUpdateValues,
+      appendValues: vi.fn(),
+    } as any);
+
+    // Local bundled events.json still has old activityHours: 72
+    vi.mocked(storageHelper.readLocalJson).mockImplementation((file) => {
+      if (file === 'events.json') {
+        return [{ id: 'ev-170', title: 'วิปัสสนา 10 วัน', activityHours: 72 }];
+      }
+      return [];
+    });
+
+    const updated = await updateEvent('ev-170', { activityHours: 170 });
+    expect(updated?.activityHours).toBe(170);
+
+    const reloaded = await getEvents();
+    expect(reloaded[0].activityHours).toBe(170);
+  });
 });

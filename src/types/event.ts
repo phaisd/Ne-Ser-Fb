@@ -84,6 +84,19 @@ export interface MeditationLegacyGroup {
   [key: string]: unknown;
 }
 
+export interface EventExtraMeta {
+  activityHours?: number;
+  description?: string;
+  durationFormat?: StudentEvent['durationFormat'];
+  totalDays?: number;
+  attendanceMode?: StudentEvent['attendanceMode'];
+  meditationDaysRequired?: number;
+  coordinatorTitle?: string;
+  coordinatorPhone?: string;
+  coordinatorEmail?: string;
+  targetYearLevels?: number[];
+}
+
 export interface MeditationConfig {
   isMeditationEvent?: boolean;
   periods?: MeditationPeriodConfig[];
@@ -93,6 +106,7 @@ export interface MeditationConfig {
   groupAssignments?: Record<string, MeditationGroupAssignment>;
   groups?: MeditationLegacyGroup[];
   seatingConfig?: EventSeatingConfig;
+  eventMeta?: EventExtraMeta;
 }
 
 export interface SatipatthanaChecklist {

@@ -117,11 +117,22 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
                   <input
                     type="number"
                     min="1"
-                    placeholder="เช่น 3 หรือ 72"
-                    value={eventForm.activityHours || 3}
-                    onChange={(e) => setEventForm({ ...eventForm, activityHours: parseInt(e.target.value, 10) || 0 })}
+                    max="1000"
+                    step="1"
+                    placeholder="เช่น 3, 80, 170 (10 วัน × 17 ชม.)"
+                    value={eventForm.activityHours === undefined || eventForm.activityHours === 0 ? '' : eventForm.activityHours}
+                    onChange={(e) => {
+                      const raw = e.target.value.trim();
+                      setEventForm({
+                        ...eventForm,
+                        activityHours: raw === '' ? 0 : Math.max(0, parseInt(raw, 10) || 0),
+                      });
+                    }}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-mono font-bold text-amber-900"
                   />
+                  <p className="text-[10px] text-slate-500 mt-1">
+                    กำหนดได้สูงสุด 1,000 ชม. (เช่น ปฏิบัติวิปัสสนา 10 วัน × 17 ชม./วัน = 170 ชม.)
+                  </p>
                 </div>
               </div>
 
@@ -225,7 +236,10 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
                           startDate: start,
                           endDate: endStr,
                           eventTime: 'ปฏิบัติวิปัสสนากัมมัฏฐานต่อเนื่อง (10 วัน 10 คืน)',
-                          activityHours: 80,
+                          activityHours:
+                            eventForm.activityHours && eventForm.activityHours >= 100
+                              ? eventForm.activityHours
+                              : 170,
                           attendanceMode: 'DAILY_CHECKIN',
                         });
                       }}
