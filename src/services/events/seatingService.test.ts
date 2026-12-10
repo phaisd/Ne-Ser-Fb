@@ -156,5 +156,39 @@ describe('seatingService', () => {
     const res = await getPublicSeatingData('ev-1', '6701003');
     expect(res.matchedParticipant?.seatNumber).toBe('DH-01');
     expect(res.matchedParticipant?.seatZone).toBe('โซน C (ปฏิบัติ&ทำวัตร บัณฑิตศึกษา D517)');
+    expect(res.matchedParticipant?.seatZoneId).toBe('zone-c');
+  });
+
+  it('getPublicSeatingData finds participant by seatNumber (VC-04, vc-4, VC04) and returns empty seat info when unoccupied', async () => {
+    mockEvents[0].seatingConfig = {
+      enabled: true,
+      layoutType: 'GRID',
+      zones: [
+        { id: 'zone-a', name: 'โซน A (ปฏิบัติ&ทำวัตร ปริญญาตรี)', color: 'amber', rows: 5, cols: 6, prefix: 'V' },
+      ],
+      disabledSeats: ['VA-05'],
+    };
+    mockRegs[0].seatNumber = 'VC-04';
+    mockRegs[0].seatZone = 'โซน 1';
+
+    for (const q of ['VC-04', 'vc-4', 'VC04']) {
+      const res = await getPublicSeatingData('ev-1', q);
+      expect(res.matchedParticipant?.studentCode).toBe('6701003');
+      expect(res.matchedParticipant?.seatNumber).toBe('VC-04');
+      expect(res.matchedParticipant?.seatZoneId).toBe('zone-a');
+      expect(res.matchedEmptySeat).toBeNull();
+    }
+
+    const emptyRes = await getPublicSeatingData('ev-1', 'VA-02');
+    expect(emptyRes.matchedParticipant).toBeNull();
+    expect(emptyRes.matchedEmptySeat).toEqual({
+      seatNumber: 'VA-02',
+      zoneId: 'zone-a',
+      zoneName: 'โซน A (ปฏิบัติ&ทำวัตร ปริญญาตรี)',
+      isDisabled: false,
+    });
+
+    const aisleRes = await getPublicSeatingData('ev-1', 'VA-05');
+    expect(aisleRes.matchedEmptySeat?.isDisabled).toBe(true);
   });
 });

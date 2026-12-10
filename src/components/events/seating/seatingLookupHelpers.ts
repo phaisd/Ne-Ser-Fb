@@ -31,6 +31,7 @@ export interface MatchedParticipantInfo {
   groupNumber?: number;
   seatNumber?: string;
   seatZone?: string;
+  seatZoneId?: string;
   seatCheckedIn?: boolean;
   isCheckedIn?: boolean;
   seatCheckInTime?: string;
@@ -38,6 +39,13 @@ export interface MatchedParticipantInfo {
   major?: string;
   vasa?: string | number;
   role?: string;
+}
+
+export interface MatchedEmptySeatInfo {
+  seatNumber: string;
+  zoneId: string;
+  zoneName: string;
+  isDisabled: boolean;
 }
 
 export interface InspectedSeatInfo {

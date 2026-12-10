@@ -33,6 +33,7 @@ import {
 } from '@/services/events/seatingUtils';
 import {
   type InspectedSeatInfo,
+  type MatchedEmptySeatInfo,
   type MatchedParticipantInfo,
   type OccupiedSeatInfo,
 } from '@/components/events/seating/seatingLookupHelpers';
@@ -57,6 +58,7 @@ function SeatingLookupContent() {
   const [seatingConfig, setSeatingConfig] = useState<EventSeatingConfig | null>(null);
   const [occupiedSeats, setOccupiedSeats] = useState<OccupiedSeatInfo[]>([]);
   const [matchedParticipant, setMatchedParticipant] = useState<MatchedParticipantInfo | null>(null);
+  const [matchedEmptySeat, setMatchedEmptySeat] = useState<MatchedEmptySeatInfo | null>(null);
   const [hasSearched, setHasSearched] = useState<boolean>(false);
   const [qrDataUrl, setQrDataUrl] = useState<string>('');
 
@@ -112,6 +114,16 @@ function SeatingLookupContent() {
         setSeatingConfig(data.seatingConfig);
         setOccupiedSeats(data.occupiedSeats || []);
         setMatchedParticipant(data.matchedParticipant || null);
+        setMatchedEmptySeat(data.matchedEmptySeat || null);
+
+        // Auto-focus the exact zone/location where the matched seat is located
+        const targetZoneId =
+          data.matchedParticipant?.seatZoneId || data.matchedEmptySeat?.zoneId || null;
+        if (targetZoneId) {
+          setActiveZoneId(targetZoneId);
+        } else if (!q) {
+          setActiveZoneId('ALL');
+        }
 
         // Generate QR Code for participant badge check-in
         if (data.matchedParticipant) {
@@ -139,6 +151,23 @@ function SeatingLookupContent() {
     }
   }, [selectedEventId]);
 
+  const scrollToMatchedSeat = () => {
+    if (typeof document === 'undefined') return;
+    const el = document.querySelector('[data-matched-seat="true"]');
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+    }
+  };
+
+  useEffect(() => {
+    if (matchedParticipant?.seatNumber || matchedEmptySeat?.seatNumber) {
+      const timer = setTimeout(() => {
+        scrollToMatchedSeat();
+      }, 180);
+      return () => clearTimeout(timer);
+    }
+  }, [matchedParticipant, matchedEmptySeat, activeZoneId, viewMode]);
+
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedEventId) return;
@@ -147,7 +176,9 @@ function SeatingLookupContent() {
   };
 
   const disabledSet = useMemo(() => {
-    return new Set((seatingConfig?.disabledSeats || []).map((s) => s.trim().toUpperCase()));
+    return new Set(
+      (seatingConfig?.disabledSeats || []).map((s) => normalizeSeatCode(s).toUpperCase())
+    );
   }, [seatingConfig]);
 
   const occupiedMap = useMemo(() => {
@@ -157,7 +188,10 @@ function SeatingLookupContent() {
     >();
     occupiedSeats.forEach((s) => {
       if (s.seatNumber) {
-        map.set(s.seatNumber.trim().toUpperCase(), s);
+        const upper = s.seatNumber.trim().toUpperCase();
+        map.set(upper, s);
+        const norm = normalizeSeatCode(upper).toUpperCase();
+        if (norm) map.set(norm, s);
       }
     });
     return map;
@@ -202,7 +236,7 @@ function SeatingLookupContent() {
             ผังที่นั่ง & ตรวจสอบจุดปฏิบัติธรรม
           </h1>
           <p className="text-xs sm:text-sm text-slate-300 max-w-xl mx-auto">
-            พิมพ์รหัสนิสิต หรือชื่อ-ฉายา เพื่อดูหมายเลขที่นั่ง โซนที่จัด และจุดนั่งจริงบนแผนผัง
+            พิมพ์รหัสนิสิต, เลขเฉพาะกลุ่ม, หมายเลขที่นั่ง (เช่น VC-04, MA-01, DH-01) หรือชื่อ-ฉายา เพื่อดูสถานที่และจุดนั่งจริงบนแผนผัง
           </p>
 
           {/* Event Picker if multiple events */}
@@ -217,6 +251,7 @@ function SeatingLookupContent() {
                   setSelectedEventId(e.target.value);
                   setHasSearched(false);
                   setMatchedParticipant(null);
+                  setMatchedEmptySeat(null);
                 }}
                 className="w-full p-2 bg-slate-800 border border-slate-700 rounded-xl text-xs font-bold text-white focus:outline-hidden focus:ring-2 focus:ring-amber-500"
               >
@@ -235,7 +270,7 @@ function SeatingLookupContent() {
               <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
               <input
                 type="text"
-                placeholder="พิมพ์รหัสนิสิต (เช่น 6601201001) หรือชื่อ..."
+                placeholder="พิมพ์รหัสนิสิต, เลขที่นั่ง (เช่น VC-04, MA-01), เลขกลุ่ม หรือชื่อ..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full pl-10 pr-3 py-2.5 bg-slate-800/90 border-2 border-amber-500/50 rounded-xl text-xs sm:text-sm text-white placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-amber-400 focus:border-amber-400 font-medium"
@@ -292,10 +327,28 @@ function SeatingLookupContent() {
                 <div className="text-xs text-slate-300 pt-1 flex items-center justify-center md:justify-start gap-1.5">
                   <MapPin className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                   <span>
-                    {seatingConfig?.venueName || eventData?.location || 'คณะพุทธศาสตร์ มจร'} •{' '}
-                    {seatingConfig?.roomName || 'หอประชุมใหญ่'}
+                    {matchedParticipant.seatZone || seatingConfig?.roomName || 'หอประชุมใหญ่'} •{' '}
+                    {seatingConfig?.venueName || eventData?.location || 'คณะพุทธศาสตร์ มจร'}
                   </span>
                 </div>
+
+                {matchedParticipant.seatNumber && (
+                  <div className="pt-1 flex justify-center md:justify-start">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (matchedParticipant.seatZoneId) {
+                          setActiveZoneId(matchedParticipant.seatZoneId);
+                        }
+                        setTimeout(scrollToMatchedSeat, 80);
+                      }}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-200 text-xs font-bold transition cursor-pointer"
+                    >
+                      <MapPin className="w-3.5 h-3.5 text-amber-400" />
+                      <span>📍 ดูตำแหน่งจุดนั่ง {matchedParticipant.seatNumber} บนแผนผัง</span>
+                    </button>
+                  </div>
+                )}
               </div>
 
               {/* Center / Right: Huge Seat Number Display */}
@@ -328,12 +381,33 @@ function SeatingLookupContent() {
               </div>
             </div>
           </div>
+        ) : matchedEmptySeat ? (
+          <div className="bg-slate-800/90 rounded-2xl p-5 border-2 border-cyan-500/50 text-center space-y-2 shadow-xl">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-400/30 text-xs font-bold">
+              <MapPin className="w-3.5 h-3.5" />
+              <span>พบตำแหน่งบนแผนผัง ({matchedEmptySeat.zoneName})</span>
+            </div>
+            <h3 className="font-black text-2xl text-cyan-300">{matchedEmptySeat.seatNumber}</h3>
+            <p className="text-xs text-slate-300">
+              {matchedEmptySeat.isDisabled
+                ? 'ตำแหน่งนี้ถูกกำหนดเป็นทางเดิน / เสา / พื้นที่ปิดใช้งาน (ไม่มีผู้ลงนั่ง)'
+                : 'ที่นั่งนี้ว่างอยู่ (ยังไม่มีนิสิตถูกจัดให้นั่งในตำแหน่งนี้)'}
+            </p>
+            <button
+              type="button"
+              onClick={scrollToMatchedSeat}
+              className="mt-1 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-cyan-200 text-xs font-bold transition cursor-pointer"
+            >
+              <MapPin className="w-3.5 h-3.5" />
+              <span>📍 เลื่อนไปดูตำแหน่ง {matchedEmptySeat.seatNumber} บนแผนผัง</span>
+            </button>
+          </div>
         ) : hasSearched ? (
           <div className="bg-slate-800/80 rounded-2xl p-6 border border-slate-700 text-center space-y-2">
             <AlertCircle className="w-10 h-10 mx-auto text-amber-400" />
             <h3 className="font-extrabold text-base text-white">ไม่พบข้อมูลที่นั่งสำหรับคำค้นหา</h3>
             <p className="text-xs text-slate-400 max-w-sm mx-auto">
-              กรุณาตรวจสอบรหัสนิสิต หรือติดต่อฝ่ายทะเบียนโครงการ ณ ทางเข้าหอประชุม
+              กรุณาตรวจสอบรหัสนิสิต, หมายเลขที่นั่ง (เช่น VC-04, MA-01, DH-01), ชื่อ-ฉายา หรือติดต่อฝ่ายทะเบียนโครงการ ณ ทางเข้าหอประชุม
             </p>
           </div>
         ) : null}
@@ -436,13 +510,13 @@ function SeatingLookupContent() {
                       key={zone.id}
                       type="button"
                       onClick={() => setActiveZoneId(zone.id)}
-                      className={`px-2 py-1 text-xs font-bold rounded-lg transition cursor-pointer shrink-0 ${
+                      className={`px-2.5 py-1 text-xs font-bold rounded-lg transition cursor-pointer shrink-0 ${
                         activeZoneId === zone.id
                           ? 'bg-amber-500 text-slate-950'
-                          : 'text-slate-400 hover:text-white'
+                          : 'text-slate-300 hover:text-white'
                       }`}
                     >
-                      {zone.name.split(' ')[0]}
+                      {zone.name}
                     </button>
                   ))}
                 </div>
@@ -564,6 +638,7 @@ function SeatingLookupContent() {
               occupiedMap={occupiedMap}
               seatingConfig={seatingConfig}
               matchedParticipant={matchedParticipant}
+              matchedEmptySeat={matchedEmptySeat}
               onInspectSeat={setInspectedSeatInfo}
             />
           </div>

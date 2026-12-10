@@ -11,6 +11,7 @@ import {
   ZONE_COLORS,
   getZoneColumnSections,
   type InspectedSeatInfo,
+  type MatchedEmptySeatInfo,
   type MatchedParticipantInfo,
   type OccupiedSeatInfo,
 } from './seatingLookupHelpers';
@@ -23,6 +24,7 @@ interface SeatingZoneGridProps {
   occupiedMap: Map<string, OccupiedSeatInfo>;
   seatingConfig: EventSeatingConfig | null;
   matchedParticipant: MatchedParticipantInfo | null;
+  matchedEmptySeat?: MatchedEmptySeatInfo | null;
   onInspectSeat: (info: InspectedSeatInfo) => void;
 }
 
@@ -34,6 +36,7 @@ export const SeatingZoneGrid: React.FC<SeatingZoneGridProps> = ({
   occupiedMap,
   seatingConfig,
   matchedParticipant,
+  matchedEmptySeat,
   onInspectSeat,
 }) => {
   return (
@@ -111,7 +114,11 @@ export const SeatingZoneGrid: React.FC<SeatingZoneGridProps> = ({
                         const isMatchedUserSeat =
                           Boolean(matchedParticipant?.seatNumber) &&
                           normalizeSeatCode(matchedParticipant?.seatNumber || '') === normSeat;
-                        const occupantInfo = occupiedMap.get(normSeat);
+                        const isMatchedEmptySeat =
+                          Boolean(matchedEmptySeat?.seatNumber) &&
+                          normalizeSeatCode(matchedEmptySeat?.seatNumber || '') === normSeat;
+                        const occupantInfo =
+                          occupiedMap.get(normSeat) || occupiedMap.get(seatCode.toUpperCase());
 
                         const designatedCategory = (seatingConfig?.seatDesignations || {})[
                           normSeat
@@ -124,9 +131,15 @@ export const SeatingZoneGrid: React.FC<SeatingZoneGridProps> = ({
                           return (
                             <div
                               key={cIdx}
-                              className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-slate-950 border border-dashed border-slate-800 flex items-center justify-center text-slate-700 text-[8px] select-none"
+                              data-matched-seat={isMatchedEmptySeat ? 'true' : undefined}
+                              className={`w-8 h-8 sm:w-9 sm:h-9 rounded-lg flex items-center justify-center text-[8px] select-none ${
+                                isMatchedEmptySeat
+                                  ? 'bg-rose-950 border-2 border-rose-400 text-rose-200 ring-2 ring-rose-400/70 animate-pulse'
+                                  : 'bg-slate-950 border border-dashed border-slate-800 text-slate-700'
+                              }`}
+                              title={isMatchedEmptySeat ? `ที่นั่ง ${seatCode} (ทางเดิน/เสา/ปิดใช้งาน)` : undefined}
                             >
-                              —
+                              {isMatchedEmptySeat ? 'ทางเดิน' : '—'}
                             </div>
                           );
                         }
@@ -136,6 +149,7 @@ export const SeatingZoneGrid: React.FC<SeatingZoneGridProps> = ({
                             <button
                               key={cIdx}
                               type="button"
+                              data-matched-seat="true"
                               onClick={() =>
                                 onInspectSeat({
                                   seatCode,
@@ -144,13 +158,36 @@ export const SeatingZoneGrid: React.FC<SeatingZoneGridProps> = ({
                                   designated: designatedCategory,
                                 })
                               }
-                              className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-amber-400 text-slate-950 font-black flex flex-col items-center justify-center ring-4 ring-amber-300 ring-offset-2 ring-offset-slate-900 scale-110 z-10 shadow-lg animate-pulse cursor-pointer"
-                              title="ที่นั่งของคุณ!"
+                              className="relative w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-amber-400 text-slate-950 font-black flex flex-col items-center justify-center ring-4 ring-amber-300 ring-offset-2 ring-offset-slate-900 scale-115 z-20 shadow-xl shadow-amber-500/40 animate-pulse cursor-pointer"
+                              title={`ที่นั่ง ${seatCode}: ${matchedParticipant?.studentName || 'ที่นั่งของคุณ'}`}
                             >
-                              <span className="text-[10px] leading-tight font-black">
+                              <span className="text-[9px] leading-tight font-black">
                                 {seatCode}
                               </span>
-                              <span className="text-[7px] font-black uppercase">คุณ</span>
+                              <span className="text-[7px] font-black uppercase">📍จุดนี้</span>
+                            </button>
+                          );
+                        }
+
+                        if (isMatchedEmptySeat) {
+                          return (
+                            <button
+                              key={cIdx}
+                              type="button"
+                              data-matched-seat="true"
+                              onClick={() =>
+                                onInspectSeat({
+                                  seatCode,
+                                  designated: designatedCategory,
+                                })
+                              }
+                              className="relative w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-cyan-400 text-slate-950 font-black flex flex-col items-center justify-center ring-4 ring-cyan-300 ring-offset-2 ring-offset-slate-900 scale-115 z-20 shadow-xl shadow-cyan-500/40 animate-pulse cursor-pointer"
+                              title={`ที่นั่ง ${seatCode} (ว่าง)`}
+                            >
+                              <span className="text-[9px] leading-tight font-black">
+                                {seatCode}
+                              </span>
+                              <span className="text-[7px] font-black">ว่าง</span>
                             </button>
                           );
                         }

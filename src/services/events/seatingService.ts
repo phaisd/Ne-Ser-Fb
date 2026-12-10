@@ -25,7 +25,7 @@ const publicSeatingCache = new Map<
   {
     event: StudentEvent;
     registrations: EventRegistration[];
-    seatToZoneName: Map<string, string>;
+    seatToZoneInfo: Map<string, { zoneId: string; zoneName: string }>;
     expiresAt: number;
   }
 >();
@@ -42,18 +42,29 @@ export function invalidatePublicSeatingCache(eventId?: string): void {
   }
 }
 
-function buildSeatToZoneNameMap(seatingConfig: EventSeatingConfig | null | undefined): Map<string, string> {
-  const map = new Map<string, string>();
+function buildSeatToZoneInfoMap(
+  seatingConfig: EventSeatingConfig | null | undefined
+): Map<string, { zoneId: string; zoneName: string }> {
+  const map = new Map<string, { zoneId: string; zoneName: string }>();
   if (!seatingConfig?.zones) return map;
   for (const zone of seatingConfig.zones) {
     const codes = generateZoneSeatCodes(zone, []);
     for (const code of codes) {
-      map.set(code.trim().toUpperCase(), zone.name);
-      const norm = normalizeSeatCode(code);
-      if (norm) map.set(norm.toUpperCase(), zone.name);
+      const upper = code.trim().toUpperCase();
+      const info = { zoneId: zone.id, zoneName: zone.name };
+      map.set(upper, info);
+      const norm = normalizeSeatCode(upper);
+      if (norm) map.set(norm.toUpperCase(), info);
     }
   }
   return map;
+}
+
+function stripSeatDelimiters(raw?: string): string {
+  return String(raw || '')
+    .trim()
+    .toUpperCase()
+    .replace(/[\s\-_]+/g, '');
 }
 
 /**
@@ -461,38 +472,51 @@ export async function getPublicSeatingData(
     groupSpecificCode?: string;
     seatNumber?: string;
     seatZone?: string;
+    seatZoneId?: string;
     seatCheckinAt?: string;
     major?: string;
     degreeLevel?: string;
+  } | null;
+  matchedEmptySeat?: {
+    seatNumber: string;
+    zoneId: string;
+    zoneName: string;
+    isDisabled: boolean;
   } | null;
 }> {
   const targetId = String(eventId || '').trim();
   const cached = !isTestEnv() ? publicSeatingCache.get(targetId) : undefined;
   let event: StudentEvent | undefined;
   let registrations: EventRegistration[] = [];
-  let seatToZoneName: Map<string, string>;
+  let seatToZoneInfo: Map<string, { zoneId: string; zoneName: string }>;
 
   if (cached && cached.expiresAt > Date.now()) {
     event = cached.event;
     registrations = cached.registrations;
-    seatToZoneName = cached.seatToZoneName;
+    seatToZoneInfo = cached.seatToZoneInfo;
   } else {
     const events = await getEvents();
     event = events.find((e) => e.id === targetId);
 
     if (!event) {
-      return { event: null, seatingConfig: null, occupiedSeats: [], matchedParticipant: null };
+      return {
+        event: null,
+        seatingConfig: null,
+        occupiedSeats: [],
+        matchedParticipant: null,
+        matchedEmptySeat: null,
+      };
     }
 
     // Read registrations for this event
     registrations = await getEventRegistrations(targetId);
-    seatToZoneName = buildSeatToZoneNameMap(event.seatingConfig);
+    seatToZoneInfo = buildSeatToZoneInfoMap(event.seatingConfig);
 
     if (!isTestEnv()) {
       publicSeatingCache.set(targetId, {
         event,
         registrations,
-        seatToZoneName,
+        seatToZoneInfo,
         expiresAt: Date.now() + PUBLIC_SEATING_CACHE_TTL_MS,
       });
     }
@@ -515,22 +539,40 @@ export async function getPublicSeatingData(
     });
 
   let matchedParticipant = null;
+  let matchedEmptySeat = null;
   if (searchQuery && searchQuery.trim()) {
     const cleanQ = searchQuery.trim().toLowerCase();
-    const found = registrations.find((r) => {
-      const matchCode = (r.studentCode || '').toLowerCase().includes(cleanQ);
-      const matchGroupCode = (r.groupSpecificCode || '').toLowerCase() === cleanQ;
-      const matchName = (r.studentName || '').toLowerCase().includes(cleanQ);
-      return matchCode || matchGroupCode || matchName;
-    });
+    const normQuerySeat = normalizeSeatCode(searchQuery).toUpperCase();
+    const strippedQuerySeat = stripSeatDelimiters(searchQuery);
+
+    // 1. Prefer exact seat / studentCode / groupSpecificCode match before fuzzy name match
+    const found =
+      registrations.find((r) => {
+        const sCode = (r.studentCode || '').trim().toLowerCase();
+        const gCode = (r.groupSpecificCode || '').trim().toLowerCase();
+        const rSeatNorm = r.seatNumber ? normalizeSeatCode(r.seatNumber).toUpperCase() : '';
+        const rSeatStripped = r.seatNumber ? stripSeatDelimiters(r.seatNumber) : '';
+        return (
+          sCode === cleanQ ||
+          gCode === cleanQ ||
+          (rSeatNorm && rSeatNorm === normQuerySeat) ||
+          (rSeatStripped && strippedQuerySeat.length >= 2 && rSeatStripped === strippedQuerySeat)
+        );
+      }) ||
+      registrations.find((r) => {
+        const matchCode = (r.studentCode || '').toLowerCase().includes(cleanQ);
+        const matchGroupCode = (r.groupSpecificCode || '').toLowerCase().includes(cleanQ);
+        const matchName = (r.studentName || '').toLowerCase().includes(cleanQ);
+        return matchCode || matchGroupCode || matchName;
+      });
 
     if (found) {
       const upperSeat = (found.seatNumber || '').trim().toUpperCase();
       const normSeat = upperSeat ? normalizeSeatCode(upperSeat).toUpperCase() : '';
-      const resolvedZoneName =
-        (upperSeat && seatToZoneName.get(upperSeat)) ||
-        (normSeat && seatToZoneName.get(normSeat)) ||
-        found.seatZone;
+      const zoneInfo =
+        (upperSeat && seatToZoneInfo.get(upperSeat)) ||
+        (normSeat && seatToZoneInfo.get(normSeat)) ||
+        undefined;
 
       matchedParticipant = {
         id: found.id,
@@ -539,11 +581,38 @@ export async function getPublicSeatingData(
         groupNumber: found.groupNumber,
         groupSpecificCode: found.groupSpecificCode,
         seatNumber: found.seatNumber,
-        seatZone: resolvedZoneName,
+        seatZone: zoneInfo?.zoneName || found.seatZone,
+        seatZoneId: zoneInfo?.zoneId,
         seatCheckinAt: found.seatCheckinAt,
         major: found.major,
         degreeLevel: found.degreeLevel,
       };
+    } else if (seatToZoneInfo.size > 0) {
+      // 2. If query matches a valid seat code on the floor plan that currently has no occupant
+      let matchedSeatKey: string | undefined;
+      if (seatToZoneInfo.has(normQuerySeat)) {
+        matchedSeatKey = normQuerySeat;
+      } else if (strippedQuerySeat.length >= 2) {
+        for (const key of seatToZoneInfo.keys()) {
+          if (stripSeatDelimiters(key) === strippedQuerySeat) {
+            matchedSeatKey = key;
+            break;
+          }
+        }
+      }
+
+      if (matchedSeatKey) {
+        const info = seatToZoneInfo.get(matchedSeatKey)!;
+        const disabledSet = new Set(
+          (seatingConfig?.disabledSeats || []).map((s) => normalizeSeatCode(s).toUpperCase())
+        );
+        matchedEmptySeat = {
+          seatNumber: matchedSeatKey,
+          zoneId: info.zoneId,
+          zoneName: info.zoneName,
+          isDisabled: disabledSet.has(matchedSeatKey),
+        };
+      }
     }
   }
 
@@ -559,6 +628,7 @@ export async function getPublicSeatingData(
     seatingConfig,
     occupiedSeats,
     matchedParticipant,
+    matchedEmptySeat,
   };
 }
 
