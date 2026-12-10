@@ -620,4 +620,95 @@ export function buildPrintableBadgeSheets<T>(
   return sheets;
 }
 
+/**
+ * Splits a badge search string into individual terms by comma, semicolon, or newline.
+ * Enables quick multi-person reprint lookup such as "B6E05, T102, 6801401003" or "VC-04, MA-01".
+ */
+export function parseBadgeSearchTerms(rawQuery: string): string[] {
+  if (!rawQuery || !rawQuery.trim()) return [];
+  return rawQuery
+    .split(/[,;\n\r]+/)
+    .map((t) => t.trim().toLowerCase())
+    .filter(Boolean);
+}
+
+/**
+ * Returns true if the participant matches ANY comma/newline-separated search term
+ * across studentCode, groupSpecificCode, studentName, or seatNumber.
+ */
+export function matchesBadgeSearchQuery(
+  reg: {
+    studentCode?: string;
+    groupSpecificCode?: string;
+    studentName?: string;
+    seatNumber?: string;
+  },
+  rawQuery: string
+): boolean {
+  const terms = parseBadgeSearchTerms(rawQuery);
+  if (terms.length === 0) return true;
+
+  const sCode = (reg.studentCode || '').trim().toLowerCase();
+  const gCode = (reg.groupSpecificCode || '').trim().toLowerCase();
+  const sName = (reg.studentName || '').trim().toLowerCase();
+  const seat = (reg.seatNumber || '').trim().toLowerCase();
+  const seatCompact = seat.replace(/[\s\-_]+/g, '');
+
+  return terms.some((term) => {
+    const termCompact = term.replace(/[\s\-_]+/g, '');
+    return (
+      (sCode && sCode.includes(term)) ||
+      (gCode && gCode.includes(term)) ||
+      (sName && sName.includes(term)) ||
+      (seat && (seat.includes(term) || (termCompact.length >= 2 && seatCompact === termCompact)))
+    );
+  });
+}
+
+/**
+ * Filters badge registrations for printing, supporting either:
+ * 1. Cross-group custom reprint queue (showSelectedOnly=true with selectedIds), preserving selection order
+ * 2. Group filter + multi-term search query (comma/newline separated)
+ */
+export function filterBadgesForPrint<
+  T extends {
+    id: string;
+    groupNumber?: number;
+    groupName?: string;
+    studentCode?: string;
+    groupSpecificCode?: string;
+    studentName?: string;
+    seatNumber?: string;
+  },
+>(
+  registrations: T[],
+  options: {
+    selectedGroup: number | 'ALL';
+    searchQuery: string;
+    selectedIds?: string[];
+    showSelectedOnly?: boolean;
+  }
+): T[] {
+  const { selectedGroup, searchQuery, selectedIds = [], showSelectedOnly = false } = options;
+
+  if (showSelectedOnly && selectedIds.length > 0) {
+    const byId = new Map(registrations.map((r) => [r.id, r]));
+    const picked: T[] = [];
+    for (const id of selectedIds) {
+      const found = byId.get(id);
+      if (found) picked.push(found);
+    }
+    return picked;
+  }
+
+  return registrations.filter((r) => {
+    if (selectedGroup !== 'ALL') {
+      const gNum =
+        r.groupNumber || (r.groupName ? parseInt(r.groupName.replace(/\D/g, ''), 10) : 0);
+      if (gNum !== selectedGroup) return false;
+    }
+    return matchesBadgeSearchQuery(r, searchQuery);
+  });
+}
+
 

@@ -6,6 +6,7 @@ import {
   Search,
   SlidersHorizontal,
   FlipHorizontal2,
+  CheckSquare,
 } from 'lucide-react';
 import type { EventRegistration } from '@/types/event';
 import type {
@@ -37,6 +38,10 @@ interface VipassanaBadgeToolbarProps {
   setPrintSideMode: (m: BadgePrintSideMode) => void;
   searchQuery: string;
   setSearchQuery: (q: string) => void;
+  isSelectMode?: boolean;
+  onToggleSelectMode?: () => void;
+  selectedCount?: number;
+  showSelectedOnly?: boolean;
 }
 
 export const VipassanaBadgeToolbar: React.FC<VipassanaBadgeToolbarProps> = ({
@@ -56,6 +61,10 @@ export const VipassanaBadgeToolbar: React.FC<VipassanaBadgeToolbarProps> = ({
   setPrintSideMode,
   searchQuery,
   setSearchQuery,
+  isSelectMode = false,
+  onToggleSelectMode,
+  selectedCount = 0,
+  showSelectedOnly = false,
 }) => {
   const cols = getBadgeColumnsPerRow(layoutMode);
   const frontOrder = Array.from({ length: cols }, (_, i) => i + 1).join('-');
@@ -131,17 +140,39 @@ export const VipassanaBadgeToolbar: React.FC<VipassanaBadgeToolbarProps> = ({
           </div>
         </div>
 
-        {/* 3. Search */}
-        <div className="relative min-w-[145px] max-w-[200px] flex-1 sm:flex-initial">
+        {/* 3. Search (supports multiple codes/names/seats separated by comma) */}
+        <div className="relative min-w-[170px] max-w-[250px] flex-1 sm:flex-initial">
           <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
             type="text"
-            placeholder="ค้นหารหัส / ชื่อ..."
+            placeholder="ค้นหารหัส/ชื่อ/ที่นั่ง (คั่น , ได้)"
+            title="ค้นหาหลายคนพร้อมกันได้โดยคั่นด้วยเครื่องหมายจุลภาค (,) เช่น B6E05, T102, VC-04 หรือ สมชาย, วิชัย"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full pl-8 pr-2.5 py-1.5 bg-white rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-purple-500/20"
           />
         </div>
+
+        {/* 4. Multi-person Cross-Group Reprint Selector Toggle */}
+        {onToggleSelectMode && (
+          <button
+            type="button"
+            onClick={onToggleSelectMode}
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl font-bold text-xs transition cursor-pointer border shadow-2xs whitespace-nowrap ${
+              showSelectedOnly
+                ? 'bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-600'
+                : isSelectMode || selectedCount > 0
+                ? 'bg-amber-100 hover:bg-amber-200/80 text-amber-950 border-amber-400'
+                : 'bg-white hover:bg-emerald-50 text-emerald-900 border-emerald-300'
+            }`}
+            title="เลือกพิมพ์ป้ายชื่อเฉพาะบุคคลข้ามกลุ่ม เพื่อรวมลงกระดาษ A4 แผ่นเดียวกัน (ประหยัดกระดาษสำหรับพิมพ์ซ่อมบัตรเสีย/ชำรุด)"
+          >
+            <CheckSquare className="w-3.5 h-3.5 shrink-0" />
+            <span>
+              {selectedCount > 0 ? `เลือกเฉพาะคน (${selectedCount})` : 'เลือกพิมพ์เฉพาะคน'}
+            </span>
+          </button>
+        )}
       </div>
 
       {/* Right: Count Summary + Settings Drawer Toggle */}

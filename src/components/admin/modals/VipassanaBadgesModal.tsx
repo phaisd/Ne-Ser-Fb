@@ -13,6 +13,10 @@ import {
   Loader2,
   Users,
   ChevronDown,
+  Check,
+  Eye,
+  Plus,
+  Trash2,
 } from 'lucide-react';
 import type { StudentEvent, EventRegistration } from '@/types/event';
 import { toast } from '@/lib/toast';
@@ -54,6 +58,7 @@ import {
   getBadgeCropMarkPositionsMm,
   getBadgePresetConfig,
   buildPrintableBadgeSheets,
+  filterBadgesForPrint,
   isPractitionerEnglish,
 } from './badges/types';
 import { VipassanaBadgeToolbar } from './badges/VipassanaBadgeToolbar';
@@ -87,6 +92,9 @@ export function VipassanaBadgesModal({
 }: VipassanaBadgesModalProps) {
   const [selectedGroup, setSelectedGroup] = useState<number | 'ALL'>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
+  const [isSelectMode, setIsSelectMode] = useState(false);
+  const [selectedBadgeIds, setSelectedBadgeIds] = useState<string[]>([]);
+  const [showSelectedOnly, setShowSelectedOnly] = useState(false);
   const [layoutMode, setLayoutMode] = useState<BadgeLayoutMode>('NINE_3X3_PER_PAGE');
   const [orientation, setOrientation] = useState<BadgeOrientation>('VERTICAL');
   const [holderMode, setHolderMode] = useState<BadgeHolderMode>(() => {
@@ -335,24 +343,61 @@ export function VipassanaBadgesModal({
     return Array.from(groupNums).sort((a, b) => a - b);
   }, [uniqueRegistrations]);
 
-  // Filtered registrations
+  // Filtered registrations (supports cross-group custom reprint queue + comma-separated multi-search)
   const filteredRegistrations = useMemo(() => {
-    return uniqueRegistrations.filter((r) => {
-      if (selectedGroup !== 'ALL') {
-        const gNum = r.groupNumber || (r.groupName ? parseInt(r.groupName.replace(/\D/g, ''), 10) : 0);
-        if (gNum !== selectedGroup) return false;
-      }
-      if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase();
-        const matchCode =
-          r.studentCode.toLowerCase().includes(q) ||
-          (r.groupSpecificCode && r.groupSpecificCode.toLowerCase().includes(q));
-        const matchName = r.studentName.toLowerCase().includes(q);
-        if (!matchCode && !matchName) return false;
-      }
-      return true;
+    return filterBadgesForPrint(uniqueRegistrations, {
+      selectedGroup,
+      searchQuery,
+      selectedIds: selectedBadgeIds,
+      showSelectedOnly,
     });
-  }, [uniqueRegistrations, selectedGroup, searchQuery]);
+  }, [uniqueRegistrations, selectedGroup, searchQuery, selectedBadgeIds, showSelectedOnly]);
+
+  const selectedBadgeIdSet = useMemo(() => new Set(selectedBadgeIds), [selectedBadgeIds]);
+
+  const selectedBadgeItems = useMemo(() => {
+    const byId = new Map(uniqueRegistrations.map((r) => [r.id, r]));
+    return selectedBadgeIds
+      .map((id) => byId.get(id))
+      .filter((r): r is EventRegistration => Boolean(r));
+  }, [uniqueRegistrations, selectedBadgeIds]);
+
+  const handleToggleSelectBadge = (regId: string) => {
+    setSelectedBadgeIds((prev) => {
+      if (prev.includes(regId)) {
+        const next = prev.filter((id) => id !== regId);
+        if (next.length === 0) setShowSelectedOnly(false);
+        return next;
+      }
+      return [...prev, regId];
+    });
+  };
+
+  const handleSelectAllFiltered = () => {
+    setSelectedBadgeIds((prev) => {
+      const next = new Set(prev);
+      filteredRegistrations.forEach((r) => next.add(r.id));
+      return Array.from(next);
+    });
+  };
+
+  const handleClearSelectedBadges = () => {
+    setSelectedBadgeIds([]);
+    setShowSelectedOnly(false);
+  };
+
+  const handleToggleSelectMode = () => {
+    if (!isSelectMode && selectedBadgeIds.length === 0) {
+      setIsSelectMode(true);
+      setShowSelectedOnly(false);
+    } else if (isSelectMode && selectedBadgeIds.length === 0) {
+      setIsSelectMode(false);
+      setShowSelectedOnly(false);
+    } else {
+      // Toggle panel visibility while keeping selection intact
+      setIsSelectMode((prev) => !prev);
+    }
+  };
 
   // Stable key for registrations to prevent unnecessary triggers
   const registrationKey = useMemo(() => {
@@ -863,7 +908,10 @@ export function VipassanaBadgesModal({
           isSettingsOpen={isSettingsOpen}
           onToggleSettings={() => setIsSettingsOpen((v) => !v)}
           selectedGroup={selectedGroup}
-          setSelectedGroup={setSelectedGroup}
+          setSelectedGroup={(g) => {
+            setSelectedGroup(g);
+            if (showSelectedOnly) setShowSelectedOnly(false);
+          }}
           availableGroups={availableGroups}
           registrations={uniqueRegistrations}
           registrationsCount={uniqueRegistrations.length}
@@ -875,8 +923,117 @@ export function VipassanaBadgesModal({
           printSideMode={printSideMode}
           setPrintSideMode={setPrintSideMode}
           searchQuery={searchQuery}
-          setSearchQuery={setSearchQuery}
+          setSearchQuery={(q) => {
+            setSearchQuery(q);
+            if (q.trim() && showSelectedOnly) setShowSelectedOnly(false);
+          }}
+          isSelectMode={isSelectMode}
+          onToggleSelectMode={handleToggleSelectMode}
+          selectedCount={selectedBadgeIds.length}
+          showSelectedOnly={showSelectedOnly}
         />
+
+        {/* CROSS-GROUP CUSTOM REPRINT QUEUE BAR (Screen only - never printed) */}
+        {(isSelectMode || selectedBadgeIds.length > 0) && (
+          <div className="px-3 sm:px-4 py-2.5 bg-emerald-50/90 border-b border-emerald-200 text-xs space-y-2 shrink-0 print:hidden">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-700 text-white font-extrabold text-[11px]">
+                  🎯 คิวเลือกพิมพ์เฉพาะคน (ข้ามกลุ่มได้)
+                </span>
+                {selectedBadgeIds.length === 0 ? (
+                  <span className="text-emerald-900 text-[11.5px]">
+                    คลิกที่ป้ายชื่อด้านล่างเพื่อเลือกคน (สลับกลุ่มหรือค้นหาแล้วเลือกเพิ่มได้ ระบบจะรวมทุกคนลงแผ่น A4 เดียวกัน)
+                  </span>
+                ) : (
+                  <span className="text-emerald-950 font-bold text-[11.5px]">
+                    เลือกแล้ว <strong className="text-emerald-700">{selectedBadgeIds.length}</strong> คน • ใช้กระดาษ{' '}
+                    <strong className="text-emerald-700">
+                      {Math.ceil(selectedBadgeIds.length / badgesPerPage)}
+                    </strong>{' '}
+                    แผ่น A4 (ประหยัดกระดาษ {printSideMode === 'DUPLEX_BOTH' ? '• พร้อมพิมพ์ 2 หน้า' : ''})
+                  </span>
+                )}
+              </div>
+
+              <div className="flex items-center gap-1.5 flex-wrap">
+                {!showSelectedOnly && filteredRegistrations.length > 0 && filteredRegistrations.length <= 50 && (
+                  <button
+                    type="button"
+                    onClick={handleSelectAllFiltered}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-emerald-100 text-emerald-900 border border-emerald-300 font-bold text-[11px] transition cursor-pointer"
+                  >
+                    <Plus className="w-3 h-3" />
+                    <span>เพิ่มทั้ง {filteredRegistrations.length} คนในหน้านี้</span>
+                  </button>
+                )}
+
+                {selectedBadgeIds.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowSelectedOnly((v) => !v)}
+                    className={`inline-flex items-center gap-1 px-3 py-1 rounded-lg font-extrabold text-[11px] transition cursor-pointer shadow-2xs ${
+                      showSelectedOnly
+                        ? 'bg-indigo-600 hover:bg-indigo-700 text-white'
+                        : 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                    }`}
+                  >
+                    {showSelectedOnly ? (
+                      <>
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>เลือกคนเพิ่ม (ข้ามกลุ่มได้)</span>
+                      </>
+                    ) : (
+                      <>
+                        <Eye className="w-3.5 h-3.5" />
+                        <span>รวมพิมพ์เฉพาะ {selectedBadgeIds.length} คนที่เลือก</span>
+                      </>
+                    )}
+                  </button>
+                )}
+
+                {selectedBadgeIds.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleClearSelectedBadges}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 font-bold text-[11px] transition cursor-pointer"
+                  >
+                    <Trash2 className="w-3 h-3" />
+                    <span>ล้างที่เลือก</span>
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {selectedBadgeItems.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5 max-h-20 overflow-y-auto pt-0.5">
+                {selectedBadgeItems.map((item, idx) => (
+                  <span
+                    key={item.id}
+                    className="inline-flex items-center gap-1 pl-2 pr-1 py-0.5 rounded-full bg-white border border-emerald-300 text-[11px] text-slate-800 shadow-2xs"
+                  >
+                    <span className="font-mono font-black text-emerald-700">#{idx + 1}</span>
+                    {item.groupNumber && (
+                      <span className="text-[10px] font-bold text-purple-700">ก.{item.groupNumber}</span>
+                    )}
+                    <span className="font-mono font-bold text-slate-600">
+                      {item.groupSpecificCode || item.studentCode}
+                    </span>
+                    <span className="max-w-[130px] truncate font-medium">{item.studentName}</span>
+                    <button
+                      type="button"
+                      onClick={() => handleToggleSelectBadge(item.id)}
+                      className="p-0.5 rounded-full hover:bg-rose-100 text-slate-400 hover:text-rose-600 transition cursor-pointer"
+                      title="นำออกจากคิวพิมพ์"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
 
         {/* BADGE TYPOGRAPHY FONTS (A4 @media print rules are synced dynamically to document.head) */}
         <style>{`
@@ -1108,9 +1265,15 @@ export function VipassanaBadgesModal({
                           : 1.0;
 
                       const qrDimension = Math.round(baseQrDimension * qrScaleMultiplier);
+                      const showSelectionOverlay =
+                        isSelectMode && !showSelectedOnly && !isExportingPdf && !isExportingPng;
+                      const isCardSelected = selectedBadgeIdSet.has(reg.id);
+                      const selectedOrderNum = isCardSelected
+                        ? selectedBadgeIds.indexOf(reg.id) + 1
+                        : 0;
 
-                      if (orientation === 'VERTICAL') {
-                        return (
+                      const badgeNode =
+                        orientation === 'VERTICAL' ? (
                           <VipassanaBadgeCardVertical
                             key={`${sheet.sheetKey}-${reg.id}`}
                             reg={reg}
@@ -1135,36 +1298,80 @@ export function VipassanaBadgesModal({
                             noQrSettings={noQrSettings}
                             footerLocationText={footerLocationText}
                           />
+                        ) : (
+                          <VipassanaBadgeCardHorizontal
+                            key={`${sheet.sheetKey}-${reg.id}`}
+                            reg={reg}
+                            overallIdx={overallIdx}
+                            printCardHeight={printCardHeight}
+                            watermarkMode={watermarkMode}
+                            activeWatermark={activeWatermark}
+                            watermarkOpacity={watermarkOpacity}
+                            systemLogoUrl={systemLogoUrl}
+                            isEnglish={isEnglish}
+                            eventYearTh={eventYearTh}
+                            eventAcademicYear={event.academicYear}
+                            headerProjectTitle={headerProjectTitle}
+                            holderMode={holderMode}
+                            themeConfig={themeConfig}
+                            fontScale={fontScale}
+                            qrDimension={qrDimension}
+                            qrCodeUrl={qrCodeUrls[reg.id]}
+                            showScanPass={showScanPass}
+                            showStudentName={showStudentName}
+                            showStudentCode={showStudentCode}
+                            showVasa={showVasa}
+                            showQrCode={sheetShowQrCode}
+                            noQrSettings={noQrSettings}
+                            footerLocationText={footerLocationText}
+                          />
                         );
+
+                      if (!showSelectionOverlay) {
+                        return badgeNode;
                       }
 
                       return (
-                        <VipassanaBadgeCardHorizontal
+                        <div
                           key={`${sheet.sheetKey}-${reg.id}`}
-                          reg={reg}
-                          overallIdx={overallIdx}
-                          printCardHeight={printCardHeight}
-                          watermarkMode={watermarkMode}
-                          activeWatermark={activeWatermark}
-                          watermarkOpacity={watermarkOpacity}
-                          systemLogoUrl={systemLogoUrl}
-                          isEnglish={isEnglish}
-                          eventYearTh={eventYearTh}
-                          eventAcademicYear={event.academicYear}
-                          headerProjectTitle={headerProjectTitle}
-                          holderMode={holderMode}
-                          themeConfig={themeConfig}
-                          fontScale={fontScale}
-                          qrDimension={qrDimension}
-                          qrCodeUrl={qrCodeUrls[reg.id]}
-                          showScanPass={showScanPass}
-                          showStudentName={showStudentName}
-                          showStudentCode={showStudentCode}
-                          showVasa={showVasa}
-                          showQrCode={sheetShowQrCode}
-                          noQrSettings={noQrSettings}
-                          footerLocationText={footerLocationText}
-                        />
+                          onClick={() => handleToggleSelectBadge(reg.id)}
+                          role="button"
+                          tabIndex={0}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              handleToggleSelectBadge(reg.id);
+                            }
+                          }}
+                          className={`relative h-full min-h-0 cursor-pointer rounded-xl transition ${
+                            isCardSelected
+                              ? 'ring-4 ring-emerald-500 ring-offset-1 z-10'
+                              : 'hover:ring-2 hover:ring-emerald-400/70 opacity-90 hover:opacity-100'
+                          }`}
+                          title={isCardSelected ? 'คลิกเพื่อนำออกจากคิวพิมพ์เฉพาะคน' : 'คลิกเพื่อเพิ่มเข้าคิวพิมพ์เฉพาะคน'}
+                        >
+                          {badgeNode}
+                          <div
+                            data-html2canvas-ignore="true"
+                            className={`absolute top-1.5 right-1.5 z-30 print:hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold shadow-md border ${
+                              isCardSelected
+                                ? 'bg-emerald-600 text-white border-emerald-700'
+                                : 'bg-white/95 text-slate-700 border-slate-300'
+                            }`}
+                          >
+                            {isCardSelected ? (
+                              <>
+                                <Check className="w-3 h-3" />
+                                <span>เลือก #{selectedOrderNum}</span>
+                              </>
+                            ) : (
+                              <>
+                                <Plus className="w-3 h-3" />
+                                <span>เลือก</span>
+                              </>
+                            )}
+                          </div>
+                        </div>
                       );
                     })}
                     </div>

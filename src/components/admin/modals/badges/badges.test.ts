@@ -29,6 +29,9 @@ import {
   getBadgeColumnsPerRow,
   buildBadgePageSlots,
   buildPrintableBadgeSheets,
+  parseBadgeSearchTerms,
+  matchesBadgeSearchQuery,
+  filterBadgesForPrint,
 } from './types';
 
 describe('Vipassana Badges Formatting Helpers', () => {
@@ -429,6 +432,53 @@ describe('Vipassana Badges Formatting Helpers', () => {
       const marks2x4 = getBadgeCropMarkPositionsMm('EIGHT_PER_PAGE');
       expect(marks2x4.xLinesMm).toHaveLength(4);
       expect(marks2x4.yLinesMm).toHaveLength(8);
+    });
+  });
+
+  describe('Multi-Person Cross-Group Reprint Queue & Multi-Search', () => {
+    const sampleRegs = [
+      { id: 'r1', groupNumber: 1, studentCode: '6801401003', groupSpecificCode: 'B1T01', studentName: 'พระวิชัย วิชโย', seatNumber: 'MA-01' },
+      { id: 'r2', groupNumber: 6, studentCode: '6801501053', groupSpecificCode: 'B6E05', studentName: 'Sasanamuni', seatNumber: 'VC-04' },
+      { id: 'r3', groupNumber: 12, studentCode: '6601501013', groupSpecificCode: 'M12T02', studentName: 'แม่ชีสุวีรา', seatNumber: 'DG-02' },
+      { id: 'r4', groupNumber: 12, studentCode: '6601401002', groupSpecificCode: 'M12T03', studentName: 'นางสาวสายชล', seatNumber: 'DH-01' },
+    ];
+
+    it('parses comma, semicolon, and newline separated search terms', () => {
+      expect(parseBadgeSearchTerms('B6E05, MA-01; แม่ชีสุวีรา\n6801401003')).toEqual([
+        'b6e05',
+        'ma-01',
+        'แม่ชีสุวีรา',
+        '6801401003',
+      ]);
+      expect(parseBadgeSearchTerms('   ')).toEqual([]);
+    });
+
+    it('matches multiple participants across different groups via comma-separated codes, names, or seats', () => {
+      const matched = filterBadgesForPrint(sampleRegs, {
+        selectedGroup: 'ALL',
+        searchQuery: 'B6E05, dg02, พระวิชัย',
+      });
+      expect(matched.map((r) => r.id)).toEqual(['r1', 'r2', 'r3']);
+      expect(matchesBadgeSearchQuery(sampleRegs[1], 'VC04')).toBe(true);
+    });
+
+    it('combines selected participants from different groups onto 1 A4 sheet preserving pick order & duplex alignment', () => {
+      // Pick 1 person from group 12, 1 from group 1, 1 from group 6 while selectedGroup is filtered to 1
+      const combined = filterBadgesForPrint(sampleRegs, {
+        selectedGroup: 1,
+        searchQuery: '',
+        selectedIds: ['r3', 'r1', 'r2'],
+        showSelectedOnly: true,
+      });
+      expect(combined.map((r) => r.id)).toEqual(['r3', 'r1', 'r2']);
+
+      // Fits on 1 A4 sheet (Front + mirrored Back) in 3x3 duplex mode
+      const sheets = buildPrintableBadgeSheets([combined], 9, 3, 'DUPLEX_BOTH');
+      expect(sheets).toHaveLength(2);
+      expect(sheets[0].side).toBe('FRONT');
+      expect(sheets[0].slots.map((s) => s.item?.id)).toEqual(['r3', 'r1', 'r2']);
+      expect(sheets[1].side).toBe('BACK');
+      expect(sheets[1].slots.map((s) => s.item?.id)).toEqual(['r2', 'r1', 'r3']);
     });
   });
 });
