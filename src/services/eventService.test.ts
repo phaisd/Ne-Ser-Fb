@@ -611,4 +611,61 @@ describe('eventService unit tests', () => {
     const batchPayload = mockBatchUpdateValues.mock.calls[0][0];
     expect(batchPayload).toHaveLength(2);
   });
+
+  it('updateEvent preserves live Google Sheets 3-zone seatingConfig when local events.json has stale 2-zone config', async () => {
+    const live3ZoneConfig = {
+      enabled: true,
+      layoutType: 'GRID',
+      zones: [
+        { id: 'zone-a', name: 'โซน A', color: 'amber', rows: 19, cols: 13, prefix: 'V' },
+        { id: 'zone-b', name: 'โซน B D500', color: 'blue', rows: 13, cols: 7, prefix: 'M' },
+        { id: 'zone-c', name: 'โซน C D517', color: 'rose', rows: 15, cols: 8, prefix: 'D' },
+      ],
+      disabledSeats: ['VA-08', 'DA-04'],
+    };
+
+    const mockUpdateValues = vi.fn(async () => ({}));
+    const mockGetValues = vi.fn(async (range: string) => {
+      if (range.startsWith('Events!')) {
+        return [[
+          'ev-live', 'วิปัสสนา 2569', 'MEDITATION', '2026-12-01', '2026-12-10',
+          '08:30 - 16:30', 'มจร', '2569', '2', '350', 'ACTIVE', 'ALL', 'ALL', 'ผู้ประสานงาน', 'TRUE',
+          JSON.stringify({ seatingConfig: live3ZoneConfig }),
+          JSON.stringify(live3ZoneConfig),
+        ]];
+      }
+      return [];
+    });
+
+    vi.mocked(storageHelper.getSheetsClient).mockReturnValue({
+      getValues: mockGetValues,
+      updateValues: mockUpdateValues,
+      appendValues: vi.fn(),
+    } as any);
+
+    // Local bundled events.json is STALE (only 1 old zone)
+    vi.mocked(storageHelper.readLocalJson).mockImplementation((file) => {
+      if (file === 'events.json') {
+        return [{
+          id: 'ev-live',
+          title: 'วิปัสสนา 2569',
+          seatingConfig: {
+            enabled: true,
+            zones: [{ id: 'zone-a', name: 'OLD ZONE', color: 'amber', rows: 5, cols: 5, prefix: '' }],
+          },
+        }];
+      }
+      return [];
+    });
+
+    const updated = await updateEvent('ev-live', { title: 'วิปัสสนา 2569 (อัปเดต)' });
+
+    expect(updated?.title).toBe('วิปัสสนา 2569 (อัปเดต)');
+    expect(updated?.seatingConfig?.zones).toHaveLength(3);
+    expect(updated?.seatingConfig?.zones[2].prefix).toBe('D');
+    expect(mockUpdateValues).toHaveBeenCalledTimes(1);
+    const writtenRow = (mockUpdateValues.mock.calls[0] as any)[1][0];
+    const writtenSeating = JSON.parse(writtenRow[16]);
+    expect(writtenSeating.zones).toHaveLength(3);
+  });
 });

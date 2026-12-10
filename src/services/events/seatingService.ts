@@ -19,6 +19,43 @@ export {
   type ParticipantStatusCategory,
 };
 
+const PUBLIC_SEATING_CACHE_TTL_MS = 30_000;
+const publicSeatingCache = new Map<
+  string,
+  {
+    event: StudentEvent;
+    registrations: EventRegistration[];
+    seatToZoneName: Map<string, string>;
+    expiresAt: number;
+  }
+>();
+
+function isTestEnv(): boolean {
+  return Boolean(process.env.VITEST || process.env.NODE_ENV === 'test');
+}
+
+export function invalidatePublicSeatingCache(eventId?: string): void {
+  if (eventId) {
+    publicSeatingCache.delete(String(eventId).trim());
+  } else {
+    publicSeatingCache.clear();
+  }
+}
+
+function buildSeatToZoneNameMap(seatingConfig: EventSeatingConfig | null | undefined): Map<string, string> {
+  const map = new Map<string, string>();
+  if (!seatingConfig?.zones) return map;
+  for (const zone of seatingConfig.zones) {
+    const codes = generateZoneSeatCodes(zone, []);
+    for (const code of codes) {
+      map.set(code.trim().toUpperCase(), zone.name);
+      const norm = normalizeSeatCode(code);
+      if (norm) map.set(norm.toUpperCase(), zone.name);
+    }
+  }
+  return map;
+}
+
 /**
  * Save seating configuration for an event
  */
@@ -39,6 +76,7 @@ export async function saveEventSeatingConfig(
     seatingConfig: updatedConfig,
   });
 
+  invalidatePublicSeatingCache(targetId);
   return updatedEvent;
 }
 
@@ -262,6 +300,7 @@ export async function assignSeatsAuto(
 
   writeLocalJson('event_registrations.json', localList);
   await syncUpdatedRegistrationsToSheets(eventRegs);
+  invalidatePublicSeatingCache(targetId);
 
   return {
     assignedCount,
@@ -312,6 +351,7 @@ export async function updateParticipantSeat(
   changedRegs.push(target);
   writeLocalJson('event_registrations.json', localList);
   await syncUpdatedRegistrationsToSheets(changedRegs);
+  invalidatePublicSeatingCache(eventId);
 
   return target as EventRegistration;
 }
@@ -336,6 +376,7 @@ export async function clearEventSeats(eventId: string): Promise<number> {
 
   writeLocalJson('event_registrations.json', localList);
   await syncUpdatedRegistrationsToSheets(eventRegs);
+  invalidatePublicSeatingCache(targetId);
 
   return count;
 }
@@ -387,6 +428,7 @@ export async function recordSeatCheckin(params: {
 
   writeLocalJson('event_registrations.json', localList);
   await syncUpdatedRegistrationsToSheets([found]);
+  invalidatePublicSeatingCache(eventId);
 
   return {
     success: true,
@@ -425,17 +467,38 @@ export async function getPublicSeatingData(
   } | null;
 }> {
   const targetId = String(eventId || '').trim();
-  const events = await getEvents();
-  const event = events.find((e) => e.id === targetId);
+  const cached = !isTestEnv() ? publicSeatingCache.get(targetId) : undefined;
+  let event: StudentEvent | undefined;
+  let registrations: EventRegistration[] = [];
+  let seatToZoneName: Map<string, string>;
 
-  if (!event) {
-    return { event: null, seatingConfig: null, occupiedSeats: [], matchedParticipant: null };
+  if (cached && cached.expiresAt > Date.now()) {
+    event = cached.event;
+    registrations = cached.registrations;
+    seatToZoneName = cached.seatToZoneName;
+  } else {
+    const events = await getEvents();
+    event = events.find((e) => e.id === targetId);
+
+    if (!event) {
+      return { event: null, seatingConfig: null, occupiedSeats: [], matchedParticipant: null };
+    }
+
+    // Read registrations for this event
+    registrations = await getEventRegistrations(targetId);
+    seatToZoneName = buildSeatToZoneNameMap(event.seatingConfig);
+
+    if (!isTestEnv()) {
+      publicSeatingCache.set(targetId, {
+        event,
+        registrations,
+        seatToZoneName,
+        expiresAt: Date.now() + PUBLIC_SEATING_CACHE_TTL_MS,
+      });
+    }
   }
 
   const seatingConfig = event.seatingConfig || null;
-
-  // Read registrations for this event
-  const registrations = await getEventRegistrations(targetId);
 
   // Build occupied seats list for the visual map
   const occupiedSeats = registrations
@@ -462,6 +525,13 @@ export async function getPublicSeatingData(
     });
 
     if (found) {
+      const upperSeat = (found.seatNumber || '').trim().toUpperCase();
+      const normSeat = upperSeat ? normalizeSeatCode(upperSeat).toUpperCase() : '';
+      const resolvedZoneName =
+        (upperSeat && seatToZoneName.get(upperSeat)) ||
+        (normSeat && seatToZoneName.get(normSeat)) ||
+        found.seatZone;
+
       matchedParticipant = {
         id: found.id,
         studentCode: found.studentCode,
@@ -469,7 +539,7 @@ export async function getPublicSeatingData(
         groupNumber: found.groupNumber,
         groupSpecificCode: found.groupSpecificCode,
         seatNumber: found.seatNumber,
-        seatZone: found.seatZone,
+        seatZone: resolvedZoneName,
         seatCheckinAt: found.seatCheckinAt,
         major: found.major,
         degreeLevel: found.degreeLevel,
@@ -617,6 +687,7 @@ export async function batchImportSeatingFromRows(
   writeLocalJson('event_registrations.json', localList);
   const regsToSync = options?.resetExistingSeats ? eventRegs : Array.from(changedRegs);
   await syncUpdatedRegistrationsToSheets(regsToSync);
+  invalidatePublicSeatingCache(targetId);
 
   return {
     totalProcessed: rows.length,
@@ -713,6 +784,7 @@ export async function recordDailySeatInspection(params: {
     } catch (e) {
       console.warn('Could not sync seat inspection to sheets:', e);
     }
+    invalidatePublicSeatingCache(eventId);
   }
 
   return {

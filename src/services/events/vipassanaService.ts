@@ -2,7 +2,7 @@ import { EventRegistration, SatipatthanaChecklist } from '@/types';
 import { toBuddhistYear } from '@/lib/utils/formatters';
 import { readLocalJson, writeLocalJson, getSheetsClient } from '../storageHelper';
 import { getEvents } from './eventCoreService';
-import { getEventRegistrations } from './eventRegistrationService';
+import { getEventRegistrations, invalidateEventRegistrationsCache } from './eventRegistrationService';
 
 // ----------------- VIPASSANA ATTENDANCE & GRADING -----------------
 
@@ -94,6 +94,7 @@ export async function syncUpdatedRegistrationsToSheets(updatedRegs: EventRegistr
     for (let i = 0; i < updateBatches.length; i += CHUNK_SIZE) {
       await gClient.batchUpdateValues(updateBatches.slice(i, i + CHUNK_SIZE));
     }
+    invalidateEventRegistrationsCache();
   } catch (err) {
     console.warn('Could not sync updated registrations to Google Sheets:', err);
   }

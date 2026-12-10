@@ -1,5 +1,9 @@
 import type { StudentEvent, EventRegistration, EventSeatingConfig } from '@/types/event';
-import { detectParticipantStatus } from '@/services/events/seatingUtils';
+import {
+  detectParticipantStatus,
+  generateZoneSeatCodes,
+  normalizeSeatCode,
+} from '@/services/events/seatingUtils';
 import { downloadXlsx, type XlsxSheet } from '@/lib/utils/xlsx-export';
 
 export function formatVasaCell(v?: number | string | null): string {
@@ -7,6 +11,36 @@ export function formatVasaCell(v?: number | string | null): string {
   const n = typeof v === 'number' ? v : parseInt(String(v), 10);
   if (isNaN(n) || n <= 0) return '';
   return String(n);
+}
+
+function buildSeatToZoneNameMap(config?: EventSeatingConfig): Map<string, string> {
+  const map = new Map<string, string>();
+  if (!config?.zones) return map;
+  for (const zone of config.zones) {
+    const codes = generateZoneSeatCodes(zone, []);
+    for (const code of codes) {
+      const upper = code.trim().toUpperCase();
+      map.set(upper, zone.name);
+      const norm = normalizeSeatCode(upper);
+      if (norm) map.set(norm.toUpperCase(), zone.name);
+    }
+  }
+  return map;
+}
+
+function resolveExportSeatZone(
+  r: EventRegistration,
+  seatToZoneMap: Map<string, string>
+): string {
+  const rawSeat = (r.seatNumber || '').trim().toUpperCase();
+  if (rawSeat) {
+    const direct = seatToZoneMap.get(rawSeat);
+    if (direct) return direct;
+    const norm = normalizeSeatCode(rawSeat).toUpperCase();
+    const byNorm = seatToZoneMap.get(norm);
+    if (byNorm) return byNorm;
+  }
+  return r.seatZone || '';
 }
 
 export function exportSeatingXlsx(
@@ -17,6 +51,7 @@ export function exportSeatingXlsx(
   const isStudentId = (v?: string) => !!v && /^\d{8,12}$/.test(v.replace(/[\s\u00A0]+/g, ''));
   const isShortGroupCode = (v?: string) =>
     !!v && /^[A-Za-z0-9_-]{2,10}$/.test(v.trim()) && !isStudentId(v);
+  const seatToZoneMap = buildSeatToZoneNameMap(config);
 
   const rows = registrations.map((r, idx) => {
     const st = detectParticipantStatus(r.studentName, r.role);
@@ -47,7 +82,7 @@ export function exportSeatingXlsx(
       r.groupNumber || '',
       formatVasaCell(r.vasa),
       r.seatNumber || '',
-      r.seatZone || '',
+      resolveExportSeatZone(r, seatToZoneMap),
       isCheckedIn ? 'เช็คอินแล้ว' : 'ยังไม่เข้าที่นั่ง',
       r.seatCheckinAt ? new Date(r.seatCheckinAt).toLocaleString('th-TH') : '-',
       r.seatCheckinBy || '-',
@@ -76,7 +111,7 @@ export function exportSeatingXlsx(
       'ผู้ตรวจเช็ค',
     ],
     rows,
-    columnWidths: [8, 16, 14, 28, 16, 14, 16, 24, 10, 12, 22, 20, 22, 22, 20],
+    columnWidths: [8, 16, 14, 28, 16, 14, 16, 24, 10, 12, 22, 34, 22, 22, 20],
   };
 
   downloadXlsx(
@@ -87,11 +122,13 @@ export function exportSeatingXlsx(
 
 export function exportSeatingCsv(
   event: StudentEvent,
-  registrations: EventRegistration[]
+  registrations: EventRegistration[],
+  config?: EventSeatingConfig
 ): void {
   const isStudentId = (v?: string) => !!v && /^\d{8,12}$/.test(v.replace(/[\s\u00A0]+/g, ''));
   const isShortGroupCode = (v?: string) =>
     !!v && /^[A-Za-z0-9_-]{2,10}$/.test(v.trim()) && !isStudentId(v);
+  const seatToZoneMap = buildSeatToZoneNameMap(config);
 
   const headers = [
     'ลำดับ',
@@ -140,7 +177,7 @@ export function exportSeatingCsv(
       `"${r.groupNumber || ''}"`,
       `"${formatVasaCell(r.vasa)}"`,
       `"${r.seatNumber || ''}"`,
-      `"${r.seatZone || ''}"`,
+      `"${resolveExportSeatZone(r, seatToZoneMap)}"`,
       `"${isCheckedIn ? 'เช็คอินแล้ว' : 'ยังไม่เข้าที่นั่ง'}"`,
       `"${r.seatCheckinAt ? new Date(r.seatCheckinAt).toLocaleString('th-TH') : '-'}"`,
       `"${r.seatCheckinBy || '-'}"`,
@@ -157,14 +194,22 @@ export function exportSeatingCsv(
   URL.revokeObjectURL(url);
 }
 
-export function downloadBlankTemplate(): void {
+export function downloadBlankTemplate(config?: EventSeatingConfig): void {
+  const zones = config?.zones || [];
+  const z0 = zones[0];
+  const z1 = zones[1] || z0;
+  const z2 = zones[2] || z1 || z0;
+  const p0 = (z0?.prefix || '').trim().toUpperCase();
+  const p1 = (z1?.prefix || '').trim().toUpperCase();
+  const p2 = (z2?.prefix || '').trim().toUpperCase();
+
   const sampleRows = [
-    [1, '6701501001', 'T101', 'พระมหาสมชาย กิตฺติโสภโณ', 'พระภิกษุ', 'THAI', 'ปริญญาตรี', 'พระพุทธศาสนา', 1, 25, 'A-01', 'โซน 1', 'เช็คอินแล้ว', '20/11/2569 08:30:00', 'จนท.สมชาย'],
-    [2, '6701501002', 'T102', 'สามเณรธีรภัทร สุขใจ', 'สามเณร', 'THAI', 'ปริญญาตรี', 'พระพุทธศาสนา', 1, '', 'A-02', 'โซน 1', 'ยังไม่เข้าที่นั่ง', '-', '-'],
-    [3, '6701501003', 'T103', 'แม่ชีวิมล บุญประเสริฐ', 'แม่ชี', 'THAI', 'ปริญญาตรี', 'พระพุทธศาสนา', 2, '', 'B-01', 'โซน 1', 'ยังไม่เข้าที่นั่ง', '-', '-'],
-    [4, '6701501004', 'T104', 'นายก้องภพ ใจดี', 'คฤหัสถ์ชาย', 'THAI', 'ปริญญาตรี', 'ปรัชญา', 2, '', 'B-02', 'โซน 1', 'เช็คอินแล้ว', '20/11/2569 08:32:15', 'จนท.สมชาย'],
-    [5, '6701501005', 'T105', 'นางสาวพรทิพย์ สดใส', 'คฤหัสถ์หญิง', 'THAI', 'ปริญญาตรี', 'ปรัชญา', 3, '', 'C-01', 'โซน 1', 'ยังไม่เข้าที่นั่ง', '-', '-'],
-    [6, '6701501006', 'I301', 'Ven. Dhammapalo', 'พระภิกษุ', 'ENGLISH', 'ปริญญาตรี', 'Buddhism', 12, 10, 'A-03', 'โซน 1', 'เช็คอินแล้ว', '20/11/2569 08:35:00', 'จนท.สมชาย'],
+    [1, '6701501001', 'T101', 'พระมหาสมชาย กิตฺติโสภโณ', 'พระภิกษุ', 'THAI', 'ปริญญาตรี', 'พระพุทธศาสนา', 1, 25, `${p0}A-01`, z0?.name || 'โซน 1', 'เช็คอินแล้ว', '20/11/2569 08:30:00', 'จนท.สมชาย'],
+    [2, '6701501002', 'T102', 'สามเณรธีรภัทร สุขใจ', 'สามเณร', 'THAI', 'ปริญญาตรี', 'พระพุทธศาสนา', 1, '', `${p0}A-02`, z0?.name || 'โซน 1', 'ยังไม่เข้าที่นั่ง', '-', '-'],
+    [3, '6701501003', 'T103', 'แม่ชีวิมล บุญประเสริฐ', 'แม่ชี', 'THAI', 'ปริญญาตรี', 'พระพุทธศาสนา', 2, '', `${p1}A-01`, z1?.name || 'โซน 2', 'ยังไม่เข้าที่นั่ง', '-', '-'],
+    [4, '6701501004', 'T104', 'นายก้องภพ ใจดี', 'คฤหัสถ์ชาย', 'THAI', 'ปริญญาตรี', 'ปรัชญา', 2, '', `${p1}A-02`, z1?.name || 'โซน 2', 'เช็คอินแล้ว', '20/11/2569 08:32:15', 'จนท.สมชาย'],
+    [5, '6701501005', 'T105', 'นางสาวพรทิพย์ สดใส', 'คฤหัสถ์หญิง', 'THAI', 'ปริญญาโท', 'พระพุทธศาสนา', 3, '', `${p2}A-01`, z2?.name || 'โซน 3', 'ยังไม่เข้าที่นั่ง', '-', '-'],
+    [6, '6701501006', 'I301', 'Ven. Dhammapalo', 'พระภิกษุ', 'ENGLISH', 'ปริญญาตรี', 'Buddhism', 12, 10, `${p0}A-03`, z0?.name || 'โซน 1', 'เช็คอินแล้ว', '20/11/2569 08:35:00', 'จนท.สมชาย'],
   ];
 
   const sheet: XlsxSheet = {
@@ -189,7 +234,7 @@ export function downloadBlankTemplate(): void {
       'ผู้ตรวจเช็ค',
     ],
     rows: sampleRows,
-    columnWidths: [8, 16, 14, 28, 16, 14, 16, 24, 10, 12, 22, 20, 22, 22, 20],
+    columnWidths: [8, 16, 14, 28, 16, 14, 16, 24, 10, 12, 22, 34, 22, 22, 20],
   };
 
   downloadXlsx('แบบฟอร์มนำเข้าผังที่นั่ง_Template.xlsx', [sheet]);

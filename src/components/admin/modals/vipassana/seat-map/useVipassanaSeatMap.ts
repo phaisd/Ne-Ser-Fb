@@ -542,19 +542,37 @@ export function useVipassanaSeatMap({
 
   // ==================== EXCEL & CSV EXPORT / IMPORT ====================
 
+  const fetchLatestRegistrationsForExport = async (): Promise<EventRegistration[]> => {
+    try {
+      const res = await fetch(
+        `/api/events?action=registrations&eventId=${encodeURIComponent(event.id)}`,
+        { cache: 'no-store' }
+      );
+      const data = await res.json();
+      if (res.ok && data.success && Array.isArray(data.data) && data.data.length > 0) {
+        return data.data as EventRegistration[];
+      }
+    } catch {
+      // Fallback to in-memory registrations if offline
+    }
+    return registrations;
+  };
+
   // Export Seating to Excel (.xlsx)
-  const handleExportSeatingXlsx = () => {
-    exportSeatingXlsx(event, config, registrations);
+  const handleExportSeatingXlsx = async () => {
+    const latestRegs = await fetchLatestRegistrationsForExport();
+    exportSeatingXlsx(event, config, latestRegs);
   };
 
   // Export Seating to CSV (.csv)
-  const handleExportSeatingCsv = () => {
-    exportSeatingCsv(event, registrations);
+  const handleExportSeatingCsv = async () => {
+    const latestRegs = await fetchLatestRegistrationsForExport();
+    exportSeatingCsv(event, latestRegs, config);
   };
 
   // Download Blank Excel Template
   const handleDownloadBlankTemplate = () => {
-    downloadBlankTemplate();
+    downloadBlankTemplate(config);
   };
 
   // Parse Matrix to Preview Rows

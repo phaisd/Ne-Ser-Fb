@@ -20,6 +20,18 @@ export interface RegistrationExtraMeta {
 
 // ----------------- EVENT REGISTRATIONS -----------------
 
+const REGS_SHEET_CACHE_TTL_MS = 30_000;
+let regsSheetCache: { rows: string[][]; expiresAt: number } | null = null;
+let lastGoodRegsSheetRows: string[][] | null = null;
+
+function isTestEnv(): boolean {
+  return Boolean(process.env.VITEST || process.env.NODE_ENV === 'test');
+}
+
+export function invalidateEventRegistrationsCache(): void {
+  regsSheetCache = null;
+}
+
 export async function getEventRegistrations(
   eventId?: string,
   studentCode?: string
@@ -49,13 +61,29 @@ export async function getEventRegistrations(
 
   const gClient = getSheetsClient();
   if (gClient) {
-    try {
-      const rows = await gClient.getValues('EventRegistrations!A2:AJ');
-      if (rows && rows.length > 0) {
-        const loaded: EventRegistration[] = [];
-        const seenInSheets = new Set<string>();
+    let rows: string[][] | null = null;
+    if (!isTestEnv() && regsSheetCache && regsSheetCache.expiresAt > Date.now()) {
+      rows = regsSheetCache.rows;
+    } else {
+      try {
+        rows = await gClient.getValues('EventRegistrations!A2:AJ');
+        if (!isTestEnv() && rows && rows.length > 0) {
+          lastGoodRegsSheetRows = rows;
+          regsSheetCache = { rows, expiresAt: Date.now() + REGS_SHEET_CACHE_TTL_MS };
+        }
+      } catch (err) {
+        console.warn('Google Sheets read error for EventRegistrations, falling back to cached/local data:', err);
+        if (!isTestEnv() && lastGoodRegsSheetRows && lastGoodRegsSheetRows.length > 0) {
+          rows = lastGoodRegsSheetRows;
+        }
+      }
+    }
 
-        for (const rawR of rows) {
+    if (rows && rows.length > 0) {
+      const loaded: EventRegistration[] = [];
+      const seenInSheets = new Set<string>();
+
+      for (const rawR of rows) {
           const isShifted = !rawR[0] && rawR[17] && String(rawR[17]).startsWith('reg-');
           const r = isShifted ? rawR.slice(17) : rawR;
           const id = r[0] || '';
@@ -138,6 +166,8 @@ export async function getEventRegistrations(
           const sheetIsNewer =
             Boolean(extraMeta.updatedAt) &&
             (!local.updatedAt || String(extraMeta.updatedAt) >= String(local.updatedAt));
+          const preferSheetSeat =
+            sheetIsNewer || (Boolean(extraMeta.seatNumber) && !extraMeta.updatedAt);
 
           loaded.push({
             id,
@@ -168,17 +198,14 @@ export async function getEventRegistrations(
             certificateIssued: sheetIsNewer ? (extraMeta.certificateIssued ?? local.certificateIssued) : (local.certificateIssued ?? extraMeta.certificateIssued),
             certificateDocNo: sheetIsNewer ? (extraMeta.certificateDocNo ?? local.certificateDocNo) : (local.certificateDocNo ?? extraMeta.certificateDocNo),
             certificateIssuedAt: sheetIsNewer ? (extraMeta.certificateIssuedAt ?? local.certificateIssuedAt) : (local.certificateIssuedAt ?? extraMeta.certificateIssuedAt),
-            seatZone: sheetIsNewer ? extraMeta.seatZone : (local.seatZone || extraMeta.seatZone),
-            seatNumber: sheetIsNewer ? extraMeta.seatNumber : (local.seatNumber || extraMeta.seatNumber),
+            seatZone: preferSheetSeat ? extraMeta.seatZone : (local.seatZone || extraMeta.seatZone),
+            seatNumber: preferSheetSeat ? extraMeta.seatNumber : (local.seatNumber || extraMeta.seatNumber),
             seatCheckinAt: sheetIsNewer ? extraMeta.seatCheckinAt : (local.seatCheckinAt || extraMeta.seatCheckinAt),
             seatCheckinBy: sheetIsNewer ? extraMeta.seatCheckinBy : (local.seatCheckinBy || extraMeta.seatCheckinBy),
             updatedAt: sheetIsNewer ? extraMeta.updatedAt : (local.updatedAt || extraMeta.updatedAt),
           });
-        }
-        list = loaded;
       }
-    } catch (err) {
-      console.warn('Google Sheets read error for EventRegistrations, falling back to local file:', err);
+      list = loaded;
     }
   }
 
@@ -390,6 +417,7 @@ export async function deduplicateEventRegistrations(
     }
   }
 
+  invalidateEventRegistrationsCache();
   return { totalRemaining: dedupedEventRegs.length, removedCount };
 }
 
@@ -486,6 +514,7 @@ export async function clearEventRegistrations(
     }
   }
 
+  invalidateEventRegistrationsCache();
   return { deletedCount };
 }
 

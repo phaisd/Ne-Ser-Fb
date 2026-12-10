@@ -3,7 +3,24 @@ import { readLocalJson, writeLocalJson, getSheetsClient } from '../storageHelper
 
 // ----------------- EVENTS CORE CRUD -----------------
 
-export async function getEvents(): Promise<StudentEvent[]> {
+const EVENTS_CACHE_TTL_MS = 30_000;
+let eventsCache: { data: StudentEvent[]; expiresAt: number } | null = null;
+let lastGoodSheetEvents: StudentEvent[] | null = null;
+
+function isTestEnv(): boolean {
+  return Boolean(process.env.VITEST || process.env.NODE_ENV === 'test');
+}
+
+export function invalidateEventsCache(): void {
+  eventsCache = null;
+}
+
+export async function getEvents(options?: { forceRefresh?: boolean }): Promise<StudentEvent[]> {
+  const useCache = !isTestEnv() && !options?.forceRefresh;
+  if (useCache && eventsCache && eventsCache.expiresAt > Date.now()) {
+    return eventsCache.data;
+  }
+
   const raw = readLocalJson<StudentEvent[]>('events.json', []);
   const localMap = new Map<string, StudentEvent>();
   raw.forEach((e) => localMap.set(e.id, e));
@@ -120,12 +137,20 @@ export async function getEvents(): Promise<StudentEvent[]> {
           }
         }
 
-        // Cache merged list locally
+        // Cache merged list locally & in memory
         writeLocalJson('events.json', sheetEvents);
+        if (!isTestEnv()) {
+          lastGoodSheetEvents = sheetEvents;
+          eventsCache = { data: sheetEvents, expiresAt: Date.now() + EVENTS_CACHE_TTL_MS };
+        }
         return sheetEvents;
       }
     } catch (err) {
-      console.warn('Google Sheets read error for Events, falling back to local file:', err);
+      console.warn('Google Sheets read error for Events, falling back to cached/local data:', err);
+      // Prefer last-known-good live Google Sheets snapshot over stale bundled local JSON (e.g. during 429 rate limits)
+      if (!isTestEnv() && lastGoodSheetEvents && lastGoodSheetEvents.length > 0) {
+        return lastGoodSheetEvents;
+      }
     }
   }
 
@@ -197,6 +222,7 @@ export async function createEvent(data: Partial<StudentEvent>): Promise<StudentE
 
   localList.unshift(newEvent);
   writeLocalJson('events.json', localList);
+  invalidateEventsCache();
 
   const gClient = getSheetsClient();
   if (gClient) {
@@ -277,23 +303,94 @@ export async function updateEvent(id: string, updates: Partial<StudentEvent>): P
     idx = 0;
   }
 
-  const updated: StudentEvent = {
+  let updated: StudentEvent = {
     ...localList[idx],
     ...updates,
     id: targetId,
     updatedAt: new Date().toISOString(),
   };
 
-  localList[idx] = updated;
-  writeLocalJson('events.json', localList);
-
   const gClient = getSheetsClient();
   if (gClient) {
     try {
-      const rows = await gClient.getValues('Events!A2:A');
+      // Always read the live Google Sheets row BEFORE writing so a stale bundled
+      // data/events.json (e.g. on Vercel) can NEVER overwrite a newer seatingConfig/meditationConfig!
+      const rows = await gClient.getValues('Events!A2:Q');
       let sheetRowIndex = -1;
+      let liveRow: string[] | null = null;
       if (rows && rows.length > 0) {
         sheetRowIndex = rows.findIndex((r) => String(r[0] || '').trim() === targetId);
+        if (sheetRowIndex !== -1) {
+          liveRow = rows[sheetRowIndex];
+        }
+      }
+
+      if (liveRow) {
+        let liveMedConfig: MeditationConfig = {};
+        if (liveRow[15]) {
+          try {
+            const parsedMed = typeof liveRow[15] === 'string' ? JSON.parse(liveRow[15]) : liveRow[15];
+            if (parsedMed && typeof parsedMed === 'object') liveMedConfig = parsedMed;
+          } catch {}
+        }
+        let liveSeatingConfig = liveMedConfig.seatingConfig;
+        if (liveRow[16]) {
+          try {
+            const parsedSeat = typeof liveRow[16] === 'string' ? JSON.parse(liveRow[16]) : liveRow[16];
+            if (parsedSeat && typeof parsedSeat === 'object' && Object.keys(parsedSeat).length > 0) {
+              liveSeatingConfig = parsedSeat;
+            }
+          } catch {}
+        }
+
+        const mergedMeditationConfig: MeditationConfig = updates.meditationConfig
+          ? {
+              ...liveMedConfig,
+              ...updates.meditationConfig,
+              groupAssignments:
+                updates.meditationConfig.groupAssignments ?? liveMedConfig.groupAssignments,
+            }
+          : liveMedConfig;
+
+        const effectiveSeatingConfig =
+          updates.seatingConfig !== undefined
+            ? updates.seatingConfig
+            : liveSeatingConfig || updated.seatingConfig;
+
+        updated = {
+          ...updated,
+          title: updates.title ?? liveRow[1] ?? updated.title,
+          eventType: updates.eventType ?? liveRow[2] ?? updated.eventType,
+          startDate: updates.startDate ?? liveRow[3] ?? updated.startDate,
+          endDate: updates.endDate ?? liveRow[4] ?? updated.endDate,
+          eventTime: updates.eventTime ?? liveRow[5] ?? updated.eventTime,
+          location: updates.location ?? liveRow[6] ?? updated.location,
+          academicYear: updates.academicYear ?? liveRow[7] ?? updated.academicYear,
+          semester:
+            updates.semester !== undefined
+              ? updates.semester
+              : liveRow[8]
+              ? parseInt(liveRow[8], 10)
+              : updated.semester,
+          maxParticipants:
+            updates.maxParticipants !== undefined
+              ? updates.maxParticipants
+              : liveRow[9]
+              ? parseInt(liveRow[9], 10)
+              : updated.maxParticipants,
+          status: updates.status ?? liveRow[10] ?? updated.status,
+          targetDegree: updates.targetDegree ?? liveRow[11] ?? updated.targetDegree,
+          targetProgram: updates.targetProgram ?? liveRow[12] ?? updated.targetProgram,
+          coordinatorName: updates.coordinatorName ?? liveRow[13] ?? updated.coordinatorName,
+          showCoordinator:
+            updates.showCoordinator !== undefined
+              ? updates.showCoordinator
+              : liveRow[14] !== undefined
+              ? String(liveRow[14]).toUpperCase() === 'TRUE'
+              : updated.showCoordinator,
+          meditationConfig: mergedMeditationConfig,
+          seatingConfig: effectiveSeatingConfig,
+        };
       }
 
       // Ensure seatingConfig is safely backed up inside meditationConfig as well
@@ -333,6 +430,13 @@ export async function updateEvent(id: string, updates: Partial<StudentEvent>): P
     }
   }
 
+  localList[idx] = updated;
+  writeLocalJson('events.json', localList);
+  invalidateEventsCache();
+  if (!isTestEnv() && lastGoodSheetEvents) {
+    lastGoodSheetEvents = lastGoodSheetEvents.map((e) => (e.id === targetId ? updated : e));
+  }
+
   return updated;
 }
 
@@ -342,7 +446,9 @@ export async function deleteEvent(id: string): Promise<boolean> {
 
   const localList = readLocalJson<StudentEvent[]>('events.json', []);
   const nextList = localList.filter((e) => String(e.id || '').trim() !== targetId);
+  localList.splice(0, localList.length, ...nextList);
   writeLocalJson('events.json', nextList);
+  invalidateEventsCache();
 
   try {
     const rawRegs = readLocalJson<EventRegistration[]>('event_registrations.json', []);

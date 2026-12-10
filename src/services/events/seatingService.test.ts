@@ -40,6 +40,7 @@ import {
   assignSeatsAuto,
   updateParticipantSeat,
   clearEventSeats,
+  getPublicSeatingData,
 } from './seatingService';
 
 describe('seatingService', () => {
@@ -138,5 +139,22 @@ describe('seatingService', () => {
     const cleared = await clearEventSeats('ev-1');
     expect(cleared).toBeGreaterThanOrEqual(1);
     expect(mockRegs.every((r) => !r.seatNumber)).toBe(true);
+  });
+
+  it('getPublicSeatingData resolves the current zone display name from seatingConfig for matched student', async () => {
+    mockEvents[0].seatingConfig = {
+      enabled: true,
+      layoutType: 'GRID',
+      zones: [
+        { id: 'zone-c', name: 'โซน C (ปฏิบัติ&ทำวัตร บัณฑิตศึกษา D517)', color: 'rose', rows: 15, cols: 8, prefix: 'D' },
+      ],
+      disabledSeats: [],
+    };
+    mockRegs[0].seatNumber = 'DH-01';
+    mockRegs[0].seatZone = 'โซน 3'; // outdated legacy label
+
+    const res = await getPublicSeatingData('ev-1', '6701003');
+    expect(res.matchedParticipant?.seatNumber).toBe('DH-01');
+    expect(res.matchedParticipant?.seatZone).toBe('โซน C (ปฏิบัติ&ทำวัตร บัณฑิตศึกษา D517)');
   });
 });

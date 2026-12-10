@@ -1,95 +1,267 @@
 [
   {
-    "id": "vp-05",
-    "name": "พระอาจารย์มหาเอกสิทธิ์",
-    "nameEn": "Phra Ajahn Maha Ekkasit",
-    "email": "vipassana05@mcu.ac.th",
-    "gmail": "vipassana05.mcu@gmail.com",
-    "password": "mcu123456",
-    "defaultPassword": "mcu123456",
-    "department": "ฝ่ายวิปัสสนาธุระ / คณะกรรมการวิปัสสนากัมมัฏฐาน",
-    "instructorType": "ผู้ช่วยเลขานุการพระวิปัสสนาจารย์",
-    "role": "VIPASSANA_MASTER",
+    "id": "inst-1796875894995-5434",
+    "name": "พระครูปลัดศรัณย์กร ปยุตฺโต",
+    "nameEn": "",
+    "email": "officer10@mcu.ac.th",
+    "gmail": "officer10.mcu@gmail.com",
+    "password": "Fb8323mcu",
+    "defaultPassword": "Fb8323mcu",
+    "department": "ภาควิชาศาสนาและปรัชญา",
+    "instructorType": "เจ้าหน้าที่หลักสูตร",
+    "role": "OFFICER",
+    "isActingOfficer": false,
     "coursesCount": 0,
     "isActive": true,
+    "isSuspended": false,
+    "hasChangedPassword": false,
     "aliases": [
-      "พระอาจารย์มหาเอกสิทธิ์"
+      "พระครูปลัดศรัณย์กร ปยุตฺโต",
+      "officer10@mcu.ac.th",
+      "officer10.mcu@gmail.com"
     ],
-    "createdAt": "2026-11-19T04:11:21.546Z"
+    "createdAt": "2026-12-10T04:12:04.556Z",
+    "updatedAt": "2026-12-10T04:12:04.556Z"
   },
   {
-    "id": "vp-04",
-    "name": "พระครูปลัดสุวัฒนศีลคุณ",
-    "nameEn": "Phra Khru Palat Suwattanasinkun",
-    "email": "vipassana04@mcu.ac.th",
-    "gmail": "vipassana04.mcu@gmail.com",
-    "password": "mcu123456",
-    "defaultPassword": "mcu123456",
-    "department": "ฝ่ายวิปัสสนาธุระ / คณะกรรมการวิปัสสนากัมมัฏฐาน",
-    "instructorType": "พระวิปัสสนาจารย์",
-    "role": "VIPASSANA_MASTER",
-    "coursesCount": 0,
-    "isActive": true,
-    "aliases": [
-      "พระครูปลัดสุวัฒนศีลคุณ"
-    ],
-    "createdAt": "2026-11-19T04:11:21.546Z"
-  },
-  {
-    "id": "vp-03",
-    "name": "พระครูปลัดสุวัฒนบัณฑิตคุณ",
-    "nameEn": "Phra Khru Palat Suwattanabanditkun",
-    "email": "vipassana03@mcu.ac.th",
-    "gmail": "vipassana03.mcu@gmail.com",
-    "password": "mcu123456",
-    "defaultPassword": "mcu123456",
-    "department": "ฝ่ายวิปัสสนาธุระ / คณะกรรมการวิปัสสนากัมมัฏฐาน",
+    "id": "inst-1796551254351-9909",
+    "name": "พระจาตุรงค์ อาจารสุโภ, ผศ.ดร.",
+    "email": "vipassana12@mcu.ac.th",
+    "gmail": "vipassana12@gmail.com",
+    "password": "Vp@2569#12",
+    "defaultPassword": "Vp@2569#12",
+    "department": "คณะพุทธศาสตร์",
     "instructorType": "เลขานุการพระวิปัสสนาจารย์",
+    "contactAddress": "คณะพุทธศาสตร์",
     "role": "VIPASSANA_MASTER",
+    "isActingOfficer": false,
     "coursesCount": 0,
     "isActive": true,
     "aliases": [
-      "พระครูปลัดสุวัฒนบัณฑิตคุณ"
+      "พระจาตุรงค์ อาจารสุโภ, ผศ.ดร."
     ],
-    "createdAt": "2026-11-19T04:11:21.546Z"
+    "createdAt": "2026-12-06T10:00:54.351Z",
+    "updatedAt": "2026-12-06T10:00:54.351Z"
   },
   {
-    "id": "vp-02",
-    "name": "พระมหาบุญช่วย ปภสฺสโร",
-    "nameEn": "Phra Maha Boonchuay Pabhassaro",
-    "email": "vipassana02@mcu.ac.th",
-    "gmail": "vipassana02.mcu@gmail.com",
-    "password": "mcu123456",
-    "defaultPassword": "mcu123456",
-    "department": "ฝ่ายวิปัสสนาธุระ / คณะกรรมการวิปัสสนากัมมัฏฐาน",
+    "id": "inst-1796551254351-1266",
+    "name": "พระณัฏฐชัย อภิปุณฺโณ",
+    "email": "vipassana11@mcu.ac.th",
+    "gmail": "vipassana11@gmail.com",
+    "password": "Vp@2569#11",
+    "defaultPassword": "Vp@2569#11",
+    "department": "ฝ่ายวิปัสสนาธุระ / พระวิปัสสนาจารย์",
+    "instructorType": "พระวิปัสสนาจารย์",
+    "contactAddress": "วัดพุทธเมตตาบุญญานุภาพ ต.แม่ปะ อ.เถิน จ.ลำปาง",
+    "role": "VIPASSANA_MASTER",
+    "isActingOfficer": false,
+    "coursesCount": 0,
+    "isActive": true,
+    "aliases": [
+      "พระณัฏฐชัย อภิปุณฺโณ"
+    ],
+    "createdAt": "2026-12-06T10:00:54.351Z",
+    "updatedAt": "2026-12-06T10:00:54.351Z"
+  },
+  {
+    "id": "inst-1796551254351-5534",
+    "name": "พระครูสมุห์จุติรักษ์ อภิวฑฺโฒ",
+    "email": "vipassana10@mcu.ac.th",
+    "gmail": "vipassana10@gmail.com",
+    "password": "Vp@2569#10",
+    "defaultPassword": "Vp@2569#10",
+    "department": "ฝ่ายวิปัสสนาธุระ / พระวิปัสสนาจารย์",
+    "instructorType": "พระวิปัสสนาจารย์",
+    "contactAddress": "วัดพุทธเมตตาบุญญานุภาพ ต.แม่ปะ อ.เถิน จ.ลำปาง",
+    "role": "VIPASSANA_MASTER",
+    "isActingOfficer": false,
+    "coursesCount": 0,
+    "isActive": true,
+    "aliases": [
+      "พระครูสมุห์จุติรักษ์ อภิวฑฺโฒ"
+    ],
+    "createdAt": "2026-12-06T10:00:54.351Z",
+    "updatedAt": "2026-12-06T10:00:54.351Z"
+  },
+  {
+    "id": "inst-1796551254351-2233",
+    "name": "พระครูสังฆรักษ์ธนวัฒน์ มหาปุญโญ, ดร.",
+    "email": "vipassana09@mcu.ac.th",
+    "gmail": "vipassana09@gmail.com",
+    "password": "Vp@2569#09",
+    "defaultPassword": "Vp@2569#09",
+    "department": "ฝ่ายวิปัสสนาธุระ / พระวิปัสสนาจารย์",
+    "instructorType": "พระวิปัสสนาจารย์",
+    "contactAddress": "วัดพุทธเมตตาบุญญานุภาพ ต.แม่ปะ อ.เถิน จ.ลำปาง",
+    "role": "VIPASSANA_MASTER",
+    "isActingOfficer": false,
+    "coursesCount": 0,
+    "isActive": true,
+    "aliases": [
+      "พระครูสังฆรักษ์ธนวัฒน์ มหาปุญโญ, ดร."
+    ],
+    "createdAt": "2026-12-06T10:00:54.351Z",
+    "updatedAt": "2026-12-06T10:00:54.351Z"
+  },
+  {
+    "id": "inst-1796551254351-2608",
+    "name": "พระครูปลัดณัฐพล กิตฺติโสภโณ, ดร.",
+    "email": "vipassana08@mcu.ac.th",
+    "gmail": "vipassana08@gmail.com",
+    "password": "Vp@2569#08",
+    "defaultPassword": "Vp@2569#08",
+    "department": "ฝ่ายวิปัสสนาธุระ / พระวิปัสสนาจารย์",
+    "instructorType": "พระวิปัสสนาจารย์",
+    "contactAddress": "วัดพุทธเมตตาบุญญานุภาพ ต.แม่ปะ อ.เถิน จ.ลำปาง",
+    "role": "VIPASSANA_MASTER",
+    "isActingOfficer": false,
+    "coursesCount": 0,
+    "isActive": true,
+    "aliases": [
+      "พระครูปลัดณัฐพล กิตฺติโสภโณ, ดร."
+    ],
+    "createdAt": "2026-12-06T10:00:54.351Z",
+    "updatedAt": "2026-12-06T10:00:54.351Z"
+  },
+  {
+    "id": "inst-1796551254351-6590",
+    "name": "พระครูปลัดสุขีศม สีลเตชปุตฺติโย, ดร.",
+    "email": "vipassana07@mcu.ac.th",
+    "gmail": "vipassana07@gmail.com",
+    "password": "Vp@2569#07",
+    "defaultPassword": "Vp@2569#07",
+    "department": "คณะพุทธศาสตร์",
+    "instructorType": "พระวิปัสสนาจารย์",
+    "contactAddress": "คณะพุทธศาสตร์",
+    "role": "VIPASSANA_MASTER",
+    "isActingOfficer": false,
+    "coursesCount": 0,
+    "isActive": true,
+    "aliases": [
+      "พระครูปลัดสุขีศม สีลเตชปุตฺติโย, ดร."
+    ],
+    "createdAt": "2026-12-06T10:00:54.351Z",
+    "updatedAt": "2026-12-06T10:00:54.351Z"
+  },
+  {
+    "id": "inst-1796551254351-6472",
+    "name": "พระมหายงยุทธ ธีรธมฺโม, ผศ.ดร.",
+    "email": "vipassana06@mcu.ac.th",
+    "gmail": "vipassana06@gmail.com",
+    "password": "Vp@2569#06",
+    "defaultPassword": "Vp@2569#06",
+    "department": "คณะพุทธศาสตร์",
+    "instructorType": "พระวิปัสสนาจารย์",
+    "contactAddress": "คณะพุทธศาสตร์",
+    "role": "VIPASSANA_MASTER",
+    "isActingOfficer": false,
+    "coursesCount": 0,
+    "isActive": true,
+    "aliases": [
+      "พระมหายงยุทธ ธีรธมฺโม, ผศ.ดร."
+    ],
+    "createdAt": "2026-12-06T10:00:54.351Z",
+    "updatedAt": "2026-12-06T10:00:54.351Z"
+  },
+  {
+    "id": "inst-1796551254351-2726",
+    "name": "พระครูพิศิษฐ์ธรรมพิสุทธิ์, ดร.",
+    "email": "vipassana05@mcu.ac.th",
+    "gmail": "vipassana05@gmail.com",
+    "password": "Vp@2569#05",
+    "defaultPassword": "Vp@2569#05",
+    "department": "คณะพุทธศาสตร์",
+    "instructorType": "พระวิปัสสนาจารย์",
+    "contactAddress": "คณะพุทธศาสตร์",
+    "role": "VIPASSANA_MASTER",
+    "isActingOfficer": false,
+    "coursesCount": 0,
+    "isActive": true,
+    "aliases": [
+      "พระครูพิศิษฐ์ธรรมพิสุทธิ์, ดร."
+    ],
+    "createdAt": "2026-12-06T10:00:54.351Z",
+    "updatedAt": "2026-12-06T10:00:54.351Z"
+  },
+  {
+    "id": "inst-1796551254350-8544",
+    "name": "พระใบฎีกาธนกฤต กตปุญฺโญ, ดร.",
+    "email": "vipassana04@mcu.ac.th",
+    "gmail": "vipassana04@gmail.com",
+    "password": "Vp@2569#04",
+    "defaultPassword": "Vp@2569#04",
+    "department": "ฝ่ายวิปัสสนาธุระ / พระวิปัสสนาจารย์",
+    "instructorType": "พระวิปัสสนาจารย์",
+    "contactAddress": "วัดพุทธเมตตาบุญญานุภาพ ต.แม่ปะ อ.เถิน จ.ลำปาง",
+    "role": "VIPASSANA_MASTER",
+    "isActingOfficer": false,
+    "coursesCount": 0,
+    "isActive": true,
+    "aliases": [
+      "พระใบฎีกาธนกฤต กตปุญฺโญ, ดร."
+    ],
+    "createdAt": "2026-12-06T10:00:54.350Z",
+    "updatedAt": "2026-12-06T10:00:54.350Z"
+  },
+  {
+    "id": "inst-1796551254350-283",
+    "name": "พระครูปลัดภานุวัฒน์ วฑฺฒธมฺโม",
+    "email": "vipassana03@mcu.ac.th",
+    "gmail": "vipassana03@gmail.com",
+    "password": "Vp@2569#03",
+    "defaultPassword": "Vp@2569#03",
+    "department": "ฝ่ายวิปัสสนาธุระ / พระวิปัสสนาจารย์",
     "instructorType": "รองประธานพระวิปัสสนาจารย์",
+    "contactAddress": "วัดพุทธเมตตาบุญญานุภาพ ต.แม่ปะ อ.เถิน จ.ลำปาง",
     "role": "VIPASSANA_MASTER",
+    "isActingOfficer": false,
     "coursesCount": 0,
     "isActive": true,
     "aliases": [
-      "พระมหาบุญช่วย ปภสฺสโร",
-      "พระมหาบุญช่วย"
+      "พระครูปลัดภานุวัฒน์ วฑฺฒธมฺโม"
     ],
-    "createdAt": "2026-11-19T04:11:21.546Z"
+    "createdAt": "2026-12-06T10:00:54.350Z",
+    "updatedAt": "2026-12-06T10:00:54.350Z"
   },
   {
-    "id": "vp-01",
-    "name": "พระธรรมวชิรมุนี วิ.",
-    "nameEn": "Phra Dhammavajiramuni Vi.",
-    "email": "vipassana01@mcu.ac.th",
-    "gmail": "vipassana01.mcu@gmail.com",
-    "password": "mcu123456",
-    "defaultPassword": "mcu123456",
-    "department": "ฝ่ายวิปัสสนาธุระ / คณะกรรมการวิปัสสนากัมมัฏฐาน",
-    "instructorType": "ประธานพระวิปัสสนาจารย์",
+    "id": "inst-1796551254350-6309",
+    "name": "พระครูภาวนาวัฒนบัณฑิต วิ., รศ.ดร.",
+    "email": "vipassana02@mcu.ac.th",
+    "gmail": "vipassana02@gmail.com",
+    "password": "Vp@2569#02",
+    "defaultPassword": "Vp@2569#02",
+    "department": "คณะพุทธศาสตร์",
+    "instructorType": "รองประธานพระวิปัสสนาจารย์",
+    "contactAddress": "คณะพุทธศาสตร์",
     "role": "VIPASSANA_MASTER",
+    "isActingOfficer": false,
     "coursesCount": 0,
     "isActive": true,
     "aliases": [
-      "พระธรรมวชิรมุนี",
-      "พระธรรมวชิรมุนี วิ."
+      "พระครูภาวนาวัฒนบัณฑิต วิ., รศ.ดร."
     ],
-    "createdAt": "2026-11-19T04:11:21.545Z"
+    "createdAt": "2026-12-06T10:00:54.350Z",
+    "updatedAt": "2026-12-06T10:00:54.350Z"
+  },
+  {
+    "id": "inst-1796551254350-4505",
+    "name": "พระราชภาวนาวชิรสุนทร วิ., ดร.",
+    "email": "vipassana01@mcu.ac.th",
+    "gmail": "vipassana01@gmail.com",
+    "password": "Vp@2569#01",
+    "defaultPassword": "Vp@2569#01",
+    "department": "ฝ่ายวิปัสสนาธุระ / พระวิปัสสนาจารย์",
+    "instructorType": "ประธานพระวิปัสสนาจารย์",
+    "contactAddress": "วัดพุทธเมตตาบุญญานุภาพ ต.แม่ปะ อ.เถิน จ.ลำปาง",
+    "role": "VIPASSANA_MASTER",
+    "isActingOfficer": false,
+    "coursesCount": 0,
+    "isActive": true,
+    "aliases": [
+      "พระราชภาวนาวชิรสุนทร วิ., ดร."
+    ],
+    "createdAt": "2026-12-06T10:00:54.350Z",
+    "updatedAt": "2026-12-06T10:00:54.350Z"
   },
   {
     "id": "user-1793862082551",
@@ -113,13 +285,14 @@
     "createdAt": "2026-11-05T07:01:22.551Z",
     "instructorType": "เจ้าหน้าที่",
     "isSuperAdmin": false,
-    "updatedAt": "2026-11-06T03:18:56.427Z"
+    "updatedAt": "2026-11-27T06:03:23.331Z",
+    "isActingOfficer": false
   },
   {
     "id": "inst-duangden",
     "name": "พระมหาดวงเด่น ฐิตญาโณ, ผศ.ดร.",
     "nameEn": "Asst. Prof. Dr. Phramaha Duangden Thitanyano",
-    "email": "duangden@mcu.ac.th",
+    "email": "duangden.tun@mcu.ac.th",
     "gmail": "duangden.mcu@gmail.com",
     "department": "ภาควิชาศาสนาและปรัชญา",
     "role": "INSTRUCTOR",
@@ -137,15 +310,18 @@
       "Asst. Prof. Dr. Phramaha Duangden Thitanyano",
       "duangden@mcu.ac.th",
       "duangden.mcu@gmail.com",
-      "พระมหาดวงเด่น ฐิตญาโณ, ผศ.ดร."
+      "พระมหาดวงเด่น ฐิตญาโณ, ผศ.ดร.",
+      "ผศ.ดร.",
+      "duangden.tun@mcu.ac.th"
     ],
     "previousIds": [
       "inst-duangden"
     ],
     "createdAt": "2026-11-02T06:57:57.005Z",
-    "updatedAt": "2026-11-07T06:38:34.852Z",
+    "updatedAt": "2026-11-11T05:40:12.043Z",
     "instructorType": "อาจารย์ประจำ",
-    "coursesCount": 4
+    "coursesCount": 4,
+    "isActingOfficer": false
   },
   {
     "id": "inst-dharmapriya",
@@ -175,13 +351,14 @@
     "createdAt": "2026-11-02T06:57:57.005Z",
     "updatedAt": "2026-11-07T06:38:34.854Z",
     "instructorType": "อาจารย์พิเศษ",
-    "coursesCount": 3
+    "coursesCount": 3,
+    "isActingOfficer": false
   },
   {
     "id": "inst-dhanardhip",
     "name": "ผศ.ดร.ธนาธิป ฮาดเนาลี",
     "nameEn": "Asst. Prof. Dr. Dhanardhip Hardnualee",
-    "email": "dhanardhip@mcu.ac.th",
+    "email": "dhanardhip.hard@mcu.ac.th",
     "gmail": "dhanardhip.mcu@gmail.com",
     "department": "ภาควิชาศาสนาและปรัชญา",
     "role": "INSTRUCTOR",
@@ -198,59 +375,24 @@
       "ผศ.ดร.ธนาธิป ฮาดเนาลี",
       "Asst. Prof. Dr. Dhanardhip Hardnualee",
       "dhanardhip@mcu.ac.th",
-      "dhanardhip.mcu@gmail.com"
+      "dhanardhip.mcu@gmail.com",
+      "dhanardhip.hard@mcu.ac.th"
     ],
     "previousIds": [
       "inst-dhanardhip"
     ],
     "createdAt": "2026-11-02T06:57:57.005Z",
-    "updatedAt": "2026-11-07T06:38:34.852Z",
+    "updatedAt": "2026-11-11T05:41:08.299Z",
     "instructorType": "อาจารย์ประจำ",
-    "coursesCount": 6
-  },
-  {
-    "id": "inst-yongyut",
-    "name": "พระมหายงยุทธ ธีรธมฺโม, ผศ.ดร.",
-    "nameEn": "Asst. Prof. Phramaha Yongyut Dhiradhammo, Ph.D.",
-    "email": "yongyut.dhi@mcu.ac.th",
-    "gmail": "yongyut.mcu@gmail.com",
-    "department": "ภาควิชาพระพุทธศาสนา",
-    "role": "INSTRUCTOR",
-    "password": "mcu1020",
-    "defaultPassword": "mcu123456",
-    "isActive": true,
-    "isSuspended": false,
-    "isSuperAdmin": false,
-    "aliases": [
-      "ยงยุทธ",
-      "ธีรธมฺโม",
-      "Yongyut",
-      "Dhiradhammo",
-      "พระมหายงยุทธ ธีรธมฺโม",
-      "Asst. Prof. Phramaha Yongyut Dhiradhammo",
-      "yongyut.dhi@mcu.ac.th",
-      "yongyut.mcu@gmail.com",
-      "พระมหายงยุทธ ธีรธมฺโม, ผศ.ดร.",
-      "อาจารย์ (yongyut)",
-      "yongyut@mcu.ac.th",
-      "yongyut@gmail.com"
-    ],
-    "previousIds": [
-      "inst-yongyut",
-      "inst-1793779268060",
-      "inst-1793872909909"
-    ],
-    "createdAt": "2026-11-02T06:57:57.005Z",
-    "updatedAt": "2026-11-07T06:38:34.853Z",
-    "instructorType": "อาจารย์ประจำ",
-    "coursesCount": 6
+    "coursesCount": 6,
+    "isActingOfficer": false
   },
   {
     "id": "inst-jaroon",
     "name": "พระมหาจรูญ กิตฺติปญฺโญ, ดร.",
     "nameEn": "Phramaha Jaroon Kittipanno, Ph.D.",
     "email": "jaroon.kit@mcu.ac.th",
-    "gmail": "jaroon.mcu@gmail.com",
+    "gmail": "chararithithit@gmail.com",
     "department": "ภาควิชาศาสนาและปรัชญา",
     "role": "INSTRUCTOR",
     "password": "mcu1014",
@@ -271,22 +413,29 @@
       "jaroon.mcu@gmail.com",
       "พระมหาจรูญ กิตฺติปญฺโญ, อ.ดร.",
       "Phramaha Jaroon Kittiyanno, Ph.D.",
-      "Phramaha Jaroon Kittiyanno"
+      "Phramaha Jaroon Kittiyanno",
+      "อ.ดร.",
+      "Ph.D.",
+      "ดร.",
+      "chararithithit@gmail.com",
+      "พระมหาจรูญ กิตฺติปญฺโญ, ดร.",
+      "Phramaha Jaroon Kittipanno, Ph.D."
     ],
     "previousIds": [
       "inst-jaroon"
     ],
     "createdAt": "2026-11-02T06:57:57.005Z",
-    "updatedAt": "2026-11-07T06:38:34.852Z",
+    "updatedAt": "2026-11-11T05:39:31.700Z",
     "instructorType": "อาจารย์ประจำ",
-    "coursesCount": 6
+    "coursesCount": 6,
+    "isActingOfficer": false
   },
   {
     "id": "inst-boonkerd",
     "name": "ผศ.ดร.บุญเกิด เจริญแนว",
     "nameEn": "Asst. Prof. Dr. Boonkerd Charoennaeo",
     "email": "boonkerd.cha@mcu.ac.th",
-    "gmail": "boonkerd.mcu@gmail.com",
+    "gmail": "poom630@gmail.com",
     "department": "ภาควิชาบาลีและสันสกฤต",
     "role": "INSTRUCTOR",
     "password": "mcu1021",
@@ -303,22 +452,24 @@
       "Asst. Prof. Dr. Boonkerd Charoennaeo",
       "boonkerd.cha@mcu.ac.th",
       "boonkerd.mcu@gmail.com",
-      "ผศ.ดร. บุญเกิด เจริญแนว"
+      "ผศ.ดร. บุญเกิด เจริญแนว",
+      "poom630@gmail.com"
     ],
     "previousIds": [
       "inst-boonkerd"
     ],
     "createdAt": "2026-11-02T06:57:57.005Z",
-    "updatedAt": "2026-11-07T06:38:34.852Z",
+    "updatedAt": "2026-11-11T05:45:20.616Z",
     "instructorType": "อาจารย์ประจำ",
-    "coursesCount": 5
+    "coursesCount": 5,
+    "isActingOfficer": false
   },
   {
     "id": "inst-mongkolkarn",
     "name": "พระมหามงคลกานต์ ฐิตธมฺโม, รศ.ดร.",
     "nameEn": "Assoc. Prof. Dr. Phramaha Mongkolkarn Thitadhammo",
     "email": "mongkolkarn.thi@mcu.ac.th",
-    "gmail": "mongkolkarn.mcu@gmail.com",
+    "gmail": "mongkholkan1977@gmail.com",
     "department": "ภาควิชาศาสนาและปรัชญา",
     "role": "INSTRUCTOR",
     "password": "mcu1010",
@@ -335,15 +486,18 @@
       "Assoc. Prof. Dr. Phramaha Mongkolkarn Thitadhammo",
       "mongkolkarn.thi@mcu.ac.th",
       "mongkolkarn.mcu@gmail.com",
-      "พระมหามงคลกานต์ ฐิตธมฺโม, รศ.ดร."
+      "พระมหามงคลกานต์ ฐิตธมฺโม, รศ.ดร.",
+      "รศ.ดร.",
+      "mongkholkan1977@gmail.com"
     ],
     "previousIds": [
       "inst-mongkolkarn"
     ],
     "createdAt": "2026-11-02T06:57:57.005Z",
-    "updatedAt": "2026-11-07T06:38:34.853Z",
+    "updatedAt": "2026-11-11T05:24:45.114Z",
     "instructorType": "อาจารย์ประจำ",
-    "coursesCount": 5
+    "coursesCount": 5,
+    "isActingOfficer": false
   },
   {
     "id": "inst-suvinaya",
@@ -371,12 +525,13 @@
     "createdAt": "2026-11-02T06:57:57.005Z",
     "updatedAt": "2026-11-05T08:54:59.255Z",
     "instructorType": "อาจารย์พิเศษ",
-    "coursesCount": 1
+    "coursesCount": 1,
+    "isActingOfficer": false
   },
   {
     "id": "inst-sukheesom",
     "name": "พระครูปลัดสุขีศม สีลเตชปุตฺติโย, อ.ดร.",
-    "nameEn": "Ven. Phra Sukheesom Silatechaputtiyo, Ph.D.",
+    "nameEn": "Ven. Phrakhupalad Sukheesom Silatechaputtiyo, Ph.D.",
     "email": "phrasukheesom@mcu.ac.th",
     "gmail": "phrasukheesom.mcu@gmail.com",
     "department": "ภาควิชาพระพุทธศาสนา",
@@ -396,7 +551,11 @@
       "Ven. Phra Sukheesom Silatechaputtiyo",
       "phrasukheesom@mcu.ac.th",
       "phrasukheesom.mcu@gmail.com",
-      "พระครูปลัดสุขีศม สีลเตชปุตฺติโย, อ.ดร."
+      "พระครูปลัดสุขีศม สีลเตชปุตฺติโย, อ.ดร.",
+      "อ.ดร.",
+      "Ph.D.",
+      "Ven. Phrakhupalad Sukheesom Silatechaputtiyo",
+      "Ven. Phrakhupalad Sukheesom Silatechaputtiyo, Ph.D."
     ],
     "previousIds": [
       "inst-sukheesom",
@@ -404,14 +563,15 @@
       "inst-138"
     ],
     "createdAt": "2026-11-02T06:57:57.005Z",
-    "updatedAt": "2026-11-07T06:38:34.852Z",
+    "updatedAt": "2026-11-10T06:36:14.154Z",
     "instructorType": "อาจารย์ประจำ",
-    "coursesCount": 6
+    "coursesCount": 6,
+    "isActingOfficer": false
   },
   {
     "id": "inst-doungkamon",
-    "name": "Assoc. Prof. Dr. Doungkamon Tongkanaraksa",
-    "nameEn": "Assoc. Prof. Dr. Doungkamon Tongkanaraksa",
+    "name": "Assoc. Prof. (Specail) Dr. Doungkamon Tongkanaraksa",
+    "nameEn": "Assoc. Prof. (Specail) Dr. Doungkamon Tongkanaraksa",
     "email": "doungkamon@mcu.ac.th",
     "gmail": "doungkamon.mcu@gmail.com",
     "department": "คณะพุทธศาสตร์ มจร",
@@ -427,15 +587,17 @@
       "ดวงกมล",
       "Assoc. Prof. Dr. Doungkamon Tongkanaraksa",
       "doungkamon@mcu.ac.th",
-      "doungkamon.mcu@gmail.com"
+      "doungkamon.mcu@gmail.com",
+      "Assoc. Prof. (Specail) Dr. Doungkamon Tongkanaraksa"
     ],
     "previousIds": [
       "inst-doungkamon"
     ],
     "createdAt": "2026-11-02T06:57:57.005Z",
-    "updatedAt": "2026-11-07T06:38:34.853Z",
+    "updatedAt": "2026-11-10T06:41:53.072Z",
     "instructorType": "อาจารย์พิเศษ",
-    "coursesCount": 3
+    "coursesCount": 3,
+    "isActingOfficer": false
   },
   {
     "id": "inst-jutamas",
@@ -463,7 +625,8 @@
       "jutamas@mcu.ac.th",
       "jutamas@gmail.com",
       "Assoc. Prof. Dr. Jutamas Vareesengthip",
-      "Vareesengthip"
+      "Vareesengthip",
+      "Assoc. Prof. (Specail) Dr. Jutamas Vareesangthip"
     ],
     "previousIds": [
       "inst-jutamas",
@@ -473,7 +636,8 @@
     "createdAt": "2026-11-02T06:57:57.005Z",
     "updatedAt": "2026-11-07T06:38:34.853Z",
     "instructorType": "อาจารย์พิเศษ",
-    "coursesCount": 6
+    "coursesCount": 6,
+    "isActingOfficer": false
   },
   {
     "id": "inst-soontaraporn",
@@ -506,7 +670,8 @@
     "createdAt": "2026-11-02T06:57:57.005Z",
     "updatedAt": "2026-11-05T08:55:23.979Z",
     "coursesCount": 3,
-    "instructorType": "อาจารย์พิเศษ"
+    "instructorType": "อาจารย์พิเศษ",
+    "isActingOfficer": false
   },
   {
     "id": "inst-onjira",
@@ -541,47 +706,15 @@
     "createdAt": "2026-11-02T06:57:57.005Z",
     "updatedAt": "2026-11-05T08:55:31.431Z",
     "instructorType": "อาจารย์พิเศษ",
-    "coursesCount": 3
-  },
-  {
-    "id": "inst-pisit",
-    "name": "พระครูพิศิษฐ์ธรรมพิสุทธิ์, ดร.",
-    "nameEn": "Phrakhru Pisitdhammapisut, Ph.D.",
-    "email": "pisit.dha@mcu.ac.th",
-    "gmail": "pisit.mcu@gmail.com",
-    "department": "ภาควิชาศาสนาและปรัชญา คณะพุทธศาสตร์",
-    "role": "INSTRUCTOR",
-    "password": "mcu1012",
-    "defaultPassword": "mcu123456",
-    "isActive": true,
-    "isSuspended": false,
-    "isSuperAdmin": false,
-    "aliases": [
-      "พิศิษฐ์ธรรมพิสุทธิ์",
-      "Pisit",
-      "พระครูพิศิษฐ์ธรรมพิสุทธิ์",
-      "Phrakhru Pisitdhammapisut",
-      "pisit.dha@mcu.ac.th",
-      "pisit.mcu@gmail.com",
-      "พระครูพิศิษฐ์ธรรมพิสุทธิ์, อ.ดร.",
-      "pichit.dha@mcu.ac.th",
-      "pichit.dha@gmail.com"
-    ],
-    "previousIds": [
-      "inst-pisit",
-      "inst-1794033514852-3496"
-    ],
-    "createdAt": "2026-11-02T06:57:57.005Z",
-    "updatedAt": "2026-11-05T09:01:01.743Z",
-    "instructorType": "อาจารย์ประจำ",
-    "coursesCount": 6
+    "coursesCount": 3,
+    "isActingOfficer": false
   },
   {
     "id": "inst-srisitti",
     "name": "พระครูศรีสิทธิบัณฑิต, ดร.",
     "nameEn": "Phrakhru Srisittibundit, Ph.D.",
     "email": "srisitti.bun@mcu.ac.th",
-    "gmail": "srisitti.mcu@gmail.com",
+    "gmail": "thawin-mcu@gmail.com",
     "department": "ภาควิชาบาลีและสันสกฤต",
     "role": "INSTRUCTOR",
     "password": "mcu1013",
@@ -596,15 +729,20 @@
       "Phrakhru Srisittibundit",
       "srisitti.bun@mcu.ac.th",
       "srisitti.mcu@gmail.com",
-      "พระครูศรีสิทธิบัณฑิต, ดร."
+      "พระครูศรีสิทธิบัณฑิต, ดร.",
+      "ดร.",
+      "Ph.D.",
+      "thawin-mcu@gmail.com",
+      "Phrakhru Srisittibundit, Ph.D."
     ],
     "previousIds": [
       "inst-srisitti"
     ],
     "createdAt": "2026-11-02T06:57:57.005Z",
-    "updatedAt": "2026-11-07T06:38:34.852Z",
+    "updatedAt": "2026-11-11T05:44:17.358Z",
     "instructorType": "อาจารย์ประจำ",
-    "coursesCount": 4
+    "coursesCount": 4,
+    "isActingOfficer": false
   },
   {
     "id": "inst-rachan",
@@ -629,7 +767,12 @@
       "rachan.cit@mcu.ac.th",
       "rachan.mcu@gmail.com",
       "พระมหาราชัน จิตฺตปาโล, อ.ดร.",
-      "pmrachan@gmail.com"
+      "pmrachan@gmail.com",
+      "อ.ดร.",
+      "ดร.",
+      "Ph.D.",
+      "พระมหาราชัน จิตฺตปาโล, ดร.",
+      "Phramaha Rachan Cittapalo, Ph.D."
     ],
     "previousIds": [
       "inst-rachan",
@@ -637,9 +780,10 @@
       "inst-1794033514853-7518"
     ],
     "createdAt": "2026-11-02T06:57:57.005Z",
-    "updatedAt": "2026-11-05T09:01:16.862Z",
+    "updatedAt": "2026-11-11T05:39:40.014Z",
     "instructorType": "อาจารย์ประจำ",
-    "coursesCount": 4
+    "coursesCount": 4,
+    "isActingOfficer": false
   },
   {
     "id": "inst-atithep",
@@ -670,36 +814,8 @@
     "createdAt": "2026-11-02T06:57:57.005Z",
     "updatedAt": "2026-11-07T06:38:34.853Z",
     "instructorType": "อาจารย์ประจำ",
-    "coursesCount": 3
-  },
-  {
-    "id": "inst-kovit",
-    "name": "พระครูโกวิทสุตาภรณ์, ดร.",
-    "nameEn": "Phrakhru Kowitsutaporn, Ph.D.",
-    "email": "kovit.sut@mcu.ac.th",
-    "gmail": "kovit.mcu@gmail.com",
-    "department": "ภาควิชาศาสนาและปรัชญา คณะพุทธศาสตร์",
-    "role": "INSTRUCTOR",
-    "password": "mcu1094",
-    "defaultPassword": "mcu123456",
-    "isActive": true,
-    "isSuspended": false,
-    "isSuperAdmin": false,
-    "aliases": [
-      "โกวิทสุตาภรณ์",
-      "Kovit",
-      "พระครูโกวิทสุตาภรณ์",
-      "Phrakhru Kowitsutaporn",
-      "kovit.sut@mcu.ac.th",
-      "kovit.mcu@gmail.com"
-    ],
-    "previousIds": [
-      "inst-kovit"
-    ],
-    "createdAt": "2026-11-02T06:57:57.005Z",
-    "updatedAt": "2026-11-05T08:55:42.877Z",
-    "instructorType": "อาจารย์พิเศษ",
-    "coursesCount": 2
+    "coursesCount": 3,
+    "isActingOfficer": false
   },
   {
     "id": "inst-chaya",
@@ -728,9 +844,10 @@
       "inst-chaya"
     ],
     "createdAt": "2026-11-02T06:57:57.005Z",
-    "updatedAt": "2026-11-07T06:38:34.853Z",
+    "updatedAt": "2026-11-11T05:41:36.146Z",
     "instructorType": "อาจารย์ประจำ",
-    "coursesCount": 6
+    "coursesCount": 6,
+    "isActingOfficer": false
   },
   {
     "id": "inst-wpiyaratana",
@@ -753,7 +870,8 @@
       "piyaratana.mcu@gmail.com",
       "Assoc. Prof. W. Piyaratana  Ph.D.",
       "piyaratana.w@mcu.ac.th",
-      "piyaratana.w@gmail.com"
+      "piyaratana.w@gmail.com",
+      "Assoc. Prof. W. Piyaratana, Ph.D."
     ],
     "previousIds": [
       "inst-wpiyaratana",
@@ -762,7 +880,8 @@
     "createdAt": "2026-11-02T06:57:57.005Z",
     "updatedAt": "2026-11-05T09:01:36.073Z",
     "instructorType": "อาจารย์ประจำ",
-    "coursesCount": 8
+    "coursesCount": 8,
+    "isActingOfficer": false
   },
   {
     "id": "admin-1",
@@ -772,7 +891,7 @@
     "password": "mcu123456",
     "defaultPassword": "mcu123456",
     "department": "สำนักงานคณบดี",
-    "role": "ADMIN",
+    "role": "SUPER_ADMIN",
     "coursesCount": 0,
     "isActive": true,
     "createdAt": "2026-11-02T06:57:57.005Z",
@@ -785,22 +904,25 @@
       "พระมหาไพศาล ฐิตปญฺโญ (ผู้ดูแลระบบสูงสุด)",
       "Phramaha Phaisal Thitapanno (Super Admin)",
       "phaisal.dis@mcu.ac.th",
-      "phaisal.dis@gmail.com"
+      "phaisal.dis@gmail.com",
+      "พระมหาไพศาล วิสาโล (ผู้ดูแลระบบสูงสุด)"
     ],
     "previousIds": [
       "admin-1"
     ],
-    "nameEn": "Phramaha Phaisal Thitapanno (Super Admin)"
+    "nameEn": "Phramaha Phaisal Thitapanno (Super Admin)",
+    "instructorType": "อาจารย์ประจำ",
+    "isActingOfficer": false
   },
   {
     "id": "inst-34",
     "name": "พระมหาจีรวัฒน์ กนฺตวณฺโณ, รศ.ดร.",
     "email": "teacher1@mcu.ac.th",
-    "gmail": "",
+    "gmail": "teacher1.mcu@gmail.com",
     "password": "mcu123456",
     "defaultPassword": "mcu123456",
-    "department": "คณะพุทธศาสตร์",
-    "role": "VIPASSANA_MASTER",
+    "department": "ภาควิชาพระพุทธศาสนา",
+    "role": "INSTRUCTOR",
     "coursesCount": 5,
     "isActive": true,
     "createdAt": "2026-11-02T06:57:57.004Z",
@@ -810,7 +932,9 @@
       "พระมหาจีรวัฒน์ กนฺตวณฺโณ",
       "Assoc. Prof. Dr. Phramaha Jeerawat Kantavanno",
       "teacher1@mcu.ac.th",
-      "teacher1.mcu@gmail.com"
+      "teacher1.mcu@gmail.com",
+      "รศ.ดร.",
+      "พระมหาจีรวัฒน์ กนฺตวณฺโณ, รศ.ดร."
     ],
     "previousIds": [
       "inst-34"
@@ -818,37 +942,10 @@
     "isSuperAdmin": false,
     "nameEn": "Assoc. Prof. Dr. Phramaha Jeerawat Kantavanno",
     "hasChangedPassword": false,
-    "updatedAt": "2026-11-07T06:38:59.493Z",
-    "instructorType": "พระวิปัสสนาจารย์"
-  },
-  {
-    "id": "inst-2",
-    "name": "พระจาตุรงค์ อาจารสุโภ, ผศ.ดร.",
-    "email": "teacher2@mcu.ac.th",
-    "gmail": "teacher2.mcu@gmail.com",
-    "password": "mcu1001",
-    "defaultPassword": "mcu123456",
-    "department": "ภาควิชาศาสนาและปรัชญา",
-    "role": "INSTRUCTOR",
-    "coursesCount": 5,
-    "isActive": true,
-    "createdAt": "2026-11-02T06:57:57.005Z",
-    "aliases": [
-      "พระจาตุรงค์",
-      "อาจารสุโภ",
-      "พระจาตุรงค์ อาจารสุโภ",
-      "Asst. Prof. Dr. Phra Jaturong Ajarasubho",
-      "teacher2@mcu.ac.th",
-      "teacher2.mcu@gmail.com",
-      "พระจาตุรงค์ อาจารสุโภ, ผศ.ดร."
-    ],
-    "previousIds": [
-      "inst-2"
-    ],
-    "isSuperAdmin": false,
-    "nameEn": "Asst. Prof. Dr. Phra Jaturong Ajarasubho",
+    "updatedAt": "2026-11-07T06:38:34.852Z",
     "instructorType": "อาจารย์ประจำ",
-    "updatedAt": "2026-11-07T06:38:34.852Z"
+    "isSuspended": false,
+    "isActingOfficer": false
   },
   {
     "id": "inst-62",
@@ -871,7 +968,8 @@
       "อ.ดร.สุดาพร เขียวงามดี",
       "teacher6@mcu.ac.th",
       "teacher6.mcu@gmail.com",
-      "ดร. สุดาพร เขียวงามดี"
+      "ดร. สุดาพร เขียวงามดี",
+      "sudaporn_khiewngamdee@hotmail.com"
     ],
     "previousIds": [
       "inst-62",
@@ -880,13 +978,15 @@
     "isSuperAdmin": false,
     "nameEn": "Dr. Sudaporn Kiewngamdee",
     "instructorType": "อาจารย์ประจำ",
-    "updatedAt": "2026-11-07T06:38:34.852Z"
+    "updatedAt": "2026-11-11T05:45:53.159Z",
+    "isSuspended": false,
+    "isActingOfficer": false
   },
   {
     "id": "inst-9",
     "name": "พระมหายุทธนา นรเชฏฺโฐ, รศ.ดร.",
     "email": "yutthana.nar@mcu.ac.th",
-    "gmail": "yutthana.mcu@gmail.com",
+    "gmail": "thira74@gmail.com",
     "password": "mcu1007",
     "defaultPassword": "mcu123456",
     "department": "ภาควิชาพระพุทธศาสนา",
@@ -904,7 +1004,11 @@
       "Assoc. Prof. Phramaha Yutthana Narajettho",
       "yutthana.nar@mcu.ac.th",
       "yutthana.mcu@gmail.com",
-      "พระมหายุทธนา นรเชฏฺโฐ, รศ.ดร."
+      "พระมหายุทธนา นรเชฏฺโฐ, รศ.ดร.",
+      "รศ.ดร.",
+      "Ph.D.",
+      "thira74@gmail.com",
+      "Assoc. Prof. Phramaha Yutthana Narajettho, Ph.D."
     ],
     "previousIds": [
       "inst-9",
@@ -913,12 +1017,14 @@
     "isSuperAdmin": false,
     "nameEn": "Assoc. Prof. Phramaha Yutthana Narajettho, Ph.D.",
     "instructorType": "อาจารย์ประจำ",
-    "updatedAt": "2026-11-07T06:38:34.853Z"
+    "updatedAt": "2026-11-11T05:23:18.939Z",
+    "isSuspended": false,
+    "isActingOfficer": false
   },
   {
     "id": "inst-10",
     "name": "อ.ดร.ขวัญตระกูล บุทธิจักร",
-    "email": "teacher9@mcu.ac.th",
+    "email": "khwantrakun.but@mcu.ac.th",
     "gmail": "teacher9.mcu@gmail.com",
     "password": "mcu1008",
     "defaultPassword": "mcu123456",
@@ -934,7 +1040,8 @@
       "Dr. Khwantrakool Butthijak",
       "teacher9@mcu.ac.th",
       "teacher9.mcu@gmail.com",
-      "ดร. ขวัญตระกูล บุทธิจักร"
+      "ดร. ขวัญตระกูล บุทธิจักร",
+      "khwantrakun.but@mcu.ac.th"
     ],
     "previousIds": [
       "inst-10"
@@ -942,7 +1049,9 @@
     "isSuperAdmin": false,
     "nameEn": "Dr. Khwantrakool Butthijak",
     "instructorType": "อาจารย์ประจำ",
-    "updatedAt": "2026-11-07T06:38:34.851Z"
+    "updatedAt": "2026-11-11T05:42:05.940Z",
+    "isSuspended": false,
+    "isActingOfficer": false
   },
   {
     "id": "inst-17",
@@ -969,11 +1078,13 @@
     "isSuperAdmin": false,
     "nameEn": "Assoc. Prof. Dr. Krit Sri-ya-at",
     "instructorType": "อาจารย์ประจำ",
-    "updatedAt": "2026-11-07T06:38:34.853Z"
+    "updatedAt": "2026-11-07T06:38:34.853Z",
+    "isSuspended": false,
+    "isActingOfficer": false
   },
   {
     "id": "inst-26",
-    "name": "พระครูสิริรัตนบัณฑิต, ผศ.ดร.",
+    "name": "พระครูสิริรัตนบัณฑิต / (พระมหาสุขสันติ์ สุขวฑฺฒโน) , ผศ.ดร.",
     "email": "teacher12@mcu.ac.th",
     "gmail": "teacher12.mcu@gmail.com",
     "password": "mcu1011",
@@ -988,7 +1099,11 @@
       "Asst. Prof. Dr. Phrakhru Siriratanabundit",
       "teacher12@mcu.ac.th",
       "teacher12.mcu@gmail.com",
-      "พระครูสิริรัตนบัณฑิต, ผศ.ดร."
+      "พระครูสิริรัตนบัณฑิต, ผศ.ดร.",
+      "ผศ.ดร.",
+      "พระครูสิริรัตนบัณฑิต / พระมหาสุขสันติ์ สุขวฑฺฒโน",
+      "พระครูสิริรัตนบัณฑิต / (สุขสันติ์ สุขวฑฺฒโน)",
+      "พระครูสิริรัตนบัณฑิต / (พระมหาสุขสันติ์ สุขวฑฺฒโน) , ผศ.ดร."
     ],
     "previousIds": [
       "inst-26"
@@ -996,7 +1111,9 @@
     "isSuperAdmin": false,
     "nameEn": "Asst. Prof. Dr. Phrakhru Siriratanabundit",
     "instructorType": "อาจารย์ประจำ",
-    "updatedAt": "2026-11-07T06:38:34.852Z"
+    "updatedAt": "2026-11-11T05:28:15.741Z",
+    "isSuspended": false,
+    "isActingOfficer": false
   },
   {
     "id": "inst-32",
@@ -1019,7 +1136,9 @@
       "Asst. Prof. Phra Sitthivajarabundit",
       "sitthivajarabundit@mcu.ac.th",
       "sitthivajarabundit.mcu@gmail.com",
-      "พระสิทธิวัชรบัณฑิต, ผศ.ดร."
+      "พระสิทธิวัชรบัณฑิต, ผศ.ดร.",
+      "ผศ.ดร.",
+      "Asst. Prof. Phra Sitthivajarabundit, Ph.D."
     ],
     "previousIds": [
       "inst-32",
@@ -1028,12 +1147,14 @@
     "isSuperAdmin": false,
     "nameEn": "Asst. Prof. Phra Sitthivajarabundit, Ph.D.",
     "instructorType": "อาจารย์พิเศษ",
-    "updatedAt": "2026-11-07T06:38:34.853Z"
+    "updatedAt": "2026-11-07T06:38:34.853Z",
+    "isSuspended": false,
+    "isActingOfficer": false
   },
   {
     "id": "inst-48",
     "name": "อ.ดร.อุดม จันทิมา",
-    "email": "teacher18@mcu.ac.th",
+    "email": "udom.chan@mcu.ac.th",
     "gmail": "teacher18.mcu@gmail.com",
     "password": "mcu1017",
     "defaultPassword": "mcu123456",
@@ -1049,7 +1170,8 @@
       "อ.ดร.อุดม จันทิมา",
       "Dr. Udom Jantima",
       "teacher18@mcu.ac.th",
-      "teacher18.mcu@gmail.com"
+      "teacher18.mcu@gmail.com",
+      "udom.chan@mcu.ac.th"
     ],
     "previousIds": [
       "inst-48",
@@ -1058,12 +1180,14 @@
     "isSuperAdmin": false,
     "nameEn": "Dr. Udom Jantima",
     "instructorType": "อาจารย์ประจำ",
-    "updatedAt": "2026-11-07T06:38:34.853Z"
+    "updatedAt": "2026-11-11T05:38:42.839Z",
+    "isSuspended": false,
+    "isActingOfficer": false
   },
   {
     "id": "inst-5",
     "name": "พระมหานิรันดร์ กลฺยาณเมธี, อ.ดร.",
-    "email": "teacher19@mcu.ac.th",
+    "email": "niran.chu@mcu.ac.th",
     "gmail": "teacher19.mcu@gmail.com",
     "password": "mcu1018",
     "defaultPassword": "mcu123456",
@@ -1084,7 +1208,13 @@
       "teacher19.mcu@gmail.com",
       "พระมหานิรันดร์ กลฺยาณเมธี, ดร.",
       "niran.kal@mcu.ac.th",
-      "niran.kal@gmail.com"
+      "niran.kal@gmail.com",
+      "ดร.",
+      "อ.ดร.",
+      "Ph.D.",
+      "niran.chu@mcu.ac.th",
+      "พระมหานิรันดร์ กลฺยาณเมธี, อ.ดร.",
+      "Phramaha Niran Kalyanamedhi, Ph.D."
     ],
     "previousIds": [
       "inst-5",
@@ -1094,7 +1224,9 @@
     "isSuperAdmin": false,
     "nameEn": "Phramaha Niran Kalyanamedhi, Ph.D.",
     "instructorType": "อาจารย์ประจำ",
-    "updatedAt": "2026-11-05T09:10:54.446Z"
+    "updatedAt": "2026-11-11T05:44:47.556Z",
+    "isSuspended": false,
+    "isActingOfficer": false
   },
   {
     "id": "inst-66",
@@ -1123,13 +1255,15 @@
     "isSuperAdmin": false,
     "nameEn": "Asst. Prof. Thee Poomthubthim",
     "instructorType": "อาจารย์ประจำ",
-    "updatedAt": "2026-11-07T06:38:34.852Z"
+    "updatedAt": "2026-11-07T06:38:34.852Z",
+    "isSuspended": false,
+    "isActingOfficer": false
   },
   {
     "id": "inst-85",
     "name": "ผศ.ดร.คงสฤษฎ์ แพงทรัพย์",
     "email": "teacher24@mcu.ac.th",
-    "gmail": "teacher24.mcu@gmail.com",
+    "gmail": "khunjee08@gmail.com",
     "password": "mcu1023",
     "defaultPassword": "mcu123456",
     "department": "คณะพุทธศาสตร์",
@@ -1143,7 +1277,8 @@
       "ผศ.ดร.คงสฤษฎ์ แพงทรัพย์",
       "Asst. Prof. Dr. Khongsaris Phaengsub",
       "teacher24@mcu.ac.th",
-      "teacher24.mcu@gmail.com"
+      "teacher24.mcu@gmail.com",
+      "khunjee08@gmail.com"
     ],
     "previousIds": [
       "inst-85"
@@ -1151,7 +1286,9 @@
     "isSuperAdmin": false,
     "nameEn": "Asst. Prof. Dr. Khongsaris Phaengsub",
     "instructorType": "อาจารย์ประจำ",
-    "updatedAt": "2026-11-05T09:11:07.224Z"
+    "updatedAt": "2026-11-11T05:40:39.213Z",
+    "isSuspended": false,
+    "isActingOfficer": false
   },
   {
     "id": "inst-18",
@@ -1169,7 +1306,9 @@
       "พระศรีวชิราภินันท์",
       "Phra Srivajirabhinanda",
       "teacher28@mcu.ac.th",
-      "teacher28.mcu@gmail.com"
+      "teacher28.mcu@gmail.com",
+      "พระศรีวชิราภินันท์, อ.ดร.",
+      "Phra Srivajirabhinanda, Ph.D."
     ],
     "previousIds": [
       "inst-18"
@@ -1177,7 +1316,9 @@
     "isSuperAdmin": false,
     "nameEn": "Phra Srivajirabhinanda, Ph.D.",
     "instructorType": "อาจารย์พิเศษ",
-    "updatedAt": "2026-11-05T08:56:29.549Z"
+    "updatedAt": "2026-11-05T08:56:29.549Z",
+    "isSuspended": false,
+    "isActingOfficer": false
   },
   {
     "id": "inst-21",
@@ -1205,7 +1346,9 @@
     "isSuperAdmin": false,
     "nameEn": "Dr. Somying Lamoolpak",
     "instructorType": "อาจารย์พิเศษ",
-    "updatedAt": "2026-11-05T08:56:36.390Z"
+    "updatedAt": "2026-11-05T08:56:36.390Z",
+    "isSuspended": false,
+    "isActingOfficer": false
   },
   {
     "id": "inst-25",
@@ -1233,7 +1376,9 @@
     "isSuperAdmin": false,
     "nameEn": "Dr. Somboon Boonsiri",
     "instructorType": "อาจารย์พิเศษ",
-    "updatedAt": "2026-11-05T08:56:43.095Z"
+    "updatedAt": "2026-11-05T08:56:43.095Z",
+    "isSuspended": false,
+    "isActingOfficer": false
   },
   {
     "id": "inst-27",
@@ -1261,7 +1406,9 @@
     "isSuperAdmin": false,
     "nameEn": "Dr. Jantra Briggs",
     "instructorType": "อาจารย์พิเศษ",
-    "updatedAt": "2026-11-05T08:56:49.430Z"
+    "updatedAt": "2026-11-05T08:56:49.430Z",
+    "isSuspended": false,
+    "isActingOfficer": false
   },
   {
     "id": "inst-58",
@@ -1282,7 +1429,8 @@
       "Phramaha Phairoje Nyanakusalo",
       "teacher34@mcu.ac.th",
       "teacher34.mcu@gmail.com",
-      "พระมหาไพโรจน์ ญาณกุสโล, อ.ดร."
+      "พระมหาไพโรจน์ ญาณกุสโล, อ.ดร.",
+      "Phramaha Phairoje Nyanakusalo, Ph.D."
     ],
     "previousIds": [
       "inst-58"
@@ -1290,12 +1438,14 @@
     "isSuperAdmin": false,
     "nameEn": "Phramaha Phairoje Nyanakusalo, Ph.D.",
     "instructorType": "อาจารย์ประจำ",
-    "updatedAt": "2026-11-07T06:38:34.853Z"
+    "updatedAt": "2026-11-07T06:38:34.853Z",
+    "isSuspended": false,
+    "isActingOfficer": false
   },
   {
     "id": "inst-83",
     "name": "ผศ.ดร.แสวง นิลนามะ",
-    "email": "teacher35@mcu.ac.th",
+    "email": "sawaeng.nil@mcu.ac.th",
     "gmail": "teacher35.mcu@gmail.com",
     "password": "mcu1034",
     "defaultPassword": "mcu123456",
@@ -1310,7 +1460,8 @@
       "ผศ.ดร.แสวง นิลนามะ",
       "Asst. Prof. Dr. Sawaeng Nilnama",
       "teacher35@mcu.ac.th",
-      "teacher35.mcu@gmail.com"
+      "teacher35.mcu@gmail.com",
+      "sawaeng.nil@mcu.ac.th"
     ],
     "previousIds": [
       "inst-83"
@@ -1318,12 +1469,14 @@
     "isSuperAdmin": false,
     "nameEn": "Asst. Prof. Dr. Sawaeng Nilnama",
     "instructorType": "อาจารย์ประจำ",
-    "updatedAt": "2026-11-05T09:11:23.798Z"
+    "updatedAt": "2026-11-11T05:32:07.537Z",
+    "isSuspended": false,
+    "isActingOfficer": false
   },
   {
     "id": "inst-29",
-    "name": "ดร.ตรีเทพ เตชะพรชัย",
-    "email": "drtrateptech@mcu.ac.th",
+    "name": "ดร.ธราเทพ เตชะพรชัย",
+    "email": "tratep.tec@mcu.ac.th",
     "gmail": "drtrateptech.mcu@gmail.com",
     "password": "mcu1035",
     "defaultPassword": "mcu123456",
@@ -1338,7 +1491,10 @@
       "ดร.ตรีเทพ เตชะพรชัย",
       "Dr. Tratep Techapornchai",
       "drtrateptech@mcu.ac.th",
-      "drtrateptech.mcu@gmail.com"
+      "drtrateptech.mcu@gmail.com",
+      "tratep.tec@mc.ac.th",
+      "ดร.ธราเทพ เตชะพรชัย",
+      "tratep.tec@mcu.ac.th"
     ],
     "previousIds": [
       "inst-29"
@@ -1346,13 +1502,15 @@
     "isSuperAdmin": false,
     "nameEn": "Dr. Tratep Techapornchai",
     "instructorType": "อาจารย์พิเศษ",
-    "updatedAt": "2026-11-05T08:56:57.853Z"
+    "updatedAt": "2026-11-11T03:50:36.391Z",
+    "isSuspended": false,
+    "isActingOfficer": false
   },
   {
     "id": "inst-38",
     "name": "พระมหาวีรเดช อธิปญฺโญ, อ.ดร.",
     "email": "teacher37@mcu.ac.th",
-    "gmail": "teacher37.mcu@gmail.com",
+    "gmail": "mahaviradej@gmail.com",
     "password": "mcu1036",
     "defaultPassword": "mcu123456",
     "department": "ภาควิชาพระพุทธศาสนา",
@@ -1370,7 +1528,12 @@
       "พระมหาวีรเดช อธิปญฺโญ",
       "teacher37@mcu.ac.th",
       "teacher37.mcu@gmail.com",
-      "พระมหาวีรเดช อธิปญฺโญ, อ.ดร."
+      "พระมหาวีรเดช อธิปญฺโญ, อ.ดร.",
+      "อ.ดร.",
+      "Phramaha Viradej Adhipanyo",
+      "Ph.D.",
+      "mahaviradej@gmail.com",
+      "Phramaha Viradej Adhipanyo, Ph.D."
     ],
     "previousIds": [
       "inst-38",
@@ -1379,7 +1542,9 @@
     "isSuperAdmin": false,
     "nameEn": "Phramaha Viradej Adhipanyo, Ph.D.",
     "instructorType": "อาจารย์ประจำ",
-    "updatedAt": "2026-11-07T06:38:34.853Z"
+    "updatedAt": "2026-11-11T05:37:42.349Z",
+    "isSuspended": false,
+    "isActingOfficer": false
   },
   {
     "id": "inst-65",
@@ -1400,7 +1565,8 @@
       "Phramaha Somdej Tapasilo",
       "teacher41@mcu.ac.th",
       "teacher41.mcu@gmail.com",
-      "พระมหาสมเดช ตปสีโล, อ.ดร."
+      "พระมหาสมเดช ตปสีโล, อ.ดร.",
+      "Phramaha Somdej Tapasilo, Ph.D."
     ],
     "previousIds": [
       "inst-65"
@@ -1408,7 +1574,9 @@
     "isSuperAdmin": false,
     "nameEn": "Phramaha Somdej Tapasilo, Ph.D.",
     "instructorType": "อาจารย์ประจำ",
-    "updatedAt": "2026-11-07T06:38:34.853Z"
+    "updatedAt": "2026-11-07T06:38:34.853Z",
+    "isSuspended": false,
+    "isActingOfficer": false
   },
   {
     "id": "inst-70",
@@ -1436,46 +1604,9 @@
     "isSuperAdmin": false,
     "nameEn": "Asst. Prof. Dr. Sanoe Phadungchat",
     "instructorType": "อาจารย์ประจำ",
-    "updatedAt": "2026-11-05T09:11:43.160Z"
-  },
-  {
-    "id": "inst-72",
-    "name": "พระครูภาวนาวัฒนบัณฑิต วิ., รศ.ดร.",
-    "email": "teacher44@mcu.ac.th",
-    "gmail": "vipassanathai2557@gmail.com",
-    "password": "mcu1043",
-    "defaultPassword": "mcu123456",
-    "department": "คณะพุทธศาสตร์",
-    "role": "INSTRUCTOR",
-    "coursesCount": 3,
-    "isActive": true,
-    "createdAt": "2026-11-02T06:57:57.005Z",
-    "aliases": [
-      "พระครูภาวนาวัฒนบัณฑิต",
-      "พระครูภาวนาวัฒนบัณฑิต วิ.",
-      "Assoc. Prof. Dr. Phrakhru Bhavanavattana-bundit",
-      "teacher44@mcu.ac.th",
-      "teacher44.mcu@gmail.com",
-      "vipassanathai2557@gmail.com",
-      "พระครูภาวนาวัฒนบัณฑิต วิ., รศ.ดร.",
-      "พระครูภาวนาพัฒนบัณฑิต",
-      "พระครูภาวนาพัฒนบัณฑิต วิ.",
-      "พระครูภาวนาพัฒนบัณฑิต วิ., ผศ. ดร.",
-      "Asst. Prof. Dr. Phrakhru Bhavanapattana-bundit",
-      "teacher126@mcu.ac.th",
-      "teacher126.mcu@gmail.com",
-      "รศ.ดร.",
-      "ผศ. ดร."
-    ],
-    "previousIds": [
-      "inst-72",
-      "inst-76",
-      "inst-124"
-    ],
-    "isSuperAdmin": false,
-    "nameEn": "Assoc. Prof. Dr. Phrakhru Bhavanavattana-bundit",
-    "instructorType": "อาจารย์ประจำ",
-    "updatedAt": "2026-11-11T05:49:36.228Z"
+    "updatedAt": "2026-11-05T09:11:43.160Z",
+    "isSuspended": false,
+    "isActingOfficer": false
   },
   {
     "id": "inst-78",
@@ -1503,7 +1634,9 @@
       "Phrasamu Kreingsak Sirisakko, Ph.D.",
       "Phrasamu Kreingsak Sirisakko",
       "Phra Kriengsak Sirisakko, Ph.D.",
-      "Phra Kriengsak Sirisakko"
+      "Phra Kriengsak Sirisakko",
+      "พระสมุห์เกรียงศักดิ์ สิริสกฺโก, อ.ดร.",
+      "Phrasamu Kriengsak Sirisakko, Ph.D."
     ],
     "previousIds": [
       "inst-78",
@@ -1514,7 +1647,9 @@
     "isSuperAdmin": false,
     "nameEn": "Phrasamu Kriengsak Sirisakko, Ph.D.",
     "instructorType": "อาจารย์พิเศษ",
-    "updatedAt": "2026-11-07T06:38:34.854Z"
+    "updatedAt": "2026-11-07T06:38:34.854Z",
+    "isSuspended": false,
+    "isActingOfficer": false
   },
   {
     "id": "inst-81",
@@ -1537,7 +1672,8 @@
       "assocprofdrn.mcu@gmail.com",
       "รศ.ดร. ณัทธีร์ ศรีดี",
       "kratai_im@yahoo.com",
-      "kratai_im@gmail.com"
+      "kratai_im@gmail.com",
+      "รศ.ดร.ณัชธีร์ ศรีดี"
     ],
     "previousIds": [
       "inst-81",
@@ -1546,13 +1682,15 @@
     "isSuperAdmin": false,
     "nameEn": "Assoc. Prof. Dr. Naddhira Sridee",
     "instructorType": "อาจารย์ประจำ",
-    "updatedAt": "2026-11-05T08:57:37.194Z"
+    "updatedAt": "2026-11-05T08:57:37.194Z",
+    "isSuspended": false,
+    "isActingOfficer": false
   },
   {
     "id": "inst-87",
     "name": "พระมหาขวัญชัย กิตฺติเมธี, รศ.ดร.",
     "email": "teacher48@mcu.ac.th",
-    "gmail": "teacher48.mcu@gmail.com",
+    "gmail": "kittimetee1974@gmail.com",
     "password": "mcu1047",
     "defaultPassword": "mcu123456",
     "department": "ภาควิชาศาสนาและปรัชญา",
@@ -1567,7 +1705,9 @@
       "Assoc. Prof. Dr. Phramaha Khwanchai Kittimedhi",
       "teacher48@mcu.ac.th",
       "teacher48.mcu@gmail.com",
-      "พระมหาขวัญชัย กิตฺติเมธี, รศ.ดร."
+      "พระมหาขวัญชัย กิตฺติเมธี, รศ.ดร.",
+      "รศ.ดร.",
+      "kittimetee1974@gmail.com"
     ],
     "previousIds": [
       "inst-87"
@@ -1575,7 +1715,9 @@
     "isSuperAdmin": false,
     "nameEn": "Assoc. Prof. Dr. Phramaha Khwanchai Kittimedhi",
     "instructorType": "อาจารย์ประจำ",
-    "updatedAt": "2026-11-07T06:38:34.852Z"
+    "updatedAt": "2026-11-11T05:24:03.044Z",
+    "isSuspended": false,
+    "isActingOfficer": false
   },
   {
     "id": "inst-90",
@@ -1612,7 +1754,9 @@
     "isSuperAdmin": false,
     "nameEn": "Phramaha Khunpon Samacitto, Ph.D.",
     "instructorType": "อาจารย์พิเศษ",
-    "updatedAt": "2026-11-05T08:57:53.576Z"
+    "updatedAt": "2026-11-05T08:57:53.576Z",
+    "isSuspended": false,
+    "isActingOfficer": false
   },
   {
     "id": "inst-19",
@@ -1640,7 +1784,9 @@
     "isSuperAdmin": false,
     "nameEn": "Dr. Pattamawadee Sangkhuenkaew",
     "instructorType": "อาจารย์พิเศษ",
-    "updatedAt": "2026-11-05T08:58:00.809Z"
+    "updatedAt": "2026-11-05T08:58:00.809Z",
+    "isSuspended": false,
+    "isActingOfficer": false
   },
   {
     "id": "inst-23",
@@ -1667,7 +1813,9 @@
     "isSuperAdmin": false,
     "nameEn": "Dr. Low Yuen Fah",
     "instructorType": "อาจารย์พิเศษ",
-    "updatedAt": "2026-11-05T09:46:31.866Z"
+    "updatedAt": "2026-11-05T09:46:31.866Z",
+    "isSuspended": false,
+    "isActingOfficer": false
   },
   {
     "id": "inst-30",
@@ -1688,7 +1836,9 @@
       "พระใบฎีกาแสงเหิง นรินฺโท",
       "Ven. Phrabaidika Senghurng Narinda",
       "venphrabaidi@mcu.ac.th",
-      "venphrabaidi.mcu@gmail.com"
+      "venphrabaidi.mcu@gmail.com",
+      "พระใบฎีกาแสงเหิง นรินฺโท, ดร.",
+      "Ven. Phrabaidika Senghurng Narinda, Ph.D."
     ],
     "previousIds": [
       "inst-30"
@@ -1696,7 +1846,9 @@
     "isSuperAdmin": false,
     "nameEn": "Ven. Phrabaidika Senghurng Narinda, Ph.D.",
     "instructorType": "อาจารย์พิเศษ",
-    "updatedAt": "2026-11-05T08:58:15.715Z"
+    "updatedAt": "2026-11-05T08:58:15.715Z",
+    "isSuspended": false,
+    "isActingOfficer": false
   },
   {
     "id": "inst-35",
@@ -1737,7 +1889,9 @@
     "isSuperAdmin": false,
     "nameEn": "Asst. Prof. Dr. Supapan Permpool",
     "instructorType": "อาจารย์พิเศษ",
-    "updatedAt": "2026-11-05T08:48:26.259Z"
+    "updatedAt": "2026-12-01T04:06:59.983Z",
+    "isSuspended": false,
+    "isActingOfficer": false
   },
   {
     "id": "inst-39",
@@ -1765,7 +1919,9 @@
     "isSuperAdmin": false,
     "nameEn": "Dr. Santhaya Prapharat",
     "instructorType": "อาจารย์พิเศษ",
-    "updatedAt": "2026-11-05T08:58:26.609Z"
+    "updatedAt": "2026-11-05T08:58:26.609Z",
+    "isSuspended": false,
+    "isActingOfficer": false
   },
   {
     "id": "inst-40",
@@ -1793,7 +1949,9 @@
     "isSuperAdmin": false,
     "nameEn": "Assoc. Prof. Dr. Suthep Promlert",
     "instructorType": "อาจารย์ประจำ",
-    "updatedAt": "2026-11-05T08:59:22.224Z"
+    "updatedAt": "2026-11-05T08:59:22.224Z",
+    "isSuspended": false,
+    "isActingOfficer": false
   },
   {
     "id": "inst-41",
@@ -1821,7 +1979,9 @@
     "isSuperAdmin": false,
     "nameEn": "Asst. Prof. Dr. Ayusagorn Ngamchart",
     "instructorType": "อาจารย์พิเศษ",
-    "updatedAt": "2026-11-05T08:59:15.010Z"
+    "updatedAt": "2026-11-05T08:59:15.010Z",
+    "isSuspended": false,
+    "isActingOfficer": false
   },
   {
     "id": "inst-43",
@@ -1839,7 +1999,10 @@
       "พระราชอุดมวัชรเมธี",
       "Asst. Prof. Phra Raj-udomvajiramedhi",
       "teacher71@mcu.ac.th",
-      "teacher71.mcu@gmail.com"
+      "teacher71.mcu@gmail.com",
+      "ผศ.ดร.",
+      "พระราชอุดมวัชรเมธี, ผศ.ดร.",
+      "Asst. Prof. Phra Raj-udomvajiramedhi, Ph.D."
     ],
     "previousIds": [
       "inst-43"
@@ -1847,7 +2010,9 @@
     "isSuperAdmin": false,
     "nameEn": "Asst. Prof. Phra Raj-udomvajiramedhi, Ph.D.",
     "instructorType": "อาจารย์ประจำ",
-    "updatedAt": "2026-11-05T08:59:30.845Z"
+    "updatedAt": "2026-11-05T08:59:30.845Z",
+    "isSuspended": false,
+    "isActingOfficer": false
   },
   {
     "id": "inst-44",
@@ -1856,7 +2021,7 @@
     "gmail": "drsudtidapad.mcu@gmail.com",
     "password": "mcu1071",
     "defaultPassword": "mcu123456",
-    "department": "คณะพุทธศาสตร์ มจร",
+    "department": "คณะพุทธศาสตร์",
     "role": "INSTRUCTOR",
     "coursesCount": 2,
     "isActive": true,
@@ -1877,7 +2042,9 @@
     "isSuperAdmin": false,
     "nameEn": "Dr. Sudtida Padrit",
     "instructorType": "อาจารย์พิเศษ",
-    "updatedAt": "2026-11-07T06:38:34.854Z"
+    "updatedAt": "2026-11-05T08:59:37.764Z",
+    "isSuspended": false,
+    "isActingOfficer": false
   },
   {
     "id": "inst-46",
@@ -1905,7 +2072,9 @@
     "isSuperAdmin": false,
     "nameEn": "Dr. Preechaya Thepla-ong",
     "instructorType": "อาจารย์พิเศษ",
-    "updatedAt": "2026-11-05T08:59:44.445Z"
+    "updatedAt": "2026-11-05T08:59:44.445Z",
+    "isSuspended": false,
+    "isActingOfficer": false
   },
   {
     "id": "inst-47",
@@ -1923,7 +2092,11 @@
       "พระราชญาณวชิรเวที",
       "Asst. Prof. Phra Raj-nyanavajiravedi",
       "teacher74@mcu.ac.th",
-      "teacher74.mcu@gmail.com"
+      "teacher74.mcu@gmail.com",
+      "ผศ.ดร.",
+      "Ph.D.",
+      "พระราชญาณวชิรเวที, ผศ.ดร.",
+      "Asst. Prof. Phra Raj-nyanavajiravedi, Ph.D."
     ],
     "previousIds": [
       "inst-47"
@@ -1931,7 +2104,9 @@
     "isSuperAdmin": false,
     "nameEn": "Asst. Prof. Phra Raj-nyanavajiravedi, Ph.D.",
     "instructorType": "อาจารย์ประจำ",
-    "updatedAt": "2026-11-05T08:59:51.486Z"
+    "updatedAt": "2026-11-11T05:31:11.559Z",
+    "isSuspended": false,
+    "isActingOfficer": false
   },
   {
     "id": "inst-51",
@@ -1959,7 +2134,9 @@
     "isSuperAdmin": false,
     "nameEn": "Dr. Warinthorn Thaweechotchaikul",
     "instructorType": "อาจารย์พิเศษ",
-    "updatedAt": "2026-11-05T09:00:00.482Z"
+    "updatedAt": "2026-11-05T09:00:00.482Z",
+    "isSuspended": false,
+    "isActingOfficer": false
   },
   {
     "id": "inst-53",
@@ -1987,7 +2164,9 @@
     "isSuperAdmin": false,
     "nameEn": "Dr. Sireerat Singhasonthi",
     "instructorType": "อาจารย์พิเศษ",
-    "updatedAt": "2026-11-05T09:12:08.375Z"
+    "updatedAt": "2026-11-05T09:12:08.375Z",
+    "isSuspended": false,
+    "isActingOfficer": false
   },
   {
     "id": "inst-60",
@@ -2015,7 +2194,9 @@
     "isSuperAdmin": false,
     "nameEn": "Dr. Napaphat Ngambusabongsopin",
     "instructorType": "อาจารย์พิเศษ",
-    "updatedAt": "2026-11-05T09:12:16.589Z"
+    "updatedAt": "2026-11-05T09:12:16.589Z",
+    "isSuspended": false,
+    "isActingOfficer": false
   },
   {
     "id": "inst-68",
@@ -2043,7 +2224,9 @@
     "isSuperAdmin": false,
     "nameEn": "Asst. Prof. Dr. Nun Voranit Vasurat",
     "instructorType": "อาจารย์พิเศษ",
-    "updatedAt": "2026-11-05T09:12:31.942Z"
+    "updatedAt": "2026-11-05T09:12:31.942Z",
+    "isSuspended": false,
+    "isActingOfficer": false
   },
   {
     "id": "inst-71",
@@ -2062,7 +2245,10 @@
       "พระพรหมวชิรวิมลมุนี วิ.",
       "Assoc. Prof. Phra Brahmavajiravimalmuni",
       "teacher83@mcu.ac.th",
-      "teacher83.mcu@gmail.com"
+      "teacher83.mcu@gmail.com",
+      "รศ.ดร.",
+      "พระพรหมวชิรวิมลมุนี วิ., รศ.ดร.",
+      "Assoc. Prof. Phra Brahmavajiravimalmuni, Ph.D."
     ],
     "previousIds": [
       "inst-71"
@@ -2070,7 +2256,9 @@
     "isSuperAdmin": false,
     "nameEn": "Assoc. Prof. Phra Brahmavajiravimalmuni, Ph.D.",
     "instructorType": "อาจารย์ประจำ",
-    "updatedAt": "2026-11-05T09:12:37.978Z"
+    "updatedAt": "2026-11-05T09:12:37.978Z",
+    "isSuspended": false,
+    "isActingOfficer": false
   },
   {
     "id": "inst-73",
@@ -2098,7 +2286,9 @@
     "isSuperAdmin": false,
     "nameEn": "Dr. Chaweewan Sakulsupitch",
     "instructorType": "อาจารย์พิเศษ",
-    "updatedAt": "2026-11-05T09:12:45.383Z"
+    "updatedAt": "2026-11-05T09:12:45.383Z",
+    "isSuspended": false,
+    "isActingOfficer": false
   },
   {
     "id": "inst-74",
@@ -2119,7 +2309,9 @@
       "พระราชภาวนาวชิรสุนทร วิ.",
       "Phrarajabhavanavajirasundorn",
       "teacher85@mcu.ac.th",
-      "teacher85.mcu@gmail.com"
+      "teacher85.mcu@gmail.com",
+      "พระราชภาวนาวชิรสุนทร วิ., อ.ดร.",
+      "Phrarajabhavanavajirasundorn, Ph.D."
     ],
     "previousIds": [
       "inst-74",
@@ -2128,7 +2320,9 @@
     "isSuperAdmin": false,
     "nameEn": "Phrarajabhavanavajirasundorn, Ph.D.",
     "instructorType": "อาจารย์ประจำ",
-    "updatedAt": "2026-11-05T09:12:55.086Z"
+    "updatedAt": "2026-11-05T09:12:55.086Z",
+    "isSuspended": false,
+    "isActingOfficer": false
   },
   {
     "id": "inst-75",
@@ -2156,8 +2350,10 @@
     "isSuperAdmin": false,
     "nameEn": "Asst. Prof. Dr. Jutarat Thonginchan",
     "instructorType": "อาจารย์พิเศษ",
-    "updatedAt": "2026-11-07T03:52:52.012Z",
-    "hasChangedPassword": true
+    "updatedAt": "2026-11-05T09:13:14.958Z",
+    "hasChangedPassword": true,
+    "isSuspended": false,
+    "isActingOfficer": false
   },
   {
     "id": "inst-77",
@@ -2185,7 +2381,9 @@
     "isSuperAdmin": false,
     "nameEn": "Dr. Nun Veena Srikuruwal",
     "instructorType": "อาจารย์พิเศษ",
-    "updatedAt": "2026-11-05T09:13:23.153Z"
+    "updatedAt": "2026-11-05T09:13:23.153Z",
+    "isSuspended": false,
+    "isActingOfficer": false
   },
   {
     "id": "inst-80",
@@ -2209,7 +2407,10 @@
       "Asst. Prof. Phramaha Somphong Khunakaro",
       "somphong.khu@mcu.ac.th",
       "somphong.mcu@gmail.com",
-      "Asst. Prof. Phramaha Somphong Khunakaro  Ph.D."
+      "Asst. Prof. Phramaha Somphong Khunakaro  Ph.D.",
+      "ผศ.ดร.",
+      "พระมหาสมพงษ์ คุณากโร, ผศ.ดร.",
+      "Asst. Prof. Phramaha Somphong Khunakaro, Ph.D."
     ],
     "previousIds": [
       "inst-80",
@@ -2218,7 +2419,9 @@
     "isSuperAdmin": false,
     "nameEn": "Asst. Prof. Phramaha Somphong Khunakaro, Ph.D.",
     "instructorType": "อาจารย์พิเศษ",
-    "updatedAt": "2026-11-07T06:38:34.854Z"
+    "updatedAt": "2026-11-07T06:38:34.854Z",
+    "isSuspended": false,
+    "isActingOfficer": false
   },
   {
     "id": "inst-82",
@@ -2246,7 +2449,9 @@
     "isSuperAdmin": false,
     "nameEn": "Asst. Prof. Dr. Khaimook Laopipatthana",
     "instructorType": "อาจารย์พิเศษ",
-    "updatedAt": "2026-11-05T09:13:40.962Z"
+    "updatedAt": "2026-11-05T09:13:40.962Z",
+    "isSuspended": false,
+    "isActingOfficer": false
   },
   {
     "id": "inst-86",
@@ -2264,7 +2469,9 @@
       "พระครูโกมุทสุวรรณาภรณ์",
       "Phrakhru Gomut-suwannaporn",
       "teacher91@mcu.ac.th",
-      "teacher91.mcu@gmail.com"
+      "teacher91.mcu@gmail.com",
+      "พระครูโกมุทสุวรรณาภรณ์, อ.ดร.",
+      "Phrakhru Gomut-suwannaporn, Ph.D."
     ],
     "previousIds": [
       "inst-86"
@@ -2272,7 +2479,9 @@
     "isSuperAdmin": false,
     "nameEn": "Phrakhru Gomut-suwannaporn, Ph.D.",
     "instructorType": "อาจารย์พิเศษ",
-    "updatedAt": "2026-11-05T09:13:48.451Z"
+    "updatedAt": "2026-11-05T09:13:48.451Z",
+    "isSuspended": false,
+    "isActingOfficer": false
   },
   {
     "id": "inst-88",
@@ -2300,7 +2509,9 @@
     "isSuperAdmin": false,
     "nameEn": "Dr. Khamphong Ngampak",
     "instructorType": "อาจารย์พิเศษ",
-    "updatedAt": "2026-11-05T09:13:56.629Z"
+    "updatedAt": "2026-11-05T09:13:56.629Z",
+    "isSuspended": false,
+    "isActingOfficer": false
   },
   {
     "id": "inst-92",
@@ -2334,8 +2545,10 @@
     "isSuperAdmin": false,
     "nameEn": "Dr. Duangdee Aotsoo",
     "instructorType": "อาจารย์ประจำ",
-    "updatedAt": "2026-11-07T06:38:34.852Z",
-    "hasChangedPassword": true
+    "updatedAt": "2026-11-19T07:58:21.778Z",
+    "hasChangedPassword": true,
+    "isSuspended": false,
+    "isActingOfficer": false
   },
   {
     "id": "inst-94",
@@ -2355,7 +2568,9 @@
       "พระครูปลัดภาณุวัฒน์ วฑฺฒธมฺโม",
       "Phrakhrupalad Phanuwat Vaddhadhammo",
       "teacher96@mcu.ac.th",
-      "teacher96.mcu@gmail.com"
+      "teacher96.mcu@gmail.com",
+      "พระครูปลัดภาณุวัฒน์ วฑฺฒธมฺโม, อ.ดร.",
+      "Phrakhrupalad Phanuwat Vaddhadhammo, Ph.D."
     ],
     "previousIds": [
       "inst-94"
@@ -2363,7 +2578,9 @@
     "isSuperAdmin": false,
     "nameEn": "Phrakhrupalad Phanuwat Vaddhadhammo, Ph.D.",
     "instructorType": "อาจารย์พิเศษ",
-    "updatedAt": "2026-11-05T09:14:15.490Z"
+    "updatedAt": "2026-11-05T09:14:15.490Z",
+    "isSuspended": false,
+    "isActingOfficer": false
   },
   {
     "id": "inst-95",
@@ -2389,7 +2606,10 @@
       "Asst. Prof. Phramaha Pornchai Sirivaro  Ph.D.",
       "Asst. Prof. PM. Pornchai Sirivaro, Ph.D.",
       "PM. Pornchai Sirivaro",
-      "Pornchai Sirivaro"
+      "Pornchai Sirivaro",
+      "ผศ.ดร.",
+      "พระมหาพรชัย สิริวโร, ผศ.ดร.",
+      "Asst. Prof. Phramaha Pornchai Sirivaro, Ph.D."
     ],
     "previousIds": [
       "inst-95",
@@ -2398,7 +2618,9 @@
     "isSuperAdmin": false,
     "nameEn": "Asst. Prof. Phramaha Pornchai Sirivaro, Ph.D.",
     "instructorType": "อาจารย์พิเศษ",
-    "updatedAt": "2026-11-07T06:38:34.854Z"
+    "updatedAt": "2026-11-07T06:38:34.854Z",
+    "isSuspended": false,
+    "isActingOfficer": false
   },
   {
     "id": "inst-99",
@@ -2418,7 +2640,9 @@
       "พระใบฎีกาธนกฤต กตปุญฺโญ",
       "Phrabaidika Thanakrit Katapunno",
       "teacher101@mcu.ac.th",
-      "teacher101.mcu@gmail.com"
+      "teacher101.mcu@gmail.com",
+      "พระใบฎีกาธนกฤต กตปุญฺโญ, อ.ดร.",
+      "Phrabaidika Thanakrit Katapunno, Ph.D."
     ],
     "previousIds": [
       "inst-99"
@@ -2426,7 +2650,9 @@
     "isSuperAdmin": false,
     "nameEn": "Phrabaidika Thanakrit Katapunno, Ph.D.",
     "instructorType": "อาจารย์พิเศษ",
-    "updatedAt": "2026-11-05T09:14:32.882Z"
+    "updatedAt": "2026-11-05T09:14:32.882Z",
+    "isSuspended": false,
+    "isActingOfficer": false
   },
   {
     "id": "inst-113",
@@ -2466,7 +2692,9 @@
     "isSuperAdmin": false,
     "nameEn": "Assoc. Prof. Phra Dhammavajirapanyacarya, Ph.D.",
     "instructorType": "อาจารย์ประจำ",
-    "updatedAt": "2026-11-05T09:15:41.753Z"
+    "updatedAt": "2026-11-05T09:15:41.753Z",
+    "isSuspended": false,
+    "isActingOfficer": false
   },
   {
     "id": "inst-114",
@@ -2494,7 +2722,9 @@
     "isSuperAdmin": false,
     "nameEn": "Asst. Prof. Piphat Khongprasert",
     "instructorType": "อาจารย์ประจำ",
-    "updatedAt": "2026-11-05T09:16:11.141Z"
+    "updatedAt": "2026-11-05T09:16:11.141Z",
+    "isSuspended": false,
+    "isActingOfficer": false
   },
   {
     "id": "inst-101",
@@ -2522,7 +2752,9 @@
     "isSuperAdmin": false,
     "nameEn": "Dr. Khongchit Chinsin",
     "instructorType": "อาจารย์พิเศษ",
-    "updatedAt": "2026-11-05T09:15:55.329Z"
+    "updatedAt": "2026-11-05T09:15:55.329Z",
+    "isSuspended": false,
+    "isActingOfficer": false
   },
   {
     "id": "inst-112",
@@ -2550,7 +2782,9 @@
     "isSuperAdmin": false,
     "nameEn": "Ven. Thit Zana",
     "instructorType": "อาจารย์พิเศษ",
-    "updatedAt": "2026-11-05T09:16:49.111Z"
+    "updatedAt": "2026-11-05T09:16:49.111Z",
+    "isSuspended": false,
+    "isActingOfficer": false
   },
   {
     "id": "inst-119",
@@ -2578,7 +2812,9 @@
     "isSuperAdmin": false,
     "nameEn": "Ven. Dr. Subinoy Bhikkhu",
     "instructorType": "อาจารย์พิเศษ",
-    "updatedAt": "2026-11-05T09:17:01.228Z"
+    "updatedAt": "2026-11-05T09:17:01.228Z",
+    "isSuspended": false,
+    "isActingOfficer": false
   },
   {
     "id": "inst-120",
@@ -2606,7 +2842,9 @@
     "isSuperAdmin": false,
     "nameEn": "Dr. Nadnapang Phophichit",
     "instructorType": "อาจารย์พิเศษ",
-    "updatedAt": "2026-11-05T09:17:09.734Z"
+    "updatedAt": "2026-11-05T09:17:09.734Z",
+    "isSuspended": false,
+    "isActingOfficer": false
   },
   {
     "id": "inst-128",
@@ -2633,7 +2871,9 @@
     "isSuperAdmin": false,
     "nameEn": "Assoc. Prof. Dr. Wilawan Samutwanich",
     "instructorType": "อาจารย์พิเศษ",
-    "updatedAt": "2026-11-05T09:17:42.064Z"
+    "updatedAt": "2026-11-05T09:17:42.064Z",
+    "isSuspended": false,
+    "isActingOfficer": false
   },
   {
     "id": "inst-129",
@@ -2660,7 +2900,48 @@
     "isSuperAdmin": false,
     "nameEn": "Assoc. Prof. Dr. Waraporn Kittayakiarn",
     "instructorType": "อาจารย์พิเศษ",
-    "updatedAt": "2026-11-05T09:18:02.143Z"
+    "updatedAt": "2026-11-05T09:18:02.143Z",
+    "isSuspended": false,
+    "isActingOfficer": false
+  },
+  {
+    "id": "inst-yongyut",
+    "name": "พระมหายงยุทธ ธีรธมฺโม, ผศ.ดร.",
+    "nameEn": "Asst. Prof. Phramaha Yongyut Dhiradhammo, Ph.D.",
+    "email": "yongyut.dhi@mcu.ac.th",
+    "gmail": "yongyut.mcu@gmail.com",
+    "department": "ภาควิชาพระพุทธศาสนา",
+    "role": "INSTRUCTOR",
+    "password": "mcu1020",
+    "defaultPassword": "mcu123456",
+    "isActive": true,
+    "isSuspended": false,
+    "isSuperAdmin": false,
+    "aliases": [
+      "ยงยุทธ",
+      "ธีรธมฺโม",
+      "Yongyut",
+      "Dhiradhammo",
+      "พระมหายงยุทธ ธีรธมฺโม",
+      "Asst. Prof. Phramaha Yongyut Dhiradhammo",
+      "yongyut.dhi@mcu.ac.th",
+      "yongyut.mcu@gmail.com",
+      "พระมหายงยุทธ ธีรธมฺโม, ผศ.ดร.",
+      "อาจารย์ (yongyut)",
+      "yongyut@mcu.ac.th",
+      "yongyut@gmail.com",
+      "Asst. Prof. Phramaha Yongyut Dhiradhammo, Ph.D."
+    ],
+    "previousIds": [
+      "inst-yongyut",
+      "inst-1793779268060",
+      "inst-1793872909909"
+    ],
+    "createdAt": "2026-11-02T06:57:57.005Z",
+    "updatedAt": "2026-11-07T06:38:34.853Z",
+    "instructorType": "อาจารย์ประจำ",
+    "coursesCount": 6,
+    "isActingOfficer": false
   },
   {
     "id": "inst-officer-1-1795769698060",
@@ -2672,59 +2953,40 @@
     "department": "ภาควิชาศาสนาและปรัชญา",
     "role": "OFFICER",
     "instructorType": "เจ้าหน้าที่หลักสูตร",
-    "phoneNumber": "",
     "coursesCount": 0,
     "isActive": true,
     "createdAt": "2026-11-27T08:54:58.061Z",
     "updatedAt": "2026-11-27T08:54:58.062Z",
     "aliases": [
       "พระมหาณรงค์ชัย กิตฺติญาโณ",
-      "officer01@mcu.ac.th"
+      "officer01@mcu.ac.th",
+      "officer01.mcu@gmail.com"
     ],
     "isSuperAdmin": false,
-    "isActingOfficer": false
+    "isActingOfficer": false,
+    "nameEn": "",
+    "isSuspended": false
   },
   {
-    "id": "inst-officer-2-1795769698062",
-    "name": "นางสาวกัญญ์วราพัชญ์ หอมชื่น",
-    "email": "officer02@mcu.ac.th",
-    "gmail": "officer02.mcu@gmail.com",
-    "password": "Fb8323mcu",
-    "defaultPassword": "Fb8323mcu",
+    "id": "inst-1795074970854-6864",
+    "name": "นางสาวเกษริน  บุตรา",
+    "nameEn": "",
+    "email": "officer09@mcu.ac.th",
+    "gmail": "officer09@gmail.com",
     "department": "ภาควิชาพระพุทธศาสนา",
-    "role": "OFFICER",
-    "instructorType": "เจ้าหน้าที่หลักสูตร",
-    "phoneNumber": "",
-    "coursesCount": 0,
-    "isActive": true,
-    "createdAt": "2026-11-27T08:54:58.062Z",
-    "updatedAt": "2026-11-27T08:54:58.062Z",
-    "aliases": [
-      "นางสาวกัญญ์วราพัชญ์ หอมชื่น",
-      "officer02@mcu.ac.th"
-    ],
-    "isSuperAdmin": false,
-    "isActingOfficer": false
-  },
-  {
-    "id": "inst-officer-3-1795769698062",
-    "name": "นางสาวปาริชาติ พิมพ์อุบล",
-    "email": "officer03@mcu.ac.th",
-    "gmail": "officer03.mcu@gmail.com",
-    "password": "Fb8323mcu",
+    "instructorType": "ผู้ช่วยเจ้าหน้าที่ (อาจารย์ช่วยงาน)",
     "defaultPassword": "Fb8323mcu",
-    "department": "ภาควิชาศาสนาและปรัชญา",
+    "password": "Fb8323mcu",
     "role": "OFFICER",
-    "instructorType": "เจ้าหน้าที่หลักสูตร",
-    "phoneNumber": "",
-    "coursesCount": 0,
     "isActive": true,
-    "createdAt": "2026-11-27T08:54:58.062Z",
-    "updatedAt": "2026-11-27T08:54:58.062Z",
+    "isSuspended": false,
     "aliases": [
-      "นางสาวปาริชาติ พิมพ์อุบล",
-      "officer03@mcu.ac.th"
+      "นางสาวเกษริน  บุตรา",
+      "officer09@mcu.ac.th",
+      "officer09@gmail.com"
     ],
+    "createdAt": "2026-11-27T08:59:38.955Z",
+    "updatedAt": "2026-11-27T08:59:38.955Z",
     "isSuperAdmin": false,
     "isActingOfficer": false
   },
@@ -2738,16 +3000,256 @@
     "department": "ภาควิชาพระพุทธศาสนา",
     "role": "OFFICER",
     "instructorType": "เจ้าหน้าที่หลักสูตร",
-    "phoneNumber": "",
     "coursesCount": 0,
     "isActive": true,
     "createdAt": "2026-11-27T08:54:58.062Z",
     "updatedAt": "2026-11-27T08:54:58.062Z",
     "aliases": [
       "นายศิรณัฎฐ์ ชูทรัพย์",
-      "officer04@mcu.ac.th"
+      "officer04@mcu.ac.th",
+      "officer04.mcu@gmail.com"
     ],
     "isSuperAdmin": false,
+    "isActingOfficer": false,
+    "nameEn": "",
+    "isSuspended": false
+  },
+  {
+    "id": "inst-officer-3-1795769698062",
+    "name": "นางสาวปาริชาติ พิมพ์อุบล",
+    "email": "officer03@mcu.ac.th",
+    "gmail": "officer03.mcu@gmail.com",
+    "password": "Fb8323mcu",
+    "defaultPassword": "Fb8323mcu",
+    "department": "ภาควิชาศาสนาและปรัชญา",
+    "role": "OFFICER",
+    "instructorType": "เจ้าหน้าที่หลักสูตร",
+    "coursesCount": 0,
+    "isActive": true,
+    "createdAt": "2026-11-27T08:54:58.062Z",
+    "updatedAt": "2026-11-27T08:54:58.062Z",
+    "aliases": [
+      "นางสาวปาริชาติ พิมพ์อุบล",
+      "officer03@mcu.ac.th",
+      "officer03.mcu@gmail.com"
+    ],
+    "isSuperAdmin": false,
+    "isActingOfficer": false,
+    "nameEn": "",
+    "isSuspended": false
+  },
+  {
+    "id": "inst-officer-2-1795769698062",
+    "name": "นางสาวกัญญ์วราพัชญ์ หอมชื่น",
+    "email": "officer02@mcu.ac.th",
+    "gmail": "officer02.mcu@gmail.com",
+    "password": "Fb8323mcu",
+    "defaultPassword": "Fb8323mcu",
+    "department": "ภาควิชาพระพุทธศาสนา",
+    "role": "OFFICER",
+    "instructorType": "เจ้าหน้าที่หลักสูตร",
+    "coursesCount": 0,
+    "isActive": true,
+    "createdAt": "2026-11-27T08:54:58.062Z",
+    "updatedAt": "2026-11-27T08:54:58.062Z",
+    "aliases": [
+      "นางสาวกัญญ์วราพัชญ์ หอมชื่น",
+      "officer02@mcu.ac.th",
+      "officer02.mcu@gmail.com"
+    ],
+    "isSuperAdmin": false,
+    "isActingOfficer": false,
+    "nameEn": "",
+    "isSuspended": false
+  },
+  {
+    "id": "inst-1795771917699-6726",
+    "name": "พระมหาศตนนท คมฺภีรเมโธ",
+    "nameEn": "",
+    "email": "officer07@mcu.ac.th",
+    "gmail": "officer07@gmail.com",
+    "phoneNumber": "035-248-000",
+    "password": "Fb8323mcu",
+    "defaultPassword": "Fb8323mcu",
+    "department": "สำนักงานคณบดี คณะพุทธศาสตร์",
+    "instructorType": "เจ้าหน้าที่นักจัดการงานทั่วไป",
+    "role": "STAFF",
+    "isActingOfficer": false,
+    "coursesCount": 0,
+    "isActive": true,
+    "isSuspended": false,
+    "aliases": [
+      "พระมหาศตนนท คมฺภีรเมโธ",
+      "officer07@mcu.ac.th",
+      "officer07@gmail.com"
+    ],
+    "createdAt": "2026-11-27T09:31:58.065Z",
+    "updatedAt": "2026-11-27T09:31:58.065Z",
+    "isSuperAdmin": false
+  },
+  {
+    "id": "inst-1795771917700-1216",
+    "name": "พระมหาขันทอง ถาวโร",
+    "nameEn": "",
+    "email": "officer08@mcu.ac.th",
+    "gmail": "officer08@gmail.com",
+    "phoneNumber": "035-248-000",
+    "password": "Fb8323mcu",
+    "defaultPassword": "Fb8323mcu",
+    "department": "สำนักงานคณบดี คณะพุทธศาสตร์",
+    "instructorType": "เจ้าหน้าที่นักจัดการงานทั่วไป",
+    "role": "STAFF",
+    "isActingOfficer": false,
+    "coursesCount": 0,
+    "isActive": true,
+    "isSuspended": false,
+    "aliases": [
+      "พระมหาขันทอง ถาวโร",
+      "officer08@mcu.ac.th",
+      "officer08@gmail.com"
+    ],
+    "createdAt": "2026-11-27T09:31:58.065Z",
+    "updatedAt": "2026-11-27T09:31:58.065Z",
+    "isSuperAdmin": false
+  },
+  {
+    "id": "inst-pisit",
+    "name": "พระครูพิศิษฐ์ธรรมพิสุทธิ์, ดร.",
+    "nameEn": "Phrakhru Pisitdhammapisut, Ph.D.",
+    "email": "pisit.dha@mcu.ac.th",
+    "gmail": "pisit.mcu@gmail.com",
+    "department": "ภาควิชาศาสนาและปรัชญา คณะพุทธศาสตร์",
+    "role": "INSTRUCTOR",
+    "password": "mcu1012",
+    "defaultPassword": "mcu123456",
+    "isActive": true,
+    "isSuspended": false,
+    "isSuperAdmin": false,
+    "aliases": [
+      "พิศิษฐ์ธรรมพิสุทธิ์",
+      "Pisit",
+      "พระครูพิศิษฐ์ธรรมพิสุทธิ์",
+      "Phrakhru Pisitdhammapisut",
+      "pisit.dha@mcu.ac.th",
+      "pisit.mcu@gmail.com",
+      "พระครูพิศิษฐ์ธรรมพิสุทธิ์, อ.ดร.",
+      "pichit.dha@mcu.ac.th",
+      "pichit.dha@gmail.com",
+      "พระครูพิศิษฐ์ธรรมพิสุทธิ์, ดร.",
+      "Phrakhru Pisitdhammapisut, Ph.D."
+    ],
+    "previousIds": [
+      "inst-pisit",
+      "inst-1794033514852-3496"
+    ],
+    "createdAt": "2026-11-02T06:57:57.005Z",
+    "updatedAt": "2026-11-05T09:01:01.743Z",
+    "instructorType": "อาจารย์ประจำ",
+    "coursesCount": 6,
+    "isActingOfficer": false
+  },
+  {
+    "id": "inst-kovit",
+    "name": "พระครูโกวิทสุตาภรณ์, ดร.",
+    "nameEn": "Phrakhru Kowitsutaporn, Ph.D.",
+    "email": "kovit.sut@mcu.ac.th",
+    "gmail": "kovit.mcu@gmail.com",
+    "department": "ภาควิชาศาสนาและปรัชญา คณะพุทธศาสตร์",
+    "role": "INSTRUCTOR",
+    "password": "mcu1094",
+    "defaultPassword": "mcu123456",
+    "isActive": true,
+    "isSuspended": false,
+    "isSuperAdmin": false,
+    "aliases": [
+      "โกวิทสุตาภรณ์",
+      "Kovit",
+      "พระครูโกวิทสุตาภรณ์",
+      "Phrakhru Kowitsutaporn",
+      "kovit.sut@mcu.ac.th",
+      "kovit.mcu@gmail.com",
+      "พระครูโกวิทสุตาภรณ์, ดร.",
+      "Phrakhru Kowitsutaporn, Ph.D."
+    ],
+    "previousIds": [
+      "inst-kovit"
+    ],
+    "createdAt": "2026-11-02T06:57:57.005Z",
+    "updatedAt": "2026-11-05T08:55:42.877Z",
+    "instructorType": "อาจารย์พิเศษ",
+    "coursesCount": 2,
+    "isActingOfficer": false
+  },
+  {
+    "id": "inst-2",
+    "name": "พระจาตุรงค์ อาจารสุโภ, ผศ.ดร.",
+    "email": "teacher2@mcu.ac.th",
+    "gmail": "teacher2.mcu@gmail.com",
+    "password": "mcu1001",
+    "defaultPassword": "mcu123456",
+    "department": "ภาควิชาศาสนาและปรัชญา",
+    "role": "INSTRUCTOR",
+    "coursesCount": 5,
+    "isActive": true,
+    "createdAt": "2026-11-02T06:57:57.005Z",
+    "aliases": [
+      "พระจาตุรงค์",
+      "อาจารสุโภ",
+      "พระจาตุรงค์ อาจารสุโภ",
+      "Asst. Prof. Dr. Phra Jaturong Ajarasubho",
+      "teacher2@mcu.ac.th",
+      "teacher2.mcu@gmail.com",
+      "พระจาตุรงค์ อาจารสุโภ, ผศ.ดร."
+    ],
+    "previousIds": [
+      "inst-2"
+    ],
+    "isSuperAdmin": false,
+    "nameEn": "Asst. Prof. Dr. Phra Jaturong Ajarasubho",
+    "instructorType": "อาจารย์ประจำ",
+    "updatedAt": "2026-11-07T06:38:34.852Z",
+    "isSuspended": false,
+    "isActingOfficer": false
+  },
+  {
+    "id": "inst-72",
+    "name": "พระครูภาวนาวัฒนบัณฑิต วิ., รศ.ดร.",
+    "email": "teacher44@mcu.ac.th",
+    "gmail": "vipassanathai2557@gmail.com",
+    "password": "mcu1043",
+    "defaultPassword": "mcu123456",
+    "department": "คณะพุทธศาสตร์",
+    "role": "INSTRUCTOR",
+    "coursesCount": 3,
+    "isActive": true,
+    "createdAt": "2026-11-02T06:57:57.005Z",
+    "aliases": [
+      "พระครูภาวนาวัฒนบัณฑิต",
+      "พระครูภาวนาวัฒนบัณฑิต วิ.",
+      "Assoc. Prof. Dr. Phrakhru Bhavanavattana-bundit",
+      "teacher44@mcu.ac.th",
+      "teacher44.mcu@gmail.com",
+      "vipassanathai2557@gmail.com",
+      "พระครูภาวนาวัฒนบัณฑิต วิ., รศ.ดร.",
+      "พระครูภาวนาพัฒนบัณฑิต",
+      "พระครูภาวนาพัฒนบัณฑิต วิ.",
+      "พระครูภาวนาพัฒนบัณฑิต วิ., ผศ. ดร.",
+      "Asst. Prof. Dr. Phrakhru Bhavanapattana-bundit",
+      "teacher126@mcu.ac.th",
+      "teacher126.mcu@gmail.com",
+      "รศ.ดร.",
+      "ผศ. ดร."
+    ],
+    "previousIds": [
+      "inst-72",
+      "inst-76",
+      "inst-124"
+    ],
+    "isSuperAdmin": false,
+    "nameEn": "Assoc. Prof. Dr. Phrakhru Bhavanavattana-bundit",
+    "instructorType": "อาจารย์ประจำ",
+    "updatedAt": "2026-11-11T05:49:36.228Z",
+    "isSuspended": false,
     "isActingOfficer": false
   },
   {
@@ -2793,49 +3295,5 @@
     ],
     "isSuperAdmin": false,
     "isActingOfficer": false
-  },
-  {
-    "id": "inst-1795771917699-6726",
-    "name": "พระมหาศตนนท คมฺภีรเมโธ",
-    "nameEn": "",
-    "email": "officer07@mcu.ac.th",
-    "gmail": "officer07@gmail.com",
-    "phoneNumber": "035-248-000",
-    "password": "Fb8323mcu",
-    "defaultPassword": "Fb8323mcu",
-    "department": "สำนักงานคณบดี คณะพุทธศาสตร์",
-    "instructorType": "เจ้าหน้าที่นักจัดการงานทั่วไป",
-    "role": "STAFF",
-    "isActingOfficer": false,
-    "coursesCount": 0,
-    "isActive": true,
-    "isSuspended": false,
-    "aliases": [
-      "พระมหาศตนนท คมฺภีรเมโธ"
-    ],
-    "createdAt": "2026-11-27T09:31:58.065Z",
-    "updatedAt": "2026-11-27T09:31:58.065Z"
-  },
-  {
-    "id": "inst-1795771917700-1216",
-    "name": "พระมหาขันทอง ถาวโร",
-    "nameEn": "",
-    "email": "officer08@mcu.ac.th",
-    "gmail": "officer08@gmail.com",
-    "phoneNumber": "035-248-000",
-    "password": "Fb8323mcu",
-    "defaultPassword": "Fb8323mcu",
-    "department": "สำนักงานคณบดี คณะพุทธศาสตร์",
-    "instructorType": "เจ้าหน้าที่นักจัดการงานทั่วไป",
-    "role": "STAFF",
-    "isActingOfficer": false,
-    "coursesCount": 0,
-    "isActive": true,
-    "isSuspended": false,
-    "aliases": [
-      "พระมหาขันทอง ถาวโร"
-    ],
-    "createdAt": "2026-11-27T09:31:58.065Z",
-    "updatedAt": "2026-11-27T09:31:58.065Z"
   }
 ]
