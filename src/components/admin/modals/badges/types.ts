@@ -144,7 +144,7 @@ export const DEFAULT_NO_QR_SETTINGS: BadgeNoQrCustomSettings = {
   codeScale: 2.5,
   nameScale: 1.0,
   lineGap: 6,
-  groupCodeInline: true,
+  groupCodeInline: false,
 };
 
 /**

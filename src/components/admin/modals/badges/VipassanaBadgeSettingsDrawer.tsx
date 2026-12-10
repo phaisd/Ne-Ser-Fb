@@ -758,7 +758,7 @@ export const VipassanaBadgeSettingsDrawer: React.FC<VipassanaBadgeSettingsDrawer
               >
                 <span>การจัดวางรหัสกลุ่ม:</span>
                 <span className="px-1.5 py-0.5 rounded bg-indigo-600 text-white text-[10px]">
-                  {noQrSettings.groupCodeInline ? 'ต่อท้ายกลุ่ม (แนะนำ)' : 'แยกบรรทัด'}
+                  {noQrSettings.groupCodeInline ? 'ต่อท้ายกลุ่ม' : 'แยกบรรทัด (แนะนำ)'}
                 </span>
               </button>
 

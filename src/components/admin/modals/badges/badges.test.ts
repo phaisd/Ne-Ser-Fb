@@ -256,14 +256,14 @@ describe('Vipassana Badges Formatting Helpers', () => {
   });
 
   describe('DEFAULT_NO_QR_SETTINGS', () => {
-    it('provides recommended font multipliers, spacing, and inline group code default', () => {
+    it('provides recommended font multipliers, spacing, and uniform stacked group/code default', () => {
       expect(DEFAULT_NO_QR_SETTINGS.degreeScale).toBe(2.0);
       expect(DEFAULT_NO_QR_SETTINGS.majorScale).toBe(2.0);
       expect(DEFAULT_NO_QR_SETTINGS.groupScale).toBe(2.0);
       expect(DEFAULT_NO_QR_SETTINGS.codeScale).toBe(2.5);
       expect(DEFAULT_NO_QR_SETTINGS.nameScale).toBe(1.0);
       expect(DEFAULT_NO_QR_SETTINGS.lineGap).toBe(6);
-      expect(DEFAULT_NO_QR_SETTINGS.groupCodeInline).toBe(true);
+      expect(DEFAULT_NO_QR_SETTINGS.groupCodeInline).toBe(false);
     });
   });
 
