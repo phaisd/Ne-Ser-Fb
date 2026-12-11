@@ -15,6 +15,8 @@ import {
   Move,
   RotateCcw,
   Scissors,
+  Square,
+  Frame,
 } from 'lucide-react';
 import type {
   BadgeLayoutMode,
@@ -23,6 +25,7 @@ import type {
   BadgePrintSideMode,
   BadgeDuplexBackStyle,
   BadgeColorTheme,
+  BadgeFrameColor,
   BadgeFontSize,
   QrScaleMode,
   BadgeNoQrCustomSettings,
@@ -30,6 +33,7 @@ import type {
   BadgeBackOffsetMm,
 } from './types';
 import {
+  BADGE_FRAME_COLOR_OPTIONS,
   DEFAULT_NO_QR_SETTINGS,
   DEFAULT_BACK_OFFSET_MM,
   MAX_BACK_OFFSET_MM,
@@ -53,6 +57,12 @@ interface VipassanaBadgeSettingsDrawerProps {
   onBackOffsetChange: (offset: BadgeBackOffsetMm) => void;
   showCropMarks?: boolean;
   onToggleCropMarks?: (val: boolean) => void;
+  showInnerFrame?: boolean;
+  onToggleInnerFrame?: (val: boolean) => void;
+  frameColor?: BadgeFrameColor;
+  onFrameColorChange?: (color: BadgeFrameColor) => void;
+  showCutLine?: boolean;
+  onToggleCutLine?: (val: boolean) => void;
   watermarkMode: WatermarkMode;
   setWatermarkMode: (m: WatermarkMode) => void;
   watermarkOpacity: number;
@@ -103,6 +113,12 @@ export const VipassanaBadgeSettingsDrawer: React.FC<VipassanaBadgeSettingsDrawer
   onBackOffsetChange,
   showCropMarks = false,
   onToggleCropMarks,
+  showInnerFrame = false,
+  onToggleInnerFrame,
+  frameColor = 'EMERALD',
+  onFrameColorChange,
+  showCutLine = true,
+  onToggleCutLine,
   watermarkMode,
   setWatermarkMode,
   watermarkOpacity,
@@ -361,6 +377,89 @@ export const VipassanaBadgeSettingsDrawer: React.FC<VipassanaBadgeSettingsDrawer
                 className="rounded text-purple-600 w-4 h-4 cursor-pointer shrink-0"
               />
             </label>
+          )}
+
+          {/* Inner Colored Decorative Frame + Outer Dashed Cut Line Controls */}
+          {(onToggleInnerFrame || onToggleCutLine) && (
+            <div className="rounded-xl bg-emerald-50/60 border border-emerald-200/90 p-2.5 space-y-2">
+              {onToggleInnerFrame && (
+                <label className="flex items-center justify-between gap-2 cursor-pointer">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Frame className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                    <div className="min-w-0">
+                      <div className="font-bold text-emerald-950 text-[11px]">
+                        กรอบสีด้านในป้าย (Inner Frame)
+                      </div>
+                      <div className="text-[10px] text-emerald-800/90 leading-snug">
+                        อยู่ด้านในเส้นประ ตัดตามเส้นประแล้วได้กรอบสีสวยรอบป้าย
+                      </div>
+                    </div>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={showInnerFrame}
+                    onChange={(e) => onToggleInnerFrame(e.target.checked)}
+                    className="rounded text-emerald-600 w-4 h-4 cursor-pointer shrink-0"
+                  />
+                </label>
+              )}
+
+              {showInnerFrame && onFrameColorChange && (
+                <div className="pt-1.5 border-t border-emerald-200/80 space-y-1.5">
+                  <div className="text-[10.5px] font-bold text-emerald-900">
+                    สีกรอบป้าย:
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {BADGE_FRAME_COLOR_OPTIONS.map((opt) => {
+                      const active = frameColor === opt.value;
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          onClick={() => onFrameColorChange(opt.value)}
+                          aria-pressed={active}
+                          className={`flex items-center gap-1.5 px-2 py-1 rounded-lg border text-[10.5px] font-bold transition cursor-pointer text-left ${
+                            active
+                              ? 'bg-white border-emerald-500 text-emerald-950 ring-1 ring-emerald-400 shadow-2xs'
+                              : 'bg-white/80 border-slate-200 text-slate-700 hover:bg-white hover:border-emerald-300'
+                          }`}
+                        >
+                          <span
+                            className={`w-2.5 h-2.5 rounded-full shrink-0 ${opt.swatchClass}`}
+                            aria-hidden="true"
+                          />
+                          <span className="truncate">
+                            {opt.labelTh.replace(/^[^\s]+\s/, '')}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {onToggleCutLine && (
+                <label className="flex items-center justify-between gap-2 pt-1.5 border-t border-emerald-200/80 cursor-pointer">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Square className="w-3.5 h-3.5 text-slate-600 shrink-0" />
+                    <div className="min-w-0">
+                      <div className="font-bold text-slate-800 text-[11px]">
+                        เส้นประตัดรอบนอก (Dashed Cut Line)
+                      </div>
+                      <div className="text-[10px] text-slate-600 leading-snug">
+                        เส้นประสีเทาสำหรับเป็นแนวตัดแบ่งแต่ละป้าย
+                      </div>
+                    </div>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={showCutLine}
+                    onChange={(e) => onToggleCutLine(e.target.checked)}
+                    className="rounded text-purple-600 w-4 h-4 cursor-pointer shrink-0"
+                  />
+                </label>
+              )}
+            </div>
           )}
 
           {printSideMode === 'DUPLEX_BOTH' && (

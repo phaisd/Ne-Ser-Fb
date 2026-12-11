@@ -13,8 +13,62 @@ export type BadgePrintSideMode = 'FRONT' | 'BACK_MIRROR' | 'DUPLEX_BOTH';
 export type BadgePresetId = 'SLEEVE_DUPLEX' | 'PUNCH_DUPLEX' | 'SINGLE_FRONT';
 export type BadgeDuplexBackStyle = 'NO_QR_TEXT' | 'SAME_AS_FRONT' | 'WITH_QR';
 export type BadgeColorTheme = 'GOLD' | 'PURPLE' | 'NAVY' | 'CRIMSON' | 'CLASSIC_BLACK';
+export type BadgeFrameColor =
+  | 'EMERALD'
+  | 'THEME'
+  | 'GOLD'
+  | 'PURPLE'
+  | 'NAVY'
+  | 'CRIMSON'
+  | 'CLASSIC_BLACK';
 export type BadgeFontSize = 'SMALL' | 'MEDIUM' | 'LARGE' | 'XLARGE' | 'XXLARGE';
 export type QrScaleMode = '1X' | '1.5X' | '2X' | '2.5X';
+
+export interface BadgeFrameColorOption {
+  value: BadgeFrameColor;
+  labelTh: string;
+  swatchClass: string;
+}
+
+export const BADGE_FRAME_COLOR_OPTIONS: readonly BadgeFrameColorOption[] = [
+  { value: 'EMERALD', labelTh: '🟢 สีเขียว (แบบในภาพ)', swatchClass: 'bg-emerald-500' },
+  { value: 'THEME', labelTh: '🎨 ตามสีธีมป้าย', swatchClass: 'bg-gradient-to-tr from-amber-500 via-purple-600 to-blue-600' },
+  { value: 'GOLD', labelTh: '🟡 เหลืองทอง', swatchClass: 'bg-amber-500' },
+  { value: 'PURPLE', labelTh: '🟣 ม่วง มจร', swatchClass: 'bg-purple-600' },
+  { value: 'NAVY', labelTh: '🔵 น้ำเงินกรมท่า', swatchClass: 'bg-blue-700' },
+  { value: 'CRIMSON', labelTh: '🔴 แดงเลือดหมู', swatchClass: 'bg-rose-600' },
+  { value: 'CLASSIC_BLACK', labelTh: '⚫ ดำคลาสสิก', swatchClass: 'bg-slate-900' },
+] as const;
+
+export const VALID_BADGE_FRAME_COLORS: ReadonlySet<BadgeFrameColor> = new Set(
+  BADGE_FRAME_COLOR_OPTIONS.map((o) => o.value)
+);
+
+/**
+ * Resolves the Tailwind border color class for the optional solid inner decorative frame.
+ * When `frameColor === 'THEME'`, it automatically tracks the active badge `colorTheme`.
+ */
+export function getBadgeInnerFrameBorderClass(
+  frameColor: BadgeFrameColor,
+  colorTheme: BadgeColorTheme
+): string {
+  const effectiveColor = frameColor === 'THEME' ? colorTheme : frameColor;
+  switch (effectiveColor) {
+    case 'GOLD':
+      return 'border-amber-500';
+    case 'PURPLE':
+      return 'border-purple-600';
+    case 'NAVY':
+      return 'border-blue-700';
+    case 'CRIMSON':
+      return 'border-rose-600';
+    case 'CLASSIC_BLACK':
+      return 'border-slate-900';
+    case 'EMERALD':
+    default:
+      return 'border-emerald-500';
+  }
+}
 
 export interface BadgeHolderSpec {
   mode: BadgeHolderMode;

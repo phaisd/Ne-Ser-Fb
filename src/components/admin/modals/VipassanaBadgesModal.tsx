@@ -34,6 +34,7 @@ import {
   type BadgePrintSideMode,
   type BadgeDuplexBackStyle,
   type BadgeColorTheme,
+  type BadgeFrameColor,
   type BadgeFontSize,
   type QrScaleMode,
   type BadgeThemeStyles,
@@ -43,6 +44,7 @@ import {
   type BadgeBackOffsetMm,
   DEFAULT_NO_QR_SETTINGS,
   DEFAULT_BACK_OFFSET_MM,
+  VALID_BADGE_FRAME_COLORS,
   A4_WIDTH_MM,
   A4_HEIGHT_MM,
   A4_SHEET_WIDTH_PX,
@@ -54,6 +56,7 @@ import {
   clampBadgeBackOffset,
   mmToA4SheetPx,
   getBadgeFontScale,
+  getBadgeInnerFrameBorderClass,
   getBadgeGridLayout,
   getBadgeCropMarkPositionsMm,
   getBadgePresetConfig,
@@ -126,6 +129,32 @@ export function VipassanaBadgesModal({
       return false;
     }
   });
+  const [showInnerFrame, setShowInnerFrame] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    try {
+      return window.localStorage.getItem('mcu_badge_show_inner_frame_v1') === 'true';
+    } catch {
+      return false;
+    }
+  });
+  const [frameColor, setFrameColor] = useState<BadgeFrameColor>(() => {
+    if (typeof window === 'undefined') return 'EMERALD';
+    try {
+      const saved = window.localStorage.getItem('mcu_badge_frame_color_v1') as BadgeFrameColor | null;
+      return saved && VALID_BADGE_FRAME_COLORS.has(saved) ? saved : 'EMERALD';
+    } catch {
+      return 'EMERALD';
+    }
+  });
+  const [showCutLine, setShowCutLine] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return true;
+    try {
+      const saved = window.localStorage.getItem('mcu_badge_show_cut_line_v1');
+      return saved === null ? true : saved === 'true';
+    } catch {
+      return true;
+    }
+  });
   const [isTestSheetPrinting, setIsTestSheetPrinting] = useState(false);
   const [colorTheme, setColorTheme] = useState<BadgeColorTheme>('GOLD');
   const [fontSize, setFontSize] = useState<BadgeFontSize>('MEDIUM');
@@ -196,6 +225,27 @@ export function VipassanaBadgesModal({
     setShowCropMarks(val);
     try {
       localStorage.setItem('mcu_badge_show_crop_marks_v1', String(val));
+    } catch {}
+  };
+
+  const handleToggleInnerFrame = (val: boolean) => {
+    setShowInnerFrame(val);
+    try {
+      localStorage.setItem('mcu_badge_show_inner_frame_v1', String(val));
+    } catch {}
+  };
+
+  const handleFrameColorChange = (color: BadgeFrameColor) => {
+    setFrameColor(color);
+    try {
+      localStorage.setItem('mcu_badge_frame_color_v1', color);
+    } catch {}
+  };
+
+  const handleToggleCutLine = (val: boolean) => {
+    setShowCutLine(val);
+    try {
+      localStorage.setItem('mcu_badge_show_cut_line_v1', String(val));
     } catch {}
   };
 
@@ -564,6 +614,10 @@ export function VipassanaBadgesModal({
 
   // Typography Scaling Configuration (supports SMALL, MEDIUM, LARGE, XLARGE, XXLARGE)
   const fontScale: BadgeFontScale = useMemo(() => getBadgeFontScale(fontSize), [fontSize]);
+  const innerFrameBorderClass = useMemo(
+    () => getBadgeInnerFrameBorderClass(frameColor, colorTheme),
+    [frameColor, colorTheme]
+  );
 
   // Thai Buddhist Year representation for header
   const eventYearTh = useMemo(() => {
@@ -1295,6 +1349,9 @@ export function VipassanaBadgesModal({
                             showScanPass={showScanPass}
                             showStudentName={showStudentName}
                             showQrCode={sheetShowQrCode}
+                            showCutLine={showCutLine}
+                            showInnerFrame={showInnerFrame}
+                            innerFrameBorderClass={innerFrameBorderClass}
                             noQrSettings={noQrSettings}
                             footerLocationText={footerLocationText}
                           />
@@ -1322,6 +1379,9 @@ export function VipassanaBadgesModal({
                             showStudentCode={showStudentCode}
                             showVasa={showVasa}
                             showQrCode={sheetShowQrCode}
+                            showCutLine={showCutLine}
+                            showInnerFrame={showInnerFrame}
+                            innerFrameBorderClass={innerFrameBorderClass}
                             noQrSettings={noQrSettings}
                             footerLocationText={footerLocationText}
                           />
@@ -1345,8 +1405,8 @@ export function VipassanaBadgesModal({
                           }}
                           className={`relative h-full min-h-0 cursor-pointer rounded-xl transition ${
                             isCardSelected
-                              ? 'ring-4 ring-emerald-500 ring-offset-1 z-10'
-                              : 'hover:ring-2 hover:ring-emerald-400/70 opacity-90 hover:opacity-100'
+                              ? 'ring-4 ring-emerald-500 ring-offset-1 z-10 print:ring-0 print:ring-offset-0'
+                              : 'hover:ring-2 hover:ring-emerald-400/70 opacity-90 hover:opacity-100 print:opacity-100 print:ring-0'
                           }`}
                           title={isCardSelected ? 'คลิกเพื่อนำออกจากคิวพิมพ์เฉพาะคน' : 'คลิกเพื่อเพิ่มเข้าคิวพิมพ์เฉพาะคน'}
                         >
@@ -1401,6 +1461,12 @@ export function VipassanaBadgesModal({
           onBackOffsetChange={handleBackOffsetChange}
           showCropMarks={showCropMarks}
           onToggleCropMarks={handleToggleCropMarks}
+          showInnerFrame={showInnerFrame}
+          onToggleInnerFrame={handleToggleInnerFrame}
+          frameColor={frameColor}
+          onFrameColorChange={handleFrameColorChange}
+          showCutLine={showCutLine}
+          onToggleCutLine={handleToggleCutLine}
           watermarkMode={watermarkMode}
           setWatermarkMode={setWatermarkMode}
           watermarkOpacity={watermarkOpacity}

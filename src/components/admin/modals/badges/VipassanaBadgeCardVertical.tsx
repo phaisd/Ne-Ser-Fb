@@ -34,6 +34,9 @@ interface VipassanaBadgeCardVerticalProps {
   showScanPass: boolean;
   showStudentName?: boolean;
   showQrCode?: boolean;
+  showCutLine?: boolean;
+  showInnerFrame?: boolean;
+  innerFrameBorderClass?: string;
   noQrSettings?: BadgeNoQrCustomSettings;
   footerLocationText?: string;
 }
@@ -58,6 +61,9 @@ export const VipassanaBadgeCardVertical: React.FC<VipassanaBadgeCardVerticalProp
   showScanPass,
   showStudentName = true,
   showQrCode = true,
+  showCutLine = true,
+  showInnerFrame = false,
+  innerFrameBorderClass = 'border-emerald-500',
   noQrSettings = DEFAULT_NO_QR_SETTINGS,
   footerLocationText,
 }) => {
@@ -86,8 +92,22 @@ export const VipassanaBadgeCardVertical: React.FC<VipassanaBadgeCardVerticalProp
 
   return (
     <div
-      className={`${cardFontClass} h-full min-h-0 w-full min-w-0 border-2 border-dashed border-slate-300 rounded-2xl bg-white p-2.5 sm:p-3 print:p-2 print:border-slate-300 print:rounded-2xl flex flex-col justify-between shadow-2xs hover:border-purple-400 transition print:break-inside-avoid print:page-break-inside-avoid relative overflow-hidden ${printCardHeight}`}
+      className={`${cardFontClass} h-full min-h-0 w-full min-w-0 border-2 ${
+        showCutLine
+          ? 'border-dashed border-slate-300 print:border-slate-300 hover:border-purple-400'
+          : 'border-transparent print:border-transparent'
+      } rounded-2xl bg-white ${
+        showInnerFrame ? 'p-3 sm:p-3.5 print:p-2.5' : 'p-2.5 sm:p-3 print:p-2'
+      } print:rounded-2xl flex flex-col justify-between shadow-2xs transition print:break-inside-avoid print:page-break-inside-avoid relative overflow-hidden ${printCardHeight}`}
     >
+      {/* Optional Solid Inner Decorative Frame (sits inside the outer dashed cut line so cut badges keep a crisp colored border with zero cut-line marks) */}
+      {showInnerFrame && (
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none absolute inset-[3px] rounded-[13px] border-[2.5px] ${innerFrameBorderClass} z-20`}
+        />
+      )}
+
       {/* Background Watermark Layer */}
       {watermarkMode !== 'NONE' && activeWatermark && (
         <div

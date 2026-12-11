@@ -32,6 +32,9 @@ import {
   parseBadgeSearchTerms,
   matchesBadgeSearchQuery,
   filterBadgesForPrint,
+  BADGE_FRAME_COLOR_OPTIONS,
+  VALID_BADGE_FRAME_COLORS,
+  getBadgeInnerFrameBorderClass,
 } from './types';
 
 describe('Vipassana Badges Formatting Helpers', () => {
@@ -479,6 +482,32 @@ describe('Vipassana Badges Formatting Helpers', () => {
       expect(sheets[0].slots.map((s) => s.item?.id)).toEqual(['r3', 'r1', 'r2']);
       expect(sheets[1].side).toBe('BACK');
       expect(sheets[1].slots.map((s) => s.item?.id)).toEqual(['r2', 'r1', 'r3']);
+    });
+  });
+
+  describe('Inner Decorative Frame & Color Mapping', () => {
+    it('maps explicit frame colors directly regardless of active badge theme', () => {
+      expect(getBadgeInnerFrameBorderClass('EMERALD', 'GOLD')).toBe('border-emerald-500');
+      expect(getBadgeInnerFrameBorderClass('GOLD', 'PURPLE')).toBe('border-amber-500');
+      expect(getBadgeInnerFrameBorderClass('PURPLE', 'GOLD')).toBe('border-purple-600');
+      expect(getBadgeInnerFrameBorderClass('NAVY', 'GOLD')).toBe('border-blue-700');
+      expect(getBadgeInnerFrameBorderClass('CRIMSON', 'GOLD')).toBe('border-rose-600');
+      expect(getBadgeInnerFrameBorderClass('CLASSIC_BLACK', 'GOLD')).toBe('border-slate-900');
+    });
+
+    it('follows active badge colorTheme automatically when frameColor is THEME', () => {
+      expect(getBadgeInnerFrameBorderClass('THEME', 'GOLD')).toBe('border-amber-500');
+      expect(getBadgeInnerFrameBorderClass('THEME', 'PURPLE')).toBe('border-purple-600');
+      expect(getBadgeInnerFrameBorderClass('THEME', 'NAVY')).toBe('border-blue-700');
+      expect(getBadgeInnerFrameBorderClass('THEME', 'CRIMSON')).toBe('border-rose-600');
+      expect(getBadgeInnerFrameBorderClass('THEME', 'CLASSIC_BLACK')).toBe('border-slate-900');
+    });
+
+    it('exposes all supported frame color options in VALID_BADGE_FRAME_COLORS', () => {
+      expect(BADGE_FRAME_COLOR_OPTIONS.length).toBe(7);
+      BADGE_FRAME_COLOR_OPTIONS.forEach((opt) => {
+        expect(VALID_BADGE_FRAME_COLORS.has(opt.value)).toBe(true);
+      });
     });
   });
 });
