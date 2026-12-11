@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import QRCode from 'qrcode';
 import {
   X,
@@ -18,13 +19,51 @@ import {
   ScanLine,
   Layers,
   FileText,
+  Square,
+  CheckSquare,
+  Maximize2,
 } from 'lucide-react';
 import type { StudentEvent } from '@/types';
+import { syncDynamicPrintStyle } from '@/lib/print/a4PrintStyles';
+import {
+  ALL_VIPASSANA_QR_KEYS,
+  VIPASSANA_QR_PRINT_STYLE_ID,
+  buildVipassanaQrPrintCss,
+  getDefaultOrientationForLayout,
+  getTotalPrintPages,
+  resolveOnePerPageSheets,
+  toggleOnePerPageSelection,
+  type VipassanaQrCardKey,
+  type VipassanaQrPageOrientation,
+  type VipassanaQrPrintLayout,
+} from './vipassanaQrPrintConfig';
 
 interface VipassanaEventQrModalProps {
   isOpen: boolean;
   onClose: () => void;
   event: StudentEvent | null;
+}
+
+interface QrCardVisualConfig {
+  shortLabel: string;
+  badgeText: string;
+  badgeBg: string;
+  badgeIcon: React.ReactNode;
+  title: string;
+  titleColor: string;
+  description: string;
+  borderColor: string;
+  bgGradient: string;
+  accentSoftBg: string;
+  qrDataUrl: string;
+  qrBorder: string;
+  scanHint: string;
+  hintColor: string;
+  url: string;
+  copyKey: VipassanaQrCardKey;
+  copyLabel: string;
+  btnBg: string;
+  steps: [string, string, string];
 }
 
 export const VipassanaEventQrModal: React.FC<VipassanaEventQrModalProps> = ({
@@ -40,8 +79,13 @@ export const VipassanaEventQrModal: React.FC<VipassanaEventQrModalProps> = ({
   const [copiedMode, setCopiedMode] = useState<string | null>(null);
 
   // Print Layout States
-  const [printLayout, setPrintLayout] = useState<'TWO_PAGES' | 'ONE_PAGE'>('TWO_PAGES');
-  const [pageOrientation, setPageOrientation] = useState<'LANDSCAPE' | 'PORTRAIT'>('LANDSCAPE');
+  const [printLayout, setPrintLayout] = useState<VipassanaQrPrintLayout>('TWO_PAGES');
+  const [pageOrientation, setPageOrientation] =
+    useState<VipassanaQrPageOrientation>('LANDSCAPE');
+  const [selectedSingleSheets, setSelectedSingleSheets] = useState<VipassanaQrCardKey[]>([
+    ...ALL_VIPASSANA_QR_KEYS,
+  ]);
+  const [singlePrintTarget, setSinglePrintTarget] = useState<VipassanaQrCardKey | null>(null);
 
   const origin =
     typeof window !== 'undefined' ? window.location.origin : 'https://ne-ser-fb.vercel.app';
@@ -62,35 +106,75 @@ export const VipassanaEventQrModal: React.FC<VipassanaEventQrModalProps> = ({
     ? `${origin}/events/seating?eventId=${encodeURIComponent(event.id)}`
     : '';
 
+  // Sync dynamic A4 @page print stylesheet into document.head while modal is open
+  useEffect(() => {
+    if (!isOpen || !event) return;
+    const css = buildVipassanaQrPrintCss(printLayout, pageOrientation);
+    return syncDynamicPrintStyle(VIPASSANA_QR_PRINT_STYLE_ID, css);
+  }, [isOpen, event, printLayout, pageOrientation]);
+
+  // Trigger single-sheet print when user clicks "พิมพ์เฉพาะแผ่นนี้" on a 1:1 poster
+  useEffect(() => {
+    if (!singlePrintTarget) return;
+    let cancelled = false;
+    let raf1 = 0;
+    let raf2 = 0;
+
+    const handleAfterPrint = () => {
+      setSinglePrintTarget(null);
+    };
+
+    window.addEventListener('afterprint', handleAfterPrint);
+    raf1 = window.requestAnimationFrame(() => {
+      raf2 = window.requestAnimationFrame(() => {
+        if (!cancelled) {
+          window.print();
+        }
+      });
+    });
+
+    return () => {
+      cancelled = true;
+      window.cancelAnimationFrame(raf1);
+      window.cancelAnimationFrame(raf2);
+      window.removeEventListener('afterprint', handleAfterPrint);
+    };
+  }, [singlePrintTarget]);
+
   useEffect(() => {
     if (!isOpen || !event) return;
     let active = true;
 
-    // High resolution (width: 500) for pin-sharp printing
+    // Ultra-high resolution (width: 800) for razor-sharp printing including full-page 1:1 A4 posters
     Promise.all([
       QRCode.toDataURL(smartUrl, {
-        width: 500,
+        width: 800,
         margin: 1,
+        errorCorrectionLevel: 'M',
         color: { dark: '#1e1b4b', light: '#ffffff' },
       }),
       QRCode.toDataURL(scanUrl, {
-        width: 500,
+        width: 800,
         margin: 1,
+        errorCorrectionLevel: 'M',
         color: { dark: '#064e3b', light: '#ffffff' },
       }),
       QRCode.toDataURL(interviewUrl, {
-        width: 500,
+        width: 800,
         margin: 1,
+        errorCorrectionLevel: 'M',
         color: { dark: '#78350f', light: '#ffffff' },
       }),
       QRCode.toDataURL(seatScanUrl, {
-        width: 500,
+        width: 800,
         margin: 1,
+        errorCorrectionLevel: 'M',
         color: { dark: '#047857', light: '#ffffff' },
       }),
       QRCode.toDataURL(seatingUrl, {
-        width: 500,
+        width: 800,
         margin: 1,
+        errorCorrectionLevel: 'M',
         color: { dark: '#0f172a', light: '#ffffff' },
       }),
     ])
@@ -109,7 +193,28 @@ export const VipassanaEventQrModal: React.FC<VipassanaEventQrModalProps> = ({
     };
   }, [isOpen, event, smartUrl, scanUrl, interviewUrl, seatScanUrl, seatingUrl]);
 
+  const sheetsToRender = useMemo(
+    () => resolveOnePerPageSheets(selectedSingleSheets, singlePrintTarget),
+    [selectedSingleSheets, singlePrintTarget]
+  );
+
+  const totalPrintPages = useMemo(
+    () => getTotalPrintPages(printLayout, selectedSingleSheets.length),
+    [printLayout, selectedSingleSheets.length]
+  );
+
   if (!isOpen || !event) return null;
+
+  const handleSelectLayout = (nextLayout: VipassanaQrPrintLayout) => {
+    setSinglePrintTarget(null);
+    setPrintLayout(nextLayout);
+    setPageOrientation(getDefaultOrientationForLayout(nextLayout));
+  };
+
+  const handlePrintAll = () => {
+    setSinglePrintTarget(null);
+    window.print();
+  };
 
   const handleCopyText = async (text: string, mode: string) => {
     try {
@@ -127,6 +232,8 @@ export const VipassanaEventQrModal: React.FC<VipassanaEventQrModalProps> = ({
       : event.startDate
       ? new Date(event.startDate).toLocaleDateString('th-TH')
       : 'ตามกำหนดการโครงการ';
+
+  const eventLocation = event.location || 'อาคารปฏิบัติธรรมโพธิญาณมหาวิชชาลัย จ.นครปฐม';
 
   const handleCopyLineSummary = () => {
     const message = [
@@ -159,107 +266,142 @@ export const VipassanaEventQrModal: React.FC<VipassanaEventQrModalProps> = ({
   // -------------------------------------------------------------
   // Card Configurations
   // -------------------------------------------------------------
-  const cardsConfig = {
+  const cardsConfig: Record<VipassanaQrCardKey, QrCardVisualConfig> = {
     SMART: {
+      shortLabel: '1. อัตโนมัติตามสิทธิ์',
       badgeText: 'แนะนำ • QR เดียวใช้ได้ทุกบทบาท',
       badgeBg: 'bg-indigo-600 text-white',
-      badgeIcon: <Sparkles className="w-3 h-3 text-amber-300" />,
+      badgeIcon: <Sparkles className="w-3.5 h-3.5 text-amber-300" />,
       title: 'QR เข้าระบบอัตโนมัติตามสิทธิ์',
       titleColor: 'text-indigo-950',
       description:
         'สแกนแล้วระบบตรวจสอบสิทธิ์ให้อัตโนมัติ: พระวิปัสสนาจารย์ เข้าหน้าสอบอารมณ์ / อาจารย์และเจ้าหน้าที่ เข้าหน้าสแกนเช็คชื่อ',
       borderColor: 'border-2 border-indigo-400',
       bgGradient: 'bg-gradient-to-b from-indigo-50/70 via-white to-indigo-50/30',
+      accentSoftBg: 'bg-indigo-50 border-indigo-200 text-indigo-950',
       qrDataUrl: smartQrDataUrl,
-      qrBorder: 'border-indigo-200',
+      qrBorder: 'border-indigo-300',
       scanHint: 'สแกนด้วยกล้องมือถือหรือแอป LINE',
       hintColor: 'text-indigo-800',
       url: smartUrl,
       copyKey: 'SMART',
       copyLabel: 'คัดลอกลิงก์รวมโครงการนี้',
       btnBg: 'bg-indigo-600 hover:bg-indigo-700',
+      steps: [
+        'เปิดกล้องมือถือหรือแอป LINE สแกน QR Code ด้านบน',
+        'เข้าสู่ระบบด้วยบัญชีอาจารย์ เจ้าหน้าที่ หรือพระวิปัสสนาจารย์',
+        'ระบบเปิดหน้าปฏิบัติงานตามสิทธิ์ของท่านให้อัตโนมัติทันที',
+      ],
     },
     SCAN: {
+      shortLabel: '2. สแกนเช็คชื่อ 4 รอบ',
       badgeText: 'สำหรับอาจารย์ & เจ้าหน้าที่ผู้ดูแล',
       badgeBg: 'bg-emerald-600 text-white',
-      badgeIcon: <Camera className="w-3 h-3" />,
+      badgeIcon: <Camera className="w-3.5 h-3.5" />,
       title: 'หน้าสแกนตรวจเช็คชื่อ 4 รอบ',
       titleColor: 'text-emerald-950',
       description:
         'เปิดตรงไปหน้า จุดสแกนเช็คชื่อสด สามารถเลือกกลุ่มที่ท่านดูแล แล้วเปิดกล้องมือถือสแกนป้ายคล้องคอนิสิตหรือติ๊กเช็คชื่อรายกลุ่มทันที',
       borderColor: 'border-2 border-emerald-400',
       bgGradient: 'bg-gradient-to-b from-emerald-50/70 via-white to-emerald-50/30',
+      accentSoftBg: 'bg-emerald-50 border-emerald-200 text-emerald-950',
       qrDataUrl: scanQrDataUrl,
-      qrBorder: 'border-emerald-200',
+      qrBorder: 'border-emerald-300',
       scanHint: 'เข้าหน้าสแกนเช็คชื่อ 4 รอบทันที',
       hintColor: 'text-emerald-800',
       url: scanUrl,
       copyKey: 'SCAN',
       copyLabel: 'คัดลอกลิงก์สแกนเช็คชื่อ',
       btnBg: 'bg-emerald-600 hover:bg-emerald-700',
+      steps: [
+        'สแกน QR Code เพื่อเปิดจุดสแกนเช็คชื่อ 4 รอบบนมือถือ',
+        'เลือกรอบเวลาปฏิบัติธรรมและกลุ่มนิสิตที่ท่านรับผิดชอบ',
+        'กดเปิดกล้องส่องป้ายคล้องคอนิสิตเพื่อบันทึกเวลาได้ทันที',
+      ],
     },
     INTERVIEW: {
+      shortLabel: '3. สอบอารมณ์สติปัฏฐาน 4',
       badgeText: 'สำหรับพระวิปัสสนาจารย์',
       badgeBg: 'bg-amber-600 text-white',
-      badgeIcon: <Award className="w-3 h-3" />,
+      badgeIcon: <Award className="w-3.5 h-3.5" />,
       title: 'หน้าสอบอารมณ์สติปัฏฐาน 4',
       titleColor: 'text-amber-950',
       description:
         'เปิดตรงไปหน้า สอบอารมณ์สติปัฏฐาน 4 สามารถเลือกกลุ่มที่ดูแล หรือกดปุ่ม "สแกน QR" ส่องป้ายชื่อนิสิตเพื่อบันทึกผลสอบอารมณ์ทันที',
       borderColor: 'border-2 border-amber-400',
       bgGradient: 'bg-gradient-to-b from-amber-50/70 via-white to-amber-50/30',
+      accentSoftBg: 'bg-amber-50 border-amber-200 text-amber-950',
       qrDataUrl: interviewQrDataUrl,
-      qrBorder: 'border-amber-200',
+      qrBorder: 'border-amber-300',
       scanHint: 'เข้าหน้าสอบอารมณ์สติปัฏฐาน 4 ทันที',
       hintColor: 'text-amber-800',
       url: interviewUrl,
       copyKey: 'INTERVIEW',
       copyLabel: 'คัดลอกลิงก์สอบอารมณ์',
       btnBg: 'bg-amber-600 hover:bg-amber-700',
+      steps: [
+        'สแกน QR Code เพื่อเปิดหน้าบันทึกผลสอบอารมณ์สติปัฏฐาน 4',
+        'เลือกกลุ่มที่ดูแล หรือกดปุ่ม "สแกน QR" ส่องป้ายชื่อนิสิต',
+        'บันทึกผลสอบอารมณ์และคำแนะนำสภาวะธรรมได้ทันที',
+      ],
     },
     SEAT_SCAN: {
+      shortLabel: '4. สแกนเข้าที่นั่ง',
       badgeText: 'สำหรับเจ้าหน้าที่จุดเข้าห้อง',
       badgeBg: 'bg-teal-700 text-white',
-      badgeIcon: <ScanLine className="w-3 h-3 text-teal-200" />,
+      badgeIcon: <ScanLine className="w-3.5 h-3.5 text-teal-200" />,
       title: 'สแกนตรวจเช็คผู้เข้าที่นั่ง',
       titleColor: 'text-teal-950',
       description:
         'เปิดตรงไปหน้า จุดสแกนเช็คชื่อเข้าที่นั่ง ส่องป้ายคล้องคอเพื่อตรวจเช็คอินและแจ้งเลขที่นั่ง/แถวทันที',
       borderColor: 'border-2 border-teal-400',
       bgGradient: 'bg-gradient-to-b from-teal-50/70 via-white to-teal-50/30',
+      accentSoftBg: 'bg-teal-50 border-teal-200 text-teal-950',
       qrDataUrl: seatScanQrDataUrl,
-      qrBorder: 'border-teal-200',
+      qrBorder: 'border-teal-300',
       scanHint: 'เข้าหน้าสแกนเช็คอินที่นั่งทันที',
       hintColor: 'text-teal-800',
       url: seatScanUrl,
       copyKey: 'SEAT_SCAN',
       copyLabel: 'คัดลอกลิงก์สแกนที่นั่ง',
       btnBg: 'bg-teal-700 hover:bg-teal-800',
+      steps: [
+        'สแกน QR Code เพื่อเปิดจุดสแกนตรวจเช็คผู้เข้าที่นั่งบนมือถือ',
+        'เปิดกล้องส่องป้ายคล้องคอผู้เข้าร่วมบริเวณประตูทางเข้าห้อง',
+        'ระบบแสดงเลขที่นั่ง แถว และยืนยันการเช็คอินเข้าห้องทันที',
+      ],
     },
     SEATING: {
+      shortLabel: '5. ค้นหาผังที่นั่งตนเอง',
       badgeText: 'สำหรับผู้เข้าร่วม • ไม่ต้องล็อกอิน',
       badgeBg: 'bg-slate-900 text-amber-300',
-      badgeIcon: <MapPin className="w-3 h-3 text-amber-400" />,
+      badgeIcon: <MapPin className="w-3.5 h-3.5 text-amber-400" />,
       title: 'จุดค้นหาผังที่นั่งตนเอง',
       titleColor: 'text-slate-950',
       description:
         'ติดป้ายหน้าหอประชุม ให้ผู้เข้าร่วมสแกนเพื่อหาที่นั่งและดูผังห้องจริงด้วยตนเอง',
       borderColor: 'border-2 border-slate-400',
       bgGradient: 'bg-gradient-to-b from-slate-50/70 via-white to-slate-50/30',
+      accentSoftBg: 'bg-slate-50 border-slate-200 text-slate-900',
       qrDataUrl: seatingQrDataUrl,
       qrBorder: 'border-slate-300',
       scanHint: 'สแกนเพื่อค้นหาที่นั่งตนเอง',
-      hintColor: 'text-slate-600',
+      hintColor: 'text-slate-700',
       url: seatingUrl,
       copyKey: 'SEATING',
       copyLabel: 'คัดลอกลิงก์ผังที่นั่ง',
       btnBg: 'bg-slate-900 hover:bg-slate-800',
+      steps: [
+        'เปิดกล้องมือถือหรือแอป LINE สแกน QR Code (ไม่ต้องเข้าสู่ระบบ)',
+        'กรอกชื่อ-นามสกุล หรือรหัสนิสิตเพื่อค้นหาที่นั่งของตนเอง',
+        'ดูเลขที่นั่ง แถว และตำแหน่งบนแผนผังหอประชุมได้ทันที',
+      ],
     },
   };
 
-  // Helper to render an individual QR Card
+  // Helper to render an individual QR Card (for 2-page & 1-page layouts)
   const renderCard = (
-    type: keyof typeof cardsConfig,
+    type: VipassanaQrCardKey,
     variant: 'compact' | 'normal' | 'large' = 'normal'
   ) => {
     const cfg = cardsConfig[type];
@@ -357,92 +499,282 @@ export const VipassanaEventQrModal: React.FC<VipassanaEventQrModalProps> = ({
     );
   };
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/70 backdrop-blur-xs animate-in fade-in print:p-0 print:bg-white print:static print:block print:overflow-visible qr-modal-overlay">
-      {/* Dynamic Print CSS to prevent cutoff and ensure clean 2-page landscape separation */}
-      <style>{`
-        @media print {
-          @page {
-            size: ${pageOrientation === 'LANDSCAPE' ? 'A4 landscape' : 'A4 portrait'};
-            margin: ${printLayout === 'ONE_PAGE' ? '6mm 6mm' : pageOrientation === 'LANDSCAPE' ? '10mm 12mm' : '12mm 10mm'};
-          }
-          body {
-            -webkit-print-color-adjust: exact !important;
-            print-color-adjust: exact !important;
-            background: white !important;
-          }
-          .qr-modal-overlay {
-            position: static !important;
-            display: block !important;
-            overflow: visible !important;
-            padding: 0 !important;
-            background: transparent !important;
-            width: 100% !important;
-            height: auto !important;
-            max-height: none !important;
-          }
-          .qr-modal-dialog {
-            position: static !important;
-            display: block !important;
-            overflow: visible !important;
-            border: none !important;
-            box-shadow: none !important;
-            width: 100% !important;
-            max-width: 100% !important;
-            height: auto !important;
-            max-height: none !important;
-          }
-          .qr-modal-scrollable {
-            display: block !important;
-            overflow: visible !important;
-            padding: 0 !important;
-            height: auto !important;
-            max-height: none !important;
-          }
-          .qr-pages-wrapper {
-            display: block !important;
-            overflow: visible !important;
-            margin: 0 !important;
-            padding: 0 !important;
-          }
-          .qr-print-page {
-            width: 100% !important;
-            max-width: 100% !important;
-            margin: 0 !important;
-            padding: 0 !important;
-            box-sizing: border-box !important;
-            page-break-inside: avoid !important;
-            break-inside: avoid-page !important;
-          }
-          .qr-print-page-1 {
-            page-break-after: always !important;
-            break-after: page !important;
-            page-break-before: auto !important;
-            break-before: auto !important;
-            ${pageOrientation === 'LANDSCAPE' ? 'min-height: 184mm !important;' : 'min-height: 268mm !important;'}
-            display: flex !important;
-            flex-direction: column !important;
-            justify-content: center !important;
-            align-items: center !important;
-          }
-          .qr-print-page-2 {
-            page-break-before: always !important;
-            break-before: page !important;
-            page-break-after: auto !important;
-            break-after: auto !important;
-            ${pageOrientation === 'LANDSCAPE' ? 'min-height: 184mm !important;' : 'min-height: 268mm !important;'}
-            display: flex !important;
-            flex-direction: column !important;
-            justify-content: center !important;
-            align-items: center !important;
-          }
-          .page-break-inside-avoid {
-            break-inside: avoid !important;
-            page-break-inside: avoid !important;
-          }
-        }
-      `}</style>
+  // Helper to render a full-page 1:1 A4 poster sheet (1 QR per 1 A4 page)
+  const renderSingleA4Poster = (
+    type: VipassanaQrCardKey,
+    index: number,
+    total: number
+  ) => {
+    const cfg = cardsConfig[type];
+    const isLandscape = pageOrientation === 'LANDSCAPE';
+    const sheetNumber = index + 1;
 
+    return (
+      <div
+        key={type}
+        className={`qr-single-sheet bg-white rounded-3xl print:rounded-2xl ${cfg.borderColor} ${
+          isLandscape
+            ? 'max-w-[1040px] p-5 sm:p-6 print:p-5'
+            : 'max-w-[760px] p-6 sm:p-8 print:p-6'
+        } mx-auto w-full shadow-md print:shadow-none flex flex-col justify-between gap-4 print:gap-3`}
+      >
+        {/* Screen-only Sheet Utility Bar (hidden on print) */}
+        <div className="print:hidden flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-dashed border-slate-200 text-xs">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-900 font-extrabold text-[11px]">
+              แผ่นที่ {sheetNumber} / {total}
+            </span>
+            <span className="text-slate-500 font-semibold text-[11px]">
+              1:1 เต็มแผ่น A4 ({isLandscape ? 'แนวนอน 297 × 210 มม.' : 'แนวตั้ง 210 × 297 มม.'})
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => handleCopyText(cfg.url, cfg.copyKey)}
+              className={`px-3 py-1.5 rounded-xl ${cfg.btnBg} text-white font-bold text-[11px] flex items-center gap-1.5 transition cursor-pointer shadow-2xs`}
+            >
+              {copiedMode === cfg.copyKey ? (
+                <>
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-300" />
+                  <span>คัดลอกลิงก์แล้ว!</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="w-3.5 h-3.5" />
+                  <span>คัดลอกลิงก์</span>
+                </>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setSinglePrintTarget(type)}
+              className="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-[11px] flex items-center gap-1.5 transition cursor-pointer shadow-2xs"
+              title={`สั่งพิมพ์เฉพาะแผ่น "${cfg.title}" 1 แผ่น A4`}
+            >
+              <Printer className="w-3.5 h-3.5" />
+              <span>พิมพ์เฉพาะแผ่นนี้</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Printable Poster Body */}
+        {isLandscape ? (
+          <>
+            {/* LANDSCAPE 1:1 HEADER */}
+            <div className="flex items-start justify-between gap-4 border-b-2 border-slate-200 pb-3">
+              <div className="space-y-1 min-w-0">
+                <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-900 text-[11px] font-bold">
+                  <Smartphone className="w-3.5 h-3.5 text-amber-600" />
+                  <span>จุดสแกน QR Code ประจำโครงการ • คณะพุทธศาสตร์ มจร.</span>
+                </div>
+                <h2 className="text-lg sm:text-xl print:text-[19px] font-black text-slate-900 leading-snug">
+                  {event.title}
+                </h2>
+              </div>
+              <div className="text-right shrink-0 space-y-1 text-xs text-slate-600">
+                <div className="inline-block px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-slate-800 font-extrabold text-[11px]">
+                  แผ่นที่ {sheetNumber} / {total}
+                </div>
+                <div className="flex items-center justify-end gap-1 font-semibold">
+                  <Calendar className="w-3.5 h-3.5 text-amber-600" />
+                  <span>{dateRange}</span>
+                </div>
+                <div className="flex items-center justify-end gap-1 font-semibold">
+                  <MapPin className="w-3.5 h-3.5 text-rose-500" />
+                  <span>{eventLocation}</span>
+                </div>
+              </div>
+            </div>
+
+            {/* LANDSCAPE 1:1 HERO (2 Columns: Giant QR Left + Details Right) */}
+            <div className="flex-1 grid grid-cols-1 md:grid-cols-12 print:grid-cols-12 gap-6 items-center py-2">
+              <div className="md:col-span-5 print:col-span-5 flex flex-col items-center justify-center">
+                {cfg.qrDataUrl ? (
+                  <div
+                    className={`p-3 rounded-3xl border-4 ${cfg.qrBorder} bg-white shadow-sm print:shadow-none`}
+                  >
+                    <img
+                      src={cfg.qrDataUrl}
+                      alt={cfg.title}
+                      className="w-56 h-56 sm:w-64 sm:h-64 print:w-[90mm] print:h-[90mm] object-contain"
+                    />
+                  </div>
+                ) : (
+                  <div className="w-56 h-56 sm:w-64 sm:h-64 print:w-[90mm] print:h-[90mm] rounded-3xl border-2 border-slate-200 bg-slate-50 flex items-center justify-center text-sm text-slate-400">
+                    กำลังสร้าง QR...
+                  </div>
+                )}
+                <div
+                  className={`mt-2.5 text-sm print:text-[14px] font-black ${cfg.hintColor} text-center`}
+                >
+                  {cfg.scanHint}
+                </div>
+              </div>
+
+              <div className="md:col-span-7 print:col-span-7 space-y-3.5 text-left">
+                <div>
+                  <span
+                    className={`inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs print:text-[12px] font-extrabold ${cfg.badgeBg}`}
+                  >
+                    {cfg.badgeIcon}
+                    <span>{cfg.badgeText}</span>
+                  </span>
+                  <h3
+                    className={`text-2xl sm:text-3xl print:text-[26px] font-black ${cfg.titleColor} mt-2 leading-tight`}
+                  >
+                    {cfg.title}
+                  </h3>
+                  <p className="text-sm print:text-[13px] text-slate-700 leading-relaxed mt-1.5">
+                    {cfg.description}
+                  </p>
+                </div>
+
+                <div className={`p-3.5 rounded-2xl border ${cfg.accentSoftBg} space-y-1.5`}>
+                  <div className="text-xs font-black flex items-center gap-1.5">
+                    <Smartphone className="w-4 h-4" />
+                    <span>ขั้นตอนการใช้งาน:</span>
+                  </div>
+                  <ol className="space-y-1 text-xs print:text-[11.5px] text-slate-700 list-decimal list-inside">
+                    {cfg.steps.map((step, stepIdx) => (
+                      <li key={stepIdx} className="leading-snug">
+                        {step}
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+
+                <div className="pt-1">
+                  <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wide mb-1">
+                    Direct Mobile URL
+                  </div>
+                  <div className="px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 font-mono text-[10.5px] text-slate-700 break-all">
+                    {cfg.url}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* LANDSCAPE 1:1 FOOTER */}
+            <div className="pt-2.5 border-t border-slate-200 flex items-center justify-between text-[10.5px] text-slate-500">
+              <span>💡 สแกนด้วยกล้องสมาร์ทโฟนหรือแอป LINE เพื่อเข้าใช้งานทันที</span>
+              <span className="font-bold text-slate-700">
+                ระบบบริการออนไลน์ คณะพุทธศาสตร์ มหาวิทยาลัยมหาจุฬาลงกรณราชวิทยาลัย
+              </span>
+            </div>
+          </>
+        ) : (
+          <>
+            {/* PORTRAIT 1:1 HEADER */}
+            <div className="text-center space-y-2 border-b-2 border-slate-200 pb-4 print:pb-3.5">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <span className="px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-900 text-[11px] font-extrabold inline-flex items-center gap-1.5">
+                  <Smartphone className="w-3.5 h-3.5 text-amber-600" />
+                  <span>จุดสแกน QR Code ประจำโครงการ • คณะพุทธศาสตร์ มจร.</span>
+                </span>
+                <span className="px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-slate-800 text-[11px] font-black">
+                  แผ่นที่ {sheetNumber} / {total}
+                </span>
+              </div>
+
+              <h2 className="text-lg sm:text-2xl print:text-[21px] font-black text-slate-900 leading-snug pt-0.5">
+                {event.title}
+              </h2>
+
+              <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs sm:text-sm print:text-[12px] text-slate-600 font-semibold">
+                <span className="inline-flex items-center gap-1.5">
+                  <Calendar className="w-4 h-4 text-amber-600" />
+                  <span>{dateRange}</span>
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <MapPin className="w-4 h-4 text-rose-500" />
+                  <span>{eventLocation}</span>
+                </span>
+              </div>
+            </div>
+
+            {/* PORTRAIT 1:1 CENTER HERO */}
+            <div className="flex-1 flex flex-col items-center justify-center text-center space-y-4 print:space-y-3.5 py-2">
+              <div className="space-y-2 max-w-xl">
+                <span
+                  className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs sm:text-sm print:text-[13px] font-extrabold shadow-2xs ${cfg.badgeBg}`}
+                >
+                  {cfg.badgeIcon}
+                  <span>{cfg.badgeText}</span>
+                </span>
+                <h3
+                  className={`text-2xl sm:text-3xl print:text-[28px] font-black ${cfg.titleColor} leading-tight`}
+                >
+                  {cfg.title}
+                </h3>
+                <p className="text-xs sm:text-sm print:text-[13px] text-slate-700 leading-relaxed">
+                  {cfg.description}
+                </p>
+              </div>
+
+              <div className="flex flex-col items-center justify-center">
+                {cfg.qrDataUrl ? (
+                  <div
+                    className={`p-3.5 sm:p-4 print:p-3.5 rounded-3xl border-4 ${cfg.qrBorder} bg-white shadow-sm print:shadow-none`}
+                  >
+                    <img
+                      src={cfg.qrDataUrl}
+                      alt={cfg.title}
+                      className="w-64 h-64 sm:w-80 sm:h-80 print:w-[100mm] print:h-[100mm] object-contain"
+                    />
+                  </div>
+                ) : (
+                  <div className="w-64 h-64 sm:w-80 sm:h-80 print:w-[100mm] print:h-[100mm] rounded-3xl border-2 border-slate-200 bg-slate-50 flex items-center justify-center text-sm text-slate-400">
+                    กำลังสร้าง QR...
+                  </div>
+                )}
+                <div
+                  className={`mt-3 text-base sm:text-lg print:text-[16px] font-black ${cfg.hintColor}`}
+                >
+                  {cfg.scanHint}
+                </div>
+              </div>
+
+              <div className="w-full max-w-xl">
+                <div className="px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 font-mono text-[10.5px] text-slate-600 break-all">
+                  {cfg.url}
+                </div>
+              </div>
+            </div>
+
+            {/* PORTRAIT 1:1 FOOTER INSTRUCTIONS */}
+            <div className="space-y-2.5">
+              <div className={`p-3.5 rounded-2xl border ${cfg.accentSoftBg} space-y-2`}>
+                <div className="font-extrabold text-xs flex items-center gap-1.5">
+                  <Smartphone className="w-4 h-4" />
+                  <span>ขั้นตอนการใช้งานบนมือถือ:</span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 print:grid-cols-3 gap-2.5 text-[11px] text-slate-700">
+                  {cfg.steps.map((step, stepIdx) => (
+                    <div
+                      key={stepIdx}
+                      className="bg-white/90 rounded-xl border border-slate-200/80 p-2.5 text-left"
+                    >
+                      <span className="font-black text-slate-900 mr-1">{stepIdx + 1}.</span>
+                      <span>{step}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <div className="text-center text-[10px] text-slate-500 font-semibold">
+                ระบบบริการออนไลน์ คณะพุทธศาสตร์ มหาวิทยาลัยมหาจุฬาลงกรณราชวิทยาลัย
+              </div>
+            </div>
+          </>
+        )}
+      </div>
+    );
+  };
+
+  const modalContent = (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/70 backdrop-blur-xs animate-in fade-in print:p-0 print:bg-white print:static print:block print:overflow-visible qr-modal-overlay">
       <div className="bg-white rounded-3xl max-w-7xl w-full max-h-[95vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden print:shadow-none print:border-none print:max-h-none print:w-full print:static print:block print:overflow-visible print:h-auto qr-modal-dialog">
         {/* Header (Screen only) */}
         <div className="print:hidden px-4 sm:px-6 py-4 bg-gradient-to-r from-indigo-900 via-purple-900 to-slate-900 text-white flex items-center justify-between gap-3 shrink-0">
@@ -485,12 +817,12 @@ export const VipassanaEventQrModal: React.FC<VipassanaEventQrModalProps> = ({
 
             <button
               type="button"
-              onClick={() => window.print()}
+              onClick={handlePrintAll}
               className="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs flex items-center gap-1.5 transition shadow-sm cursor-pointer"
-              title="พิมพ์ใบ QR Code ประจำโครงการ"
+              title={`พิมพ์ใบ QR Code ประจำโครงการ (${totalPrintPages} แผ่น A4)`}
             >
               <Printer className="w-4 h-4 text-slate-950" />
-              <span>สั่งพิมพ์เอกสาร</span>
+              <span>สั่งพิมพ์ ({totalPrintPages} แผ่น A4)</span>
             </button>
 
             <button
@@ -504,80 +836,149 @@ export const VipassanaEventQrModal: React.FC<VipassanaEventQrModalProps> = ({
         </div>
 
         {/* Print Configuration Controls Bar (Screen Only) */}
-        <div className="print:hidden px-4 sm:px-6 py-2.5 bg-indigo-50/90 border-b border-indigo-100 flex flex-wrap items-center justify-between gap-3 text-xs shrink-0">
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="font-extrabold text-indigo-950 flex items-center gap-1">
-              <Layers className="w-3.5 h-3.5 text-indigo-600" />
-              <span>จัดหน้ากระดาษ A4 สำหรับพิมพ์:</span>
-            </span>
-            <div className="inline-flex rounded-xl bg-white p-1 border border-indigo-200 shadow-2xs">
-              <button
-                type="button"
-                onClick={() => {
-                  setPrintLayout('TWO_PAGES');
-                  setPageOrientation('LANDSCAPE');
-                }}
-                className={`px-3 py-1 rounded-lg font-bold text-xs transition cursor-pointer flex items-center gap-1.5 ${
-                  printLayout === 'TWO_PAGES'
-                    ? 'bg-indigo-600 text-white shadow-xs'
-                    : 'text-slate-600 hover:text-indigo-900 hover:bg-slate-50'
-                }`}
-              >
-                <FileText className="w-3.5 h-3.5" />
-                <span>📑 แยก 2 แผ่น A4 (แนะนำ • QR ใหญ่คมชัด สมบูรณ์ 100%)</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setPrintLayout('ONE_PAGE');
-                  setPageOrientation('LANDSCAPE');
-                }}
-                className={`px-3 py-1 rounded-lg font-bold text-xs transition cursor-pointer flex items-center gap-1.5 ${
-                  printLayout === 'ONE_PAGE'
-                    ? 'bg-indigo-600 text-white shadow-xs'
-                    : 'text-slate-600 hover:text-indigo-900 hover:bg-slate-50'
-                }`}
-              >
-                <span>📄 รวมใน 1 แผ่น A4 (แนวนอน กะทัดรัด)</span>
-              </button>
+        <div className="print:hidden px-4 sm:px-6 py-2.5 bg-indigo-50/90 border-b border-indigo-100 space-y-2.5 text-xs shrink-0">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="font-extrabold text-indigo-950 flex items-center gap-1">
+                <Layers className="w-3.5 h-3.5 text-indigo-600" />
+                <span>จัดหน้ากระดาษ A4 สำหรับพิมพ์:</span>
+              </span>
+              <div className="inline-flex flex-wrap rounded-xl bg-white p-1 border border-indigo-200 shadow-2xs gap-1">
+                <button
+                  type="button"
+                  onClick={() => handleSelectLayout('ONE_PER_PAGE')}
+                  className={`px-3 py-1 rounded-lg font-bold text-xs transition cursor-pointer flex items-center gap-1.5 ${
+                    printLayout === 'ONE_PER_PAGE'
+                      ? 'bg-indigo-600 text-white shadow-xs'
+                      : 'text-slate-600 hover:text-indigo-900 hover:bg-slate-50'
+                  }`}
+                >
+                  <Maximize2 className="w-3.5 h-3.5" />
+                  <span>🖼️ 1:1 (1 QR ต่อ 1 แผ่น A4 เต็มแผ่น)</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleSelectLayout('TWO_PAGES')}
+                  className={`px-3 py-1 rounded-lg font-bold text-xs transition cursor-pointer flex items-center gap-1.5 ${
+                    printLayout === 'TWO_PAGES'
+                      ? 'bg-indigo-600 text-white shadow-xs'
+                      : 'text-slate-600 hover:text-indigo-900 hover:bg-slate-50'
+                  }`}
+                >
+                  <FileText className="w-3.5 h-3.5" />
+                  <span>📑 แยก 2 แผ่น A4 (3+2)</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleSelectLayout('ONE_PAGE')}
+                  className={`px-3 py-1 rounded-lg font-bold text-xs transition cursor-pointer flex items-center gap-1.5 ${
+                    printLayout === 'ONE_PAGE'
+                      ? 'bg-indigo-600 text-white shadow-xs'
+                      : 'text-slate-600 hover:text-indigo-900 hover:bg-slate-50'
+                  }`}
+                >
+                  <span>📄 รวมใน 1 แผ่น A4 (5 QR กะทัดรัด)</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <span className="font-semibold text-slate-500">แนวกระดาษ:</span>
+              <div className="inline-flex rounded-xl bg-white p-1 border border-indigo-200 shadow-2xs text-[11px]">
+                <button
+                  type="button"
+                  onClick={() => setPageOrientation('PORTRAIT')}
+                  className={`px-2.5 py-1 rounded-lg font-bold transition cursor-pointer ${
+                    pageOrientation === 'PORTRAIT'
+                      ? 'bg-purple-600 text-white shadow-xs'
+                      : 'text-slate-600 hover:bg-slate-50'
+                  }`}
+                >
+                  ↕ แนวตั้ง
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPageOrientation('LANDSCAPE')}
+                  className={`px-2.5 py-1 rounded-lg font-bold transition cursor-pointer ${
+                    pageOrientation === 'LANDSCAPE'
+                      ? 'bg-purple-600 text-white shadow-xs'
+                      : 'text-slate-600 hover:bg-slate-50'
+                  }`}
+                >
+                  ↔ แนวนอน
+                </button>
+              </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <span className="font-semibold text-slate-500">แนวกระดาษ:</span>
-            <div className="inline-flex rounded-xl bg-white p-1 border border-indigo-200 shadow-2xs text-[11px]">
-              <button
-                type="button"
-                onClick={() => setPageOrientation('LANDSCAPE')}
-                className={`px-2.5 py-1 rounded-lg font-bold transition cursor-pointer ${
-                  pageOrientation === 'LANDSCAPE'
-                    ? 'bg-purple-600 text-white shadow-xs'
-                    : 'text-slate-600 hover:bg-slate-50'
-                }`}
-              >
-                ↔ แนวนอน
-              </button>
-              <button
-                type="button"
-                onClick={() => setPageOrientation('PORTRAIT')}
-                className={`px-2.5 py-1 rounded-lg font-bold transition cursor-pointer ${
-                  pageOrientation === 'PORTRAIT'
-                    ? 'bg-purple-600 text-white shadow-xs'
-                    : 'text-slate-600 hover:bg-slate-50'
-                }`}
-              >
-                ↕ แนวตั้ง
-              </button>
+          {/* 1:1 Mode Sheet Selector Bar */}
+          {printLayout === 'ONE_PER_PAGE' && (
+            <div className="pt-2 border-t border-indigo-200/70 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="font-bold text-indigo-950 text-[11px] mr-1">
+                  เลือก QR ที่ต้องการพิมพ์ (1:1):
+                </span>
+                {ALL_VIPASSANA_QR_KEYS.map((key) => {
+                  const cfg = cardsConfig[key];
+                  const isChecked = selectedSingleSheets.includes(key);
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() =>
+                        setSelectedSingleSheets((prev) => toggleOnePerPageSelection(prev, key))
+                      }
+                      aria-pressed={isChecked}
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-bold transition cursor-pointer ${
+                        isChecked
+                          ? 'bg-indigo-600 text-white border-indigo-600 shadow-2xs'
+                          : 'bg-white text-slate-600 border-slate-200 hover:border-indigo-300 hover:text-indigo-900'
+                      }`}
+                    >
+                      {isChecked ? (
+                        <CheckSquare className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                      ) : (
+                        <Square className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                      )}
+                      <span>{cfg.shortLabel}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                {selectedSingleSheets.length < ALL_VIPASSANA_QR_KEYS.length && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedSingleSheets([...ALL_VIPASSANA_QR_KEYS])}
+                    className="px-2.5 py-1 rounded-lg bg-white hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-bold text-[11px] transition cursor-pointer"
+                  >
+                    เลือกทั้งหมด (5 แผ่น)
+                  </button>
+                )}
+                <span className="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-950 border border-amber-300 font-extrabold text-[11px]">
+                  พร้อมพิมพ์ {selectedSingleSheets.length} แผ่น A4 (1 QR/แผ่น)
+                </span>
+              </div>
             </div>
-          </div>
+          )}
         </div>
 
         {/* Modal Body / Printable Container */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6 print:p-0 print:overflow-visible print:block print:h-auto print:max-h-none qr-modal-scrollable">
-          {/* ============================================================= */}
-          {/* OPTION A: 2-PAGE LAYOUT (Recommended - Large, Complete, No Cutoff) */}
-          {/* ============================================================= */}
-          {printLayout === 'TWO_PAGES' ? (
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6 bg-slate-50/50 print:bg-white print:p-0 print:overflow-visible print:block print:h-auto print:max-h-none qr-modal-scrollable">
+          {printLayout === 'ONE_PER_PAGE' ? (
+            /* ============================================================= */
+            /* OPTION 1:1: ONE QR PER FULL A4 SHEET (Poster Mode) */
+            /* ============================================================= */
+            <div className="space-y-8 print:space-y-0 print:block qr-pages-wrapper">
+              {sheetsToRender.map((key, idx) =>
+                renderSingleA4Poster(key, idx, sheetsToRender.length)
+              )}
+            </div>
+          ) : printLayout === 'TWO_PAGES' ? (
+            /* ============================================================= */
+            /* OPTION A: 2-PAGE LAYOUT (3+2 Cards across 2 A4 sheets) */
+            /* ============================================================= */
             <div className="space-y-8 print:space-y-0 print:block qr-pages-wrapper">
               {/* PAGE 1: STAFF & VIPASSANA MASTERS */}
               <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 print:p-0 print:border-none print:shadow-none space-y-4 qr-print-page qr-print-page-1">
@@ -601,7 +1002,7 @@ export const VipassanaEventQrModal: React.FC<VipassanaEventQrModalProps> = ({
                       </span>
                       <span className="flex items-center gap-1">
                         <MapPin className="w-3.5 h-3.5 text-rose-500" />
-                        <span>{event.location || 'อาคารปฏิบัติธรรมโพธิญาณมหาวิชชาลัย จ.นครปฐม'}</span>
+                        <span>{eventLocation}</span>
                       </span>
                     </div>
                   </div>
@@ -650,7 +1051,7 @@ export const VipassanaEventQrModal: React.FC<VipassanaEventQrModalProps> = ({
                       </span>
                       <span className="flex items-center gap-1">
                         <MapPin className="w-3.5 h-3.5 text-rose-500" />
-                        <span>{event.location || 'อาคารปฏิบัติธรรมโพธิญาณมหาวิชชาลัย จ.นครปฐม'}</span>
+                        <span>{eventLocation}</span>
                       </span>
                     </div>
                   </div>
@@ -691,7 +1092,7 @@ export const VipassanaEventQrModal: React.FC<VipassanaEventQrModalProps> = ({
                 </h2>
                 <div className="flex flex-wrap items-center justify-center gap-3 text-[10.5px] text-slate-600">
                   <span>📅 {dateRange}</span>
-                  <span>📍 {event.location || 'อาคารปฏิบัติธรรมโพธิญาณมหาวิชชาลัย จ.นครปฐม'}</span>
+                  <span>📍 {eventLocation}</span>
                 </div>
               </div>
 
@@ -727,11 +1128,11 @@ export const VipassanaEventQrModal: React.FC<VipassanaEventQrModalProps> = ({
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => window.print()}
+              onClick={handlePrintAll}
               className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs flex items-center gap-1.5 transition cursor-pointer shadow-xs"
             >
               <Printer className="w-4 h-4 text-amber-300" />
-              <span>พิมพ์เอกสาร A4</span>
+              <span>พิมพ์เอกสาร A4 ({totalPrintPages} แผ่น)</span>
             </button>
             <button
               type="button"
@@ -745,4 +1146,9 @@ export const VipassanaEventQrModal: React.FC<VipassanaEventQrModalProps> = ({
       </div>
     </div>
   );
+
+  if (typeof document !== 'undefined') {
+    return createPortal(modalContent, document.body);
+  }
+  return modalContent;
 };
