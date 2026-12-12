@@ -33,6 +33,7 @@ import {
 export interface UseVipassanaSeatMapOptions {
   event: StudentEvent;
   rawRegistrations?: EventRegistration[];
+  initialInspectionDay?: number | 'ALL';
   onRefresh: () => void;
   onClose: () => void;
 }
@@ -40,6 +41,7 @@ export interface UseVipassanaSeatMapOptions {
 export function useVipassanaSeatMap({
   event,
   rawRegistrations,
+  initialInspectionDay = 'ALL',
   onRefresh,
   onClose,
 }: UseVipassanaSeatMapOptions) {
@@ -128,7 +130,7 @@ export function useVipassanaSeatMap({
     return 10;
   }, [event.totalDays, event.startDate, event.endDate]);
 
-  const [inspectionDay, setInspectionDay] = useState<number | 'ALL'>('ALL');
+  const [inspectionDay, setInspectionDay] = useState<number | 'ALL'>(initialInspectionDay);
   const [inspectionPeriod, setInspectionPeriod] = useState<InspectionPeriodKey>(() => {
     const now = new Date();
     const curMin = now.getHours() * 60 + now.getMinutes();
@@ -142,11 +144,15 @@ export function useVipassanaSeatMap({
 
   // Mobile QR Code Modal State
   const [isMobileQrOpen, setIsMobileQrOpen] = useState(false);
+  const [mobileSeatInspectQrDataUrl, setMobileSeatInspectQrDataUrl] = useState('');
   const [mobileScannerQrDataUrl, setMobileScannerQrDataUrl] = useState('');
   const [mobileSeatingQrDataUrl, setMobileSeatingQrDataUrl] = useState('');
   const [copiedMobileUrl, setCopiedMobileUrl] = useState<string | null>(null);
 
   const origin = typeof window !== 'undefined' ? window.location.origin : '';
+  const mobileSeatInspectUrl = event
+    ? `${origin}/admin?tab=EVENTS&eventId=${encodeURIComponent(event.id)}&action=SEAT_INSPECT`
+    : '';
   const mobileSeatScanUrl = event
     ? `${origin}/admin?tab=EVENTS&eventId=${encodeURIComponent(event.id)}&action=SEAT_SCAN`
     : '';
@@ -159,6 +165,11 @@ export function useVipassanaSeatMap({
     let active = true;
 
     Promise.all([
+      QRCode.toDataURL(mobileSeatInspectUrl, {
+        width: 380,
+        margin: 1,
+        color: { dark: '#312e81', light: '#ffffff' },
+      }),
       QRCode.toDataURL(mobileSeatScanUrl, {
         width: 380,
         margin: 1,
@@ -170,8 +181,9 @@ export function useVipassanaSeatMap({
         color: { dark: '#0f172a', light: '#ffffff' },
       }),
     ])
-      .then(([scannerQr, seatingQr]) => {
+      .then(([inspectQr, scannerQr, seatingQr]) => {
         if (!active) return;
+        setMobileSeatInspectQrDataUrl(inspectQr);
         setMobileScannerQrDataUrl(scannerQr);
         setMobileSeatingQrDataUrl(seatingQr);
       })
@@ -180,7 +192,7 @@ export function useVipassanaSeatMap({
     return () => {
       active = false;
     };
-  }, [isMobileQrOpen, event, mobileSeatScanUrl, mobilePublicSeatingUrl]);
+  }, [isMobileQrOpen, event, mobileSeatInspectUrl, mobileSeatScanUrl, mobilePublicSeatingUrl]);
 
   const handleCopyMobileUrl = async (url: string, key: string) => {
     try {
@@ -849,6 +861,8 @@ export function useVipassanaSeatMap({
     handleBatchDisableSeats,
     handleBatchEnableSeats,
     handleBatchDesignateStatus,
+    mobileSeatInspectQrDataUrl,
+    mobileSeatInspectUrl,
     mobileScannerQrDataUrl,
     mobileSeatingQrDataUrl,
     mobileSeatScanUrl,

@@ -23,6 +23,7 @@ export const VipassanaSeatMapModal: React.FC<VipassanaSeatMapModalProps> = ({
   event,
   registrations: rawRegistrations,
   onRefresh,
+  initialInspectionDay = 'ALL',
   onOpenSeatScanner,
   onOpenEventQr,
 }) => {
@@ -95,6 +96,8 @@ export const VipassanaSeatMapModal: React.FC<VipassanaSeatMapModalProps> = ({
     handleBatchDisableSeats,
     handleBatchEnableSeats,
     handleBatchDesignateStatus,
+    mobileSeatInspectQrDataUrl,
+    mobileSeatInspectUrl,
     mobileScannerQrDataUrl,
     mobileSeatingQrDataUrl,
     mobileSeatScanUrl,
@@ -119,13 +122,19 @@ export const VipassanaSeatMapModal: React.FC<VipassanaSeatMapModalProps> = ({
   } = useVipassanaSeatMap({
     event,
     rawRegistrations,
+    initialInspectionDay,
     onRefresh,
     onClose,
   });
 
   const [isFullScreen, setIsFullScreen] = React.useState<boolean>(true);
   const [isUsageGuideOpen, setIsUsageGuideOpen] = React.useState<boolean>(false);
-  const [isMobileCompactChrome, setIsMobileCompactChrome] = React.useState<boolean>(false);
+  const [isMobileCompactChrome, setIsMobileCompactChrome] = React.useState<boolean>(() => {
+    if (typeof window !== 'undefined' && window.innerWidth < 768) {
+      return initialInspectionDay !== 'ALL';
+    }
+    return false;
+  });
 
   const handleChangeInspectionDay = (day: number | 'ALL') => {
     setInspectionDay(day);
@@ -314,12 +323,15 @@ export const VipassanaSeatMapModal: React.FC<VipassanaSeatMapModalProps> = ({
           isOpen={isMobileQrOpen}
           onClose={() => setIsMobileQrOpen(false)}
           event={event}
+          mobileSeatInspectQrDataUrl={mobileSeatInspectQrDataUrl}
+          mobileSeatInspectUrl={mobileSeatInspectUrl}
           mobileScannerQrDataUrl={mobileScannerQrDataUrl}
           mobileSeatingQrDataUrl={mobileSeatingQrDataUrl}
           mobileSeatScanUrl={mobileSeatScanUrl}
           mobilePublicSeatingUrl={mobilePublicSeatingUrl}
           copiedMobileUrl={copiedMobileUrl}
           onCopyMobileUrl={handleCopyMobileUrl}
+          onJumpToDailyInspection={(day) => handleChangeInspectionDay(day)}
           onOpenSeatScanner={onOpenSeatScanner}
           onOpenEventQr={onOpenEventQr}
           onParentClose={onClose}

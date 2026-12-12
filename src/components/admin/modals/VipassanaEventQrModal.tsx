@@ -75,6 +75,7 @@ export const VipassanaEventQrModal: React.FC<VipassanaEventQrModalProps> = ({
   const [scanQrDataUrl, setScanQrDataUrl] = useState<string>('');
   const [specialScanQrDataUrl, setSpecialScanQrDataUrl] = useState<string>('');
   const [interviewQrDataUrl, setInterviewQrDataUrl] = useState<string>('');
+  const [seatInspectQrDataUrl, setSeatInspectQrDataUrl] = useState<string>('');
   const [seatScanQrDataUrl, setSeatScanQrDataUrl] = useState<string>('');
   const [seatingQrDataUrl, setSeatingQrDataUrl] = useState<string>('');
   const [copiedMode, setCopiedMode] = useState<string | null>(null);
@@ -102,6 +103,9 @@ export const VipassanaEventQrModal: React.FC<VipassanaEventQrModalProps> = ({
     : '';
   const interviewUrl = event
     ? `${origin}/admin?tab=EVENTS&eventId=${encodeURIComponent(event.id)}&action=INTERVIEW`
+    : '';
+  const seatInspectUrl = event
+    ? `${origin}/admin?tab=EVENTS&eventId=${encodeURIComponent(event.id)}&action=SEAT_INSPECT`
     : '';
   const seatScanUrl = event
     ? `${origin}/admin?tab=EVENTS&eventId=${encodeURIComponent(event.id)}&action=SEAT_SCAN`
@@ -175,6 +179,12 @@ export const VipassanaEventQrModal: React.FC<VipassanaEventQrModalProps> = ({
         errorCorrectionLevel: 'M',
         color: { dark: '#78350f', light: '#ffffff' },
       }),
+      QRCode.toDataURL(seatInspectUrl, {
+        width: 800,
+        margin: 1,
+        errorCorrectionLevel: 'M',
+        color: { dark: '#312e81', light: '#ffffff' },
+      }),
       QRCode.toDataURL(seatScanUrl, {
         width: 800,
         margin: 1,
@@ -188,12 +198,13 @@ export const VipassanaEventQrModal: React.FC<VipassanaEventQrModalProps> = ({
         color: { dark: '#0f172a', light: '#ffffff' },
       }),
     ])
-      .then(([smart, scan, specialScan, interview, seatScan, seating]) => {
+      .then(([smart, scan, specialScan, interview, seatInspect, seatScan, seating]) => {
         if (!active) return;
         setSmartQrDataUrl(smart);
         setScanQrDataUrl(scan);
         setSpecialScanQrDataUrl(specialScan);
         setInterviewQrDataUrl(interview);
+        setSeatInspectQrDataUrl(seatInspect);
         setSeatScanQrDataUrl(seatScan);
         setSeatingQrDataUrl(seating);
       })
@@ -202,7 +213,7 @@ export const VipassanaEventQrModal: React.FC<VipassanaEventQrModalProps> = ({
     return () => {
       active = false;
     };
-  }, [isOpen, event, smartUrl, scanUrl, specialScanUrl, interviewUrl, seatScanUrl, seatingUrl]);
+  }, [isOpen, event, smartUrl, scanUrl, specialScanUrl, interviewUrl, seatInspectUrl, seatScanUrl, seatingUrl]);
 
   const sheetsToRender = useMemo(
     () => resolveOnePerPageSheets(selectedSingleSheets, singlePrintTarget),
@@ -265,10 +276,13 @@ export const VipassanaEventQrModal: React.FC<VipassanaEventQrModalProps> = ({
       `🧘 4) สำหรับพระวิปัสสนาจารย์ (เปิดหน้าสอบอารมณ์สติปัฏฐาน 4 & สแกนป้ายชื่อด่วน):`,
       `${interviewUrl}`,
       ``,
-      `🎫 5) สำหรับเจ้าหน้าที่จุดทางเข้าห้อง (เปิดจุดสแกนตรวจเช็คผู้เข้าที่นั่งบนมือถือ):`,
+      `📅 5) สำหรับอาจารย์เดินตรวจที่นั่งรายวัน (เปิดผังตรวจวันนี้+รอบปัจจุบันทันที จับสแกนแล้วไม่อยู่):`,
+      `${seatInspectUrl}`,
+      ``,
+      `🎫 6) สำหรับเจ้าหน้าที่จุดทางเข้าห้อง (เปิดจุดสแกนตรวจเช็คผู้เข้าที่นั่งบนมือถือ):`,
       `${seatScanUrl}`,
       ``,
-      `🪑 6) สำหรับผู้เข้าร่วม (สแกนค้นหาที่นั่ง & ดูผังห้องจริงด้วยตนเอง ไม่ต้องล็อกอิน):`,
+      `🪑 7) สำหรับผู้เข้าร่วม (สแกนค้นหาที่นั่ง & ดูผังห้องจริงด้วยตนเอง ไม่ต้องล็อกอิน):`,
       `${seatingUrl}`,
       ``,
       `💡 วิธีใช้งานบนมือถือ: กดลิงก์หรือสแกน QR Code -> เข้าสู่ระบบ -> เปิดกล้องสแกนป้ายคล้องคอนิสิตหรือตรวจสอบที่นั่งได้ทันที`,
@@ -385,8 +399,34 @@ export const VipassanaEventQrModal: React.FC<VipassanaEventQrModalProps> = ({
         'บันทึกผลสอบอารมณ์และคำแนะนำสภาวะธรรมได้ทันที',
       ],
     },
+    SEAT_INSPECT: {
+      shortLabel: '5. ตรวจที่นั่งรายวัน',
+      badgeText: 'สำหรับอาจารย์เดินตรวจในห้อง',
+      badgeBg: 'bg-violet-700 text-white',
+      badgeIcon: <Calendar className="w-3.5 h-3.5 text-amber-300" />,
+      title: 'ตรวจเช็คที่นั่งรายวัน (เปิดตรงทันที)',
+      titleColor: 'text-violet-950',
+      description:
+        'สแกนแล้วเด้งเข้าหน้า "ตรวจรายวัน" พร้อมเลือกวันปัจจุบันและรอบเวลาปัจจุบันให้อัตโนมัติ สำหรับเดินตรวจจับเคสสแกนเข้าแล้วแต่ที่นั่งว่าง',
+      borderColor: 'border-2 border-violet-400',
+      bgGradient: 'bg-gradient-to-b from-violet-50/70 via-white to-indigo-50/30',
+      accentSoftBg: 'bg-violet-50 border-violet-200 text-violet-950',
+      qrDataUrl: seatInspectQrDataUrl,
+      qrBorder: 'border-violet-300',
+      scanHint: 'เข้าหน้าตรวจที่นั่งรายวันของวันนี้ทันที',
+      hintColor: 'text-violet-800',
+      url: seatInspectUrl,
+      copyKey: 'SEAT_INSPECT',
+      copyLabel: 'คัดลอกลิงก์ตรวจที่นั่งรายวัน',
+      btnBg: 'bg-violet-700 hover:bg-violet-800',
+      steps: [
+        'สแกน QR Code ระบบจะเปิดผังตรวจรายวันของวันนี้ + รอบปัจจุบันให้ทันที',
+        'กดปุ่ม "อยู่ครบ" แล้วเดินดูตามแถว แตะเฉพาะที่นั่งที่ว่างเพื่อมาร์กว่าไม่อยู่',
+        'ดูสรุปรายชื่อผู้สแกนแต่ไม่นั่งได้ทันทีที่ปุ่มสีแดง "🚨 ว่าง"',
+      ],
+    },
     SEAT_SCAN: {
-      shortLabel: '5. สแกนเข้าที่นั่ง',
+      shortLabel: '6. สแกนเข้าที่นั่ง',
       badgeText: 'สำหรับเจ้าหน้าที่จุดเข้าห้อง',
       badgeBg: 'bg-teal-700 text-white',
       badgeIcon: <ScanLine className="w-3.5 h-3.5 text-teal-200" />,
@@ -412,7 +452,7 @@ export const VipassanaEventQrModal: React.FC<VipassanaEventQrModalProps> = ({
       ],
     },
     SEATING: {
-      shortLabel: '6. ค้นหาผังที่นั่งตนเอง',
+      shortLabel: '7. ค้นหาผังที่นั่งตนเอง',
       badgeText: 'สำหรับผู้เข้าร่วม • ไม่ต้องล็อกอิน',
       badgeBg: 'bg-slate-900 text-amber-300',
       badgeIcon: <MapPin className="w-3.5 h-3.5 text-amber-400" />,
@@ -906,7 +946,7 @@ export const VipassanaEventQrModal: React.FC<VipassanaEventQrModalProps> = ({
                   }`}
                 >
                   <FileText className="w-3.5 h-3.5" />
-                  <span>📑 แยก 2 แผ่น A4 (3+3)</span>
+                  <span>📑 แยก 2 แผ่น A4 (4+3)</span>
                 </button>
                 <button
                   type="button"
@@ -917,7 +957,7 @@ export const VipassanaEventQrModal: React.FC<VipassanaEventQrModalProps> = ({
                       : 'text-slate-600 hover:text-indigo-900 hover:bg-slate-50'
                   }`}
                 >
-                  <span>📄 รวมใน 1 แผ่น A4 (6 QR กะทัดรัด)</span>
+                  <span>📄 รวมใน 1 แผ่น A4 (7 QR กะทัดรัด)</span>
                 </button>
               </div>
             </div>
@@ -1047,11 +1087,12 @@ export const VipassanaEventQrModal: React.FC<VipassanaEventQrModalProps> = ({
                     </div>
                   </div>
 
-                  {/* Page 1 Cards (3 Cards) */}
-                  <div className="grid grid-cols-1 md:grid-cols-3 print:grid-cols-3 gap-4">
-                    {renderCard('SMART', 'normal')}
-                    {renderCard('SCAN', 'normal')}
-                    {renderCard('INTERVIEW', 'normal')}
+                  {/* Page 1 Cards (4 Cards: Smart, Scan 4P, Special Session, Interview) */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 print:grid-cols-4 gap-3">
+                    {renderCard('SMART', 'compact')}
+                    {renderCard('SCAN', 'compact')}
+                    {renderCard('SPECIAL_SCAN', 'compact')}
+                    {renderCard('INTERVIEW', 'compact')}
                   </div>
 
                   {/* Page 1 Footer: Instructions */}
@@ -1096,9 +1137,9 @@ export const VipassanaEventQrModal: React.FC<VipassanaEventQrModalProps> = ({
                     </div>
                   </div>
 
-                  {/* Page 2 Cards (3 Cards: Special Session + Seat Scan + Seating Lookup) */}
+                  {/* Page 2 Cards (3 Cards: Daily Seat Inspection + Seat Scan + Seating Lookup) */}
                   <div className="grid grid-cols-1 md:grid-cols-3 print:grid-cols-3 gap-4 max-w-5xl mx-auto">
-                    {renderCard('SPECIAL_SCAN', 'normal')}
+                    {renderCard('SEAT_INSPECT', 'normal')}
                     {renderCard('SEAT_SCAN', 'normal')}
                     {renderCard('SEATING', 'normal')}
                   </div>
@@ -1137,12 +1178,13 @@ export const VipassanaEventQrModal: React.FC<VipassanaEventQrModalProps> = ({
                 </div>
               </div>
 
-              {/* All 6 Cards in 3x2 Grid (Compact size) */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 print:grid-cols-3 gap-2.5">
+              {/* All 7 Cards in Compact Grid */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 print:grid-cols-4 gap-2">
                 {renderCard('SMART', 'compact')}
                 {renderCard('SCAN', 'compact')}
                 {renderCard('SPECIAL_SCAN', 'compact')}
                 {renderCard('INTERVIEW', 'compact')}
+                {renderCard('SEAT_INSPECT', 'compact')}
                 {renderCard('SEAT_SCAN', 'compact')}
                 {renderCard('SEATING', 'compact')}
               </div>

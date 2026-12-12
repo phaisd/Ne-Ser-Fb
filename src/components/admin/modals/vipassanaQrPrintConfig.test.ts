@@ -23,10 +23,11 @@ describe('vipassanaQrPrintConfig', () => {
       expect(result).toEqual(['SMART', 'INTERVIEW', 'SEATING']);
     });
 
-    it('falls back to all 6 keys if selection is empty', () => {
+    it('falls back to all 7 keys if selection is empty', () => {
       expect(resolveOnePerPageSheets([])).toEqual([...ALL_VIPASSANA_QR_KEYS]);
       expect(ALL_VIPASSANA_QR_KEYS).toContain('SPECIAL_SCAN');
-      expect(ALL_VIPASSANA_QR_KEYS).toHaveLength(6);
+      expect(ALL_VIPASSANA_QR_KEYS).toContain('SEAT_INSPECT');
+      expect(ALL_VIPASSANA_QR_KEYS).toHaveLength(7);
     });
 
     it('isolates a single sheet when singlePrintTarget is provided', () => {
@@ -52,9 +53,9 @@ describe('vipassanaQrPrintConfig', () => {
 
   describe('getTotalPrintPages', () => {
     it('returns accurate physical A4 sheet counts per layout', () => {
-      expect(getTotalPrintPages('ONE_PAGE', 6)).toBe(1);
-      expect(getTotalPrintPages('TWO_PAGES', 6)).toBe(2);
-      expect(getTotalPrintPages('ONE_PER_PAGE', 6)).toBe(6);
+      expect(getTotalPrintPages('ONE_PAGE', 7)).toBe(1);
+      expect(getTotalPrintPages('TWO_PAGES', 7)).toBe(2);
+      expect(getTotalPrintPages('ONE_PER_PAGE', 7)).toBe(7);
       expect(getTotalPrintPages('ONE_PER_PAGE', 2)).toBe(2);
       expect(getTotalPrintPages('ONE_PER_PAGE', 0)).toBe(1);
     });

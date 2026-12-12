@@ -41,6 +41,7 @@ import {
   PerEventKpiDashboard,
 } from './events/EventOverviewDashboard';
 import { resolveEventSpecialSessions } from '../modals/vipassana/specialSessionsHelpers';
+import { computeCurrentEventDayNumber } from '../modals/vipassana/seat-map/types';
 
 const VipassanaSeatMapModal = dynamic(
   () => import('../modals/vipassana/VipassanaSeatMapModal').then((m) => m.VipassanaSeatMapModal),
@@ -176,6 +177,7 @@ export const AdminEventsTab: React.FC<AdminEventsTabProps> = ({
 
   // Vipassana Seating Map & Seat Scanner State
   const [vipassanaSeatingEvent, setVipassanaSeatingEvent] = React.useState<StudentEvent | null>(null);
+  const [vipassanaSeatingInitialDay, setVipassanaSeatingInitialDay] = React.useState<number | 'ALL'>('ALL');
   const [vipassanaSeatScannerEvent, setVipassanaSeatScannerEvent] = React.useState<StudentEvent | null>(null);
   const [vipassanaScannerInitialSpecialId, setVipassanaScannerInitialSpecialId] = React.useState<string | null>(null);
 
@@ -208,7 +210,7 @@ export const AdminEventsTab: React.FC<AdminEventsTabProps> = ({
     deepLinkHandledRef.current = true;
     setSelectedEventId(targetEvent.id);
 
-    let resolvedAction: 'INTERVIEW' | 'SCAN' | 'SPECIAL_SCAN' | 'ATTENDANCE' | 'SEATING' | 'SEAT_SCAN' = 'SCAN';
+    let resolvedAction: 'INTERVIEW' | 'SCAN' | 'SPECIAL_SCAN' | 'ATTENDANCE' | 'SEATING' | 'SEAT_INSPECT' | 'SEAT_SCAN' = 'SCAN';
     if (qAction === 'INTERVIEW') {
       resolvedAction = 'INTERVIEW';
       setVipassanaInterviewEvent(targetEvent);
@@ -225,8 +227,19 @@ export const AdminEventsTab: React.FC<AdminEventsTabProps> = ({
     } else if (qAction === 'ATTENDANCE') {
       resolvedAction = 'ATTENDANCE';
       setVipassanaModalEvent(targetEvent);
+    } else if (qAction === 'SEAT_INSPECT') {
+      resolvedAction = 'SEAT_INSPECT';
+      const qDayRaw = params.get('day');
+      const parsedDay = qDayRaw ? parseInt(qDayRaw, 10) : NaN;
+      const targetDay =
+        !isNaN(parsedDay) && parsedDay > 0
+          ? parsedDay
+          : computeCurrentEventDayNumber(targetEvent.startDate, targetEvent.totalDays || 10);
+      setVipassanaSeatingInitialDay(targetDay);
+      setVipassanaSeatingEvent(targetEvent);
     } else if (qAction === 'SEATING') {
       resolvedAction = 'SEATING';
+      setVipassanaSeatingInitialDay('ALL');
       setVipassanaSeatingEvent(targetEvent);
     } else if (qAction === 'SEAT_SCAN') {
       resolvedAction = 'SEAT_SCAN';
@@ -277,7 +290,9 @@ export const AdminEventsTab: React.FC<AdminEventsTabProps> = ({
       : vipassanaSeatScannerEvent
       ? 'SEAT_SCAN'
       : vipassanaSeatingEvent
-      ? 'SEATING'
+      ? vipassanaSeatingInitialDay !== 'ALL'
+        ? 'SEAT_INSPECT'
+        : 'SEATING'
       : vipassanaScannerEvent
       ? vipassanaScannerInitialSpecialId
         ? 'SPECIAL_SCAN'
@@ -676,9 +691,13 @@ export const AdminEventsTab: React.FC<AdminEventsTabProps> = ({
       {vipassanaSeatingEvent && (
         <VipassanaSeatMapModal
           isOpen={!!vipassanaSeatingEvent}
-          onClose={() => setVipassanaSeatingEvent(null)}
+          onClose={() => {
+            setVipassanaSeatingEvent(null);
+            setVipassanaSeatingInitialDay('ALL');
+          }}
           event={vipassanaSeatingEvent}
           registrations={registrationsList.filter((r) => r.eventId === vipassanaSeatingEvent.id)}
+          initialInspectionDay={vipassanaSeatingInitialDay}
           onRefresh={onRefresh}
           onOpenSeatScanner={(e: StudentEvent) => setVipassanaSeatScannerEvent(e)}
           onOpenEventQr={(e: StudentEvent) => setVipassanaQrEvent(e)}

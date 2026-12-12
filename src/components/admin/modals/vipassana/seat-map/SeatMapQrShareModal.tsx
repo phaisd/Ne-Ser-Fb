@@ -10,19 +10,24 @@ import {
   MapPin,
   ExternalLink,
   QrCode,
+  Calendar,
 } from 'lucide-react';
 import type { StudentEvent } from '@/types/event';
+import { computeCurrentEventDayNumber } from './types';
 
 interface SeatMapQrShareModalProps {
   isOpen: boolean;
   onClose: () => void;
   event: StudentEvent;
+  mobileSeatInspectQrDataUrl?: string;
+  mobileSeatInspectUrl?: string;
   mobileScannerQrDataUrl: string;
   mobileSeatingQrDataUrl: string;
   mobileSeatScanUrl: string;
   mobilePublicSeatingUrl: string;
   copiedMobileUrl: string | null;
   onCopyMobileUrl: (url: string, key: string) => void;
+  onJumpToDailyInspection?: (day: number) => void;
   onOpenSeatScanner?: (event: StudentEvent) => void;
   onOpenEventQr?: (event: StudentEvent) => void;
   onParentClose: () => void;
@@ -32,21 +37,26 @@ export const SeatMapQrShareModal: React.FC<SeatMapQrShareModalProps> = ({
   isOpen,
   onClose,
   event,
+  mobileSeatInspectQrDataUrl,
+  mobileSeatInspectUrl,
   mobileScannerQrDataUrl,
   mobileSeatingQrDataUrl,
   mobileSeatScanUrl,
   mobilePublicSeatingUrl,
   copiedMobileUrl,
   onCopyMobileUrl,
+  onJumpToDailyInspection,
   onOpenSeatScanner,
   onOpenEventQr,
   onParentClose,
 }) => {
   if (!isOpen) return null;
 
+  const todayDayNum = computeCurrentEventDayNumber(event.startDate, event.totalDays || 10);
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-xs">
-      <div className="bg-white rounded-2xl max-w-xl w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[92vh] animate-in zoom-in-95">
+      <div className="bg-white rounded-2xl max-w-4xl w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[92vh] animate-in zoom-in-95">
         {/* Header */}
         <div className="p-4 bg-slate-900 text-white flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2">
@@ -70,8 +80,77 @@ export const SeatMapQrShareModal: React.FC<SeatMapQrShareModalProps> = ({
         </div>
 
         {/* Body Content */}
-        <div className="p-4 sm:p-6 overflow-y-auto space-y-5">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="p-4 sm:p-5 overflow-y-auto space-y-5">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {/* Card 0: Daily Seat Inspection (Direct deep-link for Teachers walking the room) */}
+            {mobileSeatInspectUrl && (
+              <div className="rounded-2xl border-2 border-indigo-400 bg-gradient-to-b from-indigo-50/80 via-white to-indigo-50/30 p-4 flex flex-col justify-between space-y-3">
+                <div className="text-center space-y-1">
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-extrabold bg-indigo-600 text-white">
+                    <Calendar className="w-3 h-3 text-amber-300" />
+                    <span>สำหรับอาจารย์เดินตรวจในห้อง</span>
+                  </span>
+                  <h4 className="font-bold text-slate-900 text-sm">
+                    ตรวจเช็คที่นั่งรายวัน (เปิดทันที)
+                  </h4>
+                  <p className="text-[11px] text-slate-600 leading-snug">
+                    สแกนแล้วเด้งเข้าผังตรวจรายวัน + รอบปัจจุบันอัตโนมัติ (จับสแกนแล้วไม่อยู่)
+                  </p>
+                </div>
+
+                <div className="flex flex-col items-center justify-center py-1">
+                  {mobileSeatInspectQrDataUrl ? (
+                    <img
+                      src={mobileSeatInspectQrDataUrl}
+                      alt="Daily Seat Inspection QR"
+                      className="w-40 h-40 rounded-2xl border-2 border-indigo-200 bg-white p-2 shadow-xs object-contain"
+                    />
+                  ) : (
+                    <div className="w-40 h-40 rounded-2xl border border-slate-200 bg-slate-50 flex items-center justify-center text-xs text-slate-400">
+                      กำลังสร้าง QR...
+                    </div>
+                  )}
+                  <span className="text-[10px] font-bold text-indigo-800 mt-1">
+                    สแกนเข้าหน้าตรวจรายวัน (วันที่ {todayDayNum})
+                  </span>
+                </div>
+
+                <div className="space-y-1.5">
+                  <button
+                    type="button"
+                    onClick={() => onCopyMobileUrl(mobileSeatInspectUrl, 'INSPECT')}
+                    className="w-full py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer shadow-xs"
+                  >
+                    {copiedMobileUrl === 'INSPECT' ? (
+                      <>
+                        <CheckCircle2 className="w-3.5 h-3.5 text-amber-200" />
+                        <span>คัดลอกลิงก์ตรวจรายวันแล้ว!</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5" />
+                        <span>คัดลอกลิงก์ตรวจรายวัน</span>
+                      </>
+                    )}
+                  </button>
+
+                  {onJumpToDailyInspection && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onJumpToDailyInspection(todayDayNum);
+                        onClose();
+                      }}
+                      className="w-full py-1.5 px-3 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-900 font-bold text-[11px] flex items-center justify-center gap-1 transition cursor-pointer border border-indigo-200"
+                    >
+                      <Calendar className="w-3.5 h-3.5 text-indigo-600" />
+                      <span>เปิดตรวจวันที่ {todayDayNum} บนเครื่องนี้</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+
             {/* Card 1: Staff Rapid Seat Scanner */}
             <div className="rounded-2xl border-2 border-emerald-400 bg-gradient-to-b from-emerald-50/70 via-white to-emerald-50/30 p-4 flex flex-col justify-between space-y-3">
               <div className="text-center space-y-1">

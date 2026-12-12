@@ -26,8 +26,30 @@ export interface VipassanaSeatMapModalProps {
   event: StudentEvent;
   registrations: EventRegistration[];
   onRefresh: () => void;
+  initialInspectionDay?: number | 'ALL';
   onOpenSeatScanner?: (event: StudentEvent) => void;
   onOpenEventQr?: (event: StudentEvent) => void;
+}
+
+export function computeCurrentEventDayNumber(
+  startDate?: string,
+  totalDays: number = 10
+): number {
+  const maxDays = Math.max(1, totalDays || 10);
+  if (!startDate) return 1;
+  const match = String(startDate).trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (!match) return 1;
+  const startUtc = Date.UTC(
+    parseInt(match[1], 10),
+    parseInt(match[2], 10) - 1,
+    parseInt(match[3], 10)
+  );
+  const now = new Date();
+  const todayUtc = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  const diffDays = Math.floor((todayUtc - startUtc) / 86400000) + 1;
+  if (diffDays < 1) return 1;
+  if (diffDays > maxDays) return maxDays;
+  return diffDays;
 }
 
 export interface SeatMapStudentInfo {

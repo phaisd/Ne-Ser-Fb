@@ -5,6 +5,7 @@ export type VipassanaQrCardKey =
   | 'SCAN'
   | 'SPECIAL_SCAN'
   | 'INTERVIEW'
+  | 'SEAT_INSPECT'
   | 'SEAT_SCAN'
   | 'SEATING';
 
@@ -13,6 +14,7 @@ export const ALL_VIPASSANA_QR_KEYS: readonly VipassanaQrCardKey[] = [
   'SCAN',
   'SPECIAL_SCAN',
   'INTERVIEW',
+  'SEAT_INSPECT',
   'SEAT_SCAN',
   'SEATING',
 ] as const;
