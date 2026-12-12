@@ -17,6 +17,7 @@ import {
   Trash2,
   QrCode,
   Smartphone,
+  HelpCircle,
 } from 'lucide-react';
 import type { StudentEvent, EventRegistration } from '@/types';
 import { getAuthUser } from '@/lib/auth-client';
@@ -39,6 +40,7 @@ interface EventCardGridProps {
   onOpenVipassanaQr?: (event: StudentEvent) => void;
   onOpenVipassanaSeating?: (event: StudentEvent) => void;
   onOpenVipassanaSeatScanner?: (event: StudentEvent) => void;
+  onOpenUsageGuide?: () => void;
   currentUser?: any;
 }
 
@@ -57,6 +59,7 @@ export const EventCardGrid: React.FC<EventCardGridProps> = ({
   onOpenVipassanaQr,
   onOpenVipassanaSeating,
   onOpenVipassanaSeatScanner,
+  onOpenUsageGuide,
   currentUser,
 }) => {
   const activeUser = currentUser || (typeof window !== 'undefined' ? getAuthUser() : null);
@@ -264,9 +267,25 @@ export const EventCardGrid: React.FC<EventCardGridProps> = ({
                         <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse inline-block shadow-xs" />
                         <span>จุดปฏิบัติงานสด</span>
                       </span>
-                      <span className="text-[10px] text-slate-400 font-medium">
-                        หน้างาน & สแกนเนอร์
-                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-[10px] text-slate-400 font-medium hidden sm:inline">
+                          หน้างาน & สแกนเนอร์
+                        </span>
+                        {onOpenUsageGuide && (
+                          <button
+                            type="button"
+                            onClick={(evt) => {
+                              evt.stopPropagation();
+                              onOpenUsageGuide();
+                            }}
+                            className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[10px] font-bold transition cursor-pointer"
+                            title="เปิดคู่มืออธิบายหน้าที่ของแต่ละปุ่มเมนู"
+                          >
+                            <HelpCircle className="w-3 h-3" />
+                            <span>คู่มือเมนู</span>
+                          </button>
+                        )}
+                      </div>
                     </div>
 
                     <div className="grid grid-cols-2 gap-1.5">

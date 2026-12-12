@@ -18,6 +18,7 @@ import {
   Calendar,
   MapPin,
   QrCode,
+  HelpCircle,
 } from 'lucide-react';
 import type { StudentEvent, EventRegistration, SystemSettings } from '@/types';
 import dynamic from 'next/dynamic';
@@ -35,7 +36,7 @@ import {
   VipassanaEventQrModal,
   VipassanaSeatScannerModal,
 } from '../modals';
-import { EventCardGrid, EventParticipantsTable } from './events';
+import { EventCardGrid, EventParticipantsTable, EventsUsageGuideModal } from './events';
 import {
   EventGlobalOverviewAndYearFilter,
   PerEventKpiDashboard,
@@ -180,6 +181,7 @@ export const AdminEventsTab: React.FC<AdminEventsTabProps> = ({
   const [vipassanaSeatingInitialDay, setVipassanaSeatingInitialDay] = React.useState<number | 'ALL'>('ALL');
   const [vipassanaSeatScannerEvent, setVipassanaSeatScannerEvent] = React.useState<StudentEvent | null>(null);
   const [vipassanaScannerInitialSpecialId, setVipassanaScannerInitialSpecialId] = React.useState<string | null>(null);
+  const [isEventsUsageGuideOpen, setIsEventsUsageGuideOpen] = React.useState<boolean>(false);
 
   // Auto-open specific Event & Scanner/Interview Modal from Mobile QR Deep Link
   const deepLinkHandledRef = useRef(false);
@@ -381,6 +383,15 @@ export const AdminEventsTab: React.FC<AdminEventsTabProps> = ({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setIsEventsUsageGuideOpen(true)}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 rounded-xl text-xs font-bold shadow-xs transition cursor-pointer"
+            title="เปิดคู่มืออธิบายหน้าที่ของแต่ละเมนู ลำดับการทำงาน และบทบาทผู้ใช้งาน"
+          >
+            <HelpCircle className="w-4 h-4 text-indigo-600" />
+            <span>คู่มือการใช้งานเมนู</span>
+          </button>
           {(isAdmin || isAdvisorOrOfficer) && (
             <button
               type="button"
@@ -501,6 +512,7 @@ export const AdminEventsTab: React.FC<AdminEventsTabProps> = ({
           onOpenVipassanaQr={setVipassanaQrEvent}
           onOpenVipassanaSeating={setVipassanaSeatingEvent}
           onOpenVipassanaSeatScanner={setVipassanaSeatScannerEvent}
+          onOpenUsageGuide={() => setIsEventsUsageGuideOpen(true)}
           currentUser={activeUser}
         />
       </div>
@@ -677,6 +689,12 @@ export const AdminEventsTab: React.FC<AdminEventsTabProps> = ({
           onRefresh={onRefresh}
         />
       )}
+
+      {/* Events & Vipassana Usage Guide Modal */}
+      <EventsUsageGuideModal
+        isOpen={isEventsUsageGuideOpen}
+        onClose={() => setIsEventsUsageGuideOpen(false)}
+      />
 
       {/* Vipassana Event QR & Mobile Direct Access Modal */}
       {vipassanaQrEvent && (
