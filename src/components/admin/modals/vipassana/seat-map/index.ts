@@ -12,4 +12,5 @@ export * from './SeatDetailSidebar';
 export * from './SeatMapHeaderToolbar';
 export * from './SeatMapStatsBar';
 export * from './SeatMapCanvas';
+export * from './SeatMapUsageGuideModal';
 export * from './useVipassanaSeatMap';

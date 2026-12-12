@@ -1,0 +1,889 @@
+'use client';
+
+import React, { useState, useMemo, useEffect } from 'react';
+import {
+  Plus,
+  Edit3,
+  Camera,
+  Printer,
+  Search,
+  CreditCard,
+  CheckCircle2,
+  Zap,
+  Calendar,
+  Clock,
+  MapPin,
+  Mic,
+  RotateCcw,
+  Users,
+  ArrowLeft,
+} from 'lucide-react';
+import type {
+  EventRegistration,
+  SpecialSessionAttendanceEntry,
+  SpecialSessionConfig,
+  StudentEvent,
+} from '@/types/event';
+import { getAuthUser } from '@/lib/auth-client';
+import { toast } from '@/lib/toast';
+import { confirmDialog } from '@/lib/confirm';
+import {
+  SPECIAL_SESSION_TYPE_META,
+  computeSpecialSessionStats,
+  createNewLectureTemplate,
+  filterRegistrationsForSpecialSession,
+  formatThaiDateDisplay,
+  getEntryForSession,
+  resolveEventSpecialSessions,
+  type SpecialSessionFilterMode,
+} from '../specialSessionsHelpers';
+import { SpecialSessionConfigModal } from './SpecialSessionConfigModal';
+import { SpecialSessionPrintSheet } from './SpecialSessionPrintSheet';
+
+interface VipassanaSpecialSessionsPanelProps {
+  event: StudentEvent;
+  registrations: EventRegistration[];
+  selectedGroup: number | 'ALL';
+  useThaiNumerals: boolean;
+  advisors?: string[];
+  onOpenScannerForSession: (sessionId: string) => void;
+  onDataUpdated?: () => void;
+  onPrintA4: () => void;
+}
+
+async function fetchWithSessionRecovery(url: string, bodyPayload: Record<string, unknown>) {
+  let res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(bodyPayload),
+  });
+
+  if (res.status === 401 || res.status === 403) {
+    const localUser = getAuthUser();
+    if (localUser && (localUser.email || localUser.id)) {
+      await fetch('/api/auth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'sync-session',
+          email: localUser.email,
+          gmail: localUser.gmail,
+          id: localUser.id,
+          rememberMe: true,
+        }),
+      });
+      res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(bodyPayload),
+      });
+    }
+  }
+  return res;
+}
+
+export const VipassanaSpecialSessionsPanel: React.FC<VipassanaSpecialSessionsPanelProps> = ({
+  event,
+  registrations,
+  selectedGroup,
+  useThaiNumerals,
+  advisors,
+  onOpenScannerForSession,
+  onDataUpdated,
+  onPrintA4,
+}) => {
+  const [sessions, setSessions] = useState<SpecialSessionConfig[]>(() =>
+    resolveEventSpecialSessions(event)
+  );
+  const [activeSessionId, setActiveSessionId] = useState<string>(() => {
+    const list = resolveEventSpecialSessions(event);
+    return list[0]?.id || 'opening_day1';
+  });
+
+  // Sync if event prop updates externally
+  useEffect(() => {
+    const resolved = resolveEventSpecialSessions(event);
+    setSessions(resolved);
+    setActiveSessionId((prev) =>
+      resolved.some((s) => s.id === prev) ? prev : resolved[0]?.id || 'opening_day1'
+    );
+  }, [event]);
+
+  const activeSession = useMemo(
+    () => sessions.find((s) => s.id === activeSessionId) || sessions[0],
+    [sessions, activeSessionId]
+  );
+
+  // Local optimistic overrides keyed by `${sessionId}::${regId}`
+  const [entryOverridesBySession, setEntryOverridesBySession] = useState<
+    Record<string, Record<string, SpecialSessionAttendanceEntry>>
+  >({});
+
+  const currentOverrides = useMemo(
+    () => entryOverridesBySession[activeSession?.id || ''] || {},
+    [entryOverridesBySession, activeSession?.id]
+  );
+
+  const [filterMode, setFilterMode] = useState<SpecialSessionFilterMode>('ALL');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [savingRowIds, setSavingRowIds] = useState<Set<string>>(new Set());
+  const [isBatchSaving, setIsBatchSaving] = useState(false);
+
+  // Print preview sub-mode inside Special Sessions
+  const [isPrintMode, setIsPrintMode] = useState(false);
+  const [hideCheckmarks, setHideCheckmarks] = useState(false);
+  const [showPrintDate, setShowPrintDate] = useState(true);
+  const [printBlankRows, setPrintBlankRows] = useState(false);
+
+  // Config modal state
+  const [configModalSession, setConfigModalSession] = useState<SpecialSessionConfig | null>(null);
+  const [isNewSessionModal, setIsNewSessionModal] = useState(false);
+  const [isSavingConfig, setIsSavingConfig] = useState(false);
+
+  // Filter registrations by selectedGroup
+  const groupRegistrations = useMemo(() => {
+    return registrations.filter((r) => {
+      if (selectedGroup === 'ALL') return true;
+      const gNum =
+        r.groupNumber || (r.groupName ? parseInt(r.groupName.replace(/\D/g, ''), 10) : 0);
+      return gNum === selectedGroup;
+    });
+  }, [registrations, selectedGroup]);
+
+  const stats = useMemo(
+    () => computeSpecialSessionStats(groupRegistrations, activeSession?.id || '', currentOverrides),
+    [groupRegistrations, activeSession?.id, currentOverrides]
+  );
+
+  const visibleRegistrations = useMemo(
+    () =>
+      filterRegistrationsForSpecialSession(
+        groupRegistrations,
+        activeSession?.id || '',
+        filterMode,
+        searchQuery,
+        currentOverrides
+      ),
+    [groupRegistrations, activeSession?.id, filterMode, searchQuery, currentOverrides]
+  );
+
+  const persistSpecialSessionsConfig = async (
+    nextSessions: SpecialSessionConfig[],
+    nextActiveId?: string
+  ) => {
+    setIsSavingConfig(true);
+    try {
+      const updatedMeditationConfig = {
+        ...(event.meditationConfig || {}),
+        specialSessions: nextSessions,
+      };
+      const res = await fetchWithSessionRecovery('/api/events', {
+        action: 'update_event',
+        id: event.id,
+        updates: {
+          meditationConfig: updatedMeditationConfig,
+        },
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || 'ไม่สามารถบันทึกข้อมูลกิจกรรมพิเศษได้');
+      }
+      event.meditationConfig = updatedMeditationConfig;
+      setSessions(nextSessions);
+      if (nextActiveId) setActiveSessionId(nextActiveId);
+      setConfigModalSession(null);
+      toast.success('บันทึกข้อมูลกิจกรรมพิเศษเรียบร้อยแล้ว');
+      if (onDataUpdated) onDataUpdated();
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'เกิดข้อผิดพลาดในการบันทึก');
+    } finally {
+      setIsSavingConfig(false);
+    }
+  };
+
+  const handleSaveSessionConfig = (saved: SpecialSessionConfig) => {
+    const exists = sessions.some((s) => s.id === saved.id);
+    const nextList = exists
+      ? sessions.map((s) => (s.id === saved.id ? saved : s))
+      : [...sessions, saved];
+    persistSpecialSessionsConfig(nextList, saved.id);
+  };
+
+  const handleDeleteSessionConfig = async (sessionId: string) => {
+    if (sessions.length <= 1) {
+      toast.warning('ต้องมีกิจกรรมพิเศษอย่างน้อย 1 รายการ');
+      return;
+    }
+    const target = sessions.find((s) => s.id === sessionId);
+    const ok = await confirmDialog({
+      title: 'ลบกิจกรรมพิเศษนี้?',
+      message: `ต้องการลบ "${target?.title || ''}" ออกจากรายการกิจกรรมพิเศษหรือไม่? (ข้อมูลการเช็คชื่อ 4 รอบปกติจะไม่ได้รับผลกระทบ)`,
+      confirmLabel: 'ลบกิจกรรม',
+      cancelLabel: 'ยกเลิก',
+      variant: 'danger',
+    });
+    if (!ok) return;
+    const nextList = sessions.filter((s) => s.id !== sessionId);
+    persistSpecialSessionsConfig(nextList, nextList[0]?.id);
+  };
+
+  const persistRecords = async (
+    records: Array<{
+      registrationId: string;
+      checkedIn?: boolean;
+      badgeReceived?: boolean;
+      remark?: string;
+    }>,
+    successToast?: string
+  ) => {
+    if (!activeSession || records.length === 0) return;
+    const sessionId = activeSession.id;
+    const now = new Date();
+    const nowTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
+    const currentUser = getAuthUser();
+    const recordedBy = currentUser?.name || currentUser?.email || 'STAFF';
+
+    // Optimistic update
+    setEntryOverridesBySession((prev) => {
+      const nextSessionMap = { ...(prev[sessionId] || {}) };
+      for (const rec of records) {
+        const reg = registrations.find((r) => r.id === rec.registrationId);
+        const base =
+          nextSessionMap[rec.registrationId] || reg?.specialSessions?.[sessionId] || {};
+        const nextEntry: SpecialSessionAttendanceEntry = { ...base };
+        if (rec.checkedIn !== undefined) {
+          nextEntry.checkedIn = rec.checkedIn;
+          if (rec.checkedIn) {
+            nextEntry.checkedInAt = base.checkedInAt || nowTime;
+            nextEntry.checkedInBy = recordedBy;
+            nextEntry.status = 'PRESENT';
+          } else {
+            delete nextEntry.checkedInAt;
+            delete nextEntry.checkedInBy;
+            delete nextEntry.status;
+          }
+        }
+        if (rec.badgeReceived !== undefined) {
+          nextEntry.badgeReceived = rec.badgeReceived;
+          if (rec.badgeReceived) {
+            nextEntry.badgeReceivedAt = base.badgeReceivedAt || nowTime;
+            nextEntry.badgeReceivedBy = recordedBy;
+          } else {
+            delete nextEntry.badgeReceivedAt;
+            delete nextEntry.badgeReceivedBy;
+          }
+        }
+        if (rec.remark !== undefined) {
+          nextEntry.remark = rec.remark;
+        }
+        nextSessionMap[rec.registrationId] = nextEntry;
+
+        // Also mutate in-memory registration so parent modal stays aligned
+        if (reg) {
+          if (!reg.specialSessions) reg.specialSessions = {};
+          reg.specialSessions[sessionId] = nextEntry;
+        }
+      }
+      return { ...prev, [sessionId]: nextSessionMap };
+    });
+
+    const isBatch = records.length > 1;
+    if (isBatch) {
+      setIsBatchSaving(true);
+    } else {
+      setSavingRowIds((prev) => new Set(prev).add(records[0].registrationId));
+    }
+
+    try {
+      const res = await fetchWithSessionRecovery('/api/events', {
+        action: 'save_special_session_attendance',
+        eventId: event.id,
+        sessionId,
+        recordedBy,
+        records,
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || 'บันทึกไม่สำเร็จ');
+      }
+      if (successToast) toast.success(successToast);
+      if (onDataUpdated) onDataUpdated();
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'เกิดข้อผิดพลาดในการบันทึก');
+    } finally {
+      if (isBatch) {
+        setIsBatchSaving(false);
+      } else {
+        setSavingRowIds((prev) => {
+          const next = new Set(prev);
+          next.delete(records[0].registrationId);
+          return next;
+        });
+      }
+    }
+  };
+
+  const handleBatchAction = async (mode: 'CHECKIN' | 'BOTH' | 'RESET') => {
+    if (!activeSession || visibleRegistrations.length === 0) return;
+
+    if (mode === 'RESET') {
+      const ok = await confirmDialog({
+        title: 'รีเซ็ตสถานะกิจกรรมพิเศษนี้?',
+        message: `ต้องการล้างสถานะการเช็คชื่อ${activeSession.trackBadgePickup ? 'และรับบัตร' : ''}ของรายชื่อที่แสดงอยู่ (${visibleRegistrations.length} คน) ใน "${activeSession.title}" หรือไม่?`,
+        confirmLabel: 'รีเซ็ต',
+        cancelLabel: 'ยกเลิก',
+        variant: 'warning',
+      });
+      if (!ok) return;
+    }
+
+    const records = visibleRegistrations.map((r) => {
+      if (mode === 'RESET') {
+        return {
+          registrationId: r.id,
+          checkedIn: false,
+          ...(activeSession.trackBadgePickup ? { badgeReceived: false } : {}),
+        };
+      }
+      if (mode === 'BOTH') {
+        return {
+          registrationId: r.id,
+          checkedIn: true,
+          badgeReceived: true,
+        };
+      }
+      return {
+        registrationId: r.id,
+        checkedIn: true,
+      };
+    });
+
+    const msg =
+      mode === 'RESET'
+        ? `รีเซ็ตสถานะแล้ว ${records.length} รายการ`
+        : mode === 'BOTH'
+        ? `บันทึกรับบัตร + เข้าร่วมทั้งหมด ${records.length} รายการเรียบร้อย`
+        : `เช็คเข้าร่วมทั้งหมด ${records.length} รายการเรียบร้อย`;
+    await persistRecords(records, msg);
+  };
+
+  if (!activeSession) return null;
+
+  const activeMeta = SPECIAL_SESSION_TYPE_META[activeSession.type] || SPECIAL_SESSION_TYPE_META.CUSTOM;
+
+  return (
+    <div className="flex-1 flex flex-col overflow-hidden bg-slate-50/70">
+      {/* Top Session Selector & Metadata Strip (Hidden in Print) */}
+      <div className="px-3 sm:px-4 py-2.5 bg-white border-b border-slate-200 space-y-2.5 shrink-0 print:hidden">
+        {/* Row 1: Session Tabs + Add / Edit */}
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <div className="flex items-center gap-1.5 flex-wrap">
+            {sessions.map((s) => {
+              const meta = SPECIAL_SESSION_TYPE_META[s.type] || SPECIAL_SESSION_TYPE_META.CUSTOM;
+              const isSelected = s.id === activeSession.id;
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => {
+                    setActiveSessionId(s.id);
+                    setFilterMode('ALL');
+                  }}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5 border ${
+                    isSelected
+                      ? 'bg-indigo-700 text-white border-indigo-700 shadow-xs'
+                      : 'bg-slate-50 hover:bg-indigo-50 text-slate-700 border-slate-200'
+                  }`}
+                >
+                  <span>{meta.icon}</span>
+                  <span className="max-w-[200px] sm:max-w-[260px] truncate">{s.title}</span>
+                  <span
+                    className={`text-[10px] font-mono px-1.5 py-0.2 rounded ${
+                      isSelected ? 'bg-white/20 text-white' : 'bg-slate-200/80 text-slate-600'
+                    }`}
+                  >
+                    {formatThaiDateDisplay(s.date, { shortMonth: true, useThaiNumerals })}
+                  </span>
+                </button>
+              );
+            })}
+
+            <button
+              type="button"
+              onClick={() => {
+                setIsNewSessionModal(true);
+                setConfigModalSession(createNewLectureTemplate(event, 'SPECIAL_LECTURE'));
+              }}
+              className="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 transition flex items-center gap-1 cursor-pointer shadow-2xs"
+              title="เพิ่มกิจกรรมบรรยายพิเศษโดยผู้บริหาร หรือกิจกรรมพิเศษวันอื่น ๆ"
+            >
+              <Plus className="w-3.5 h-3.5 text-amber-700" />
+              <span>เพิ่มบรรยายพิเศษ</span>
+            </button>
+          </div>
+
+          {/* Right: Edit session & Toggle Print */}
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                setIsNewSessionModal(false);
+                setConfigModalSession(activeSession);
+              }}
+              className="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 transition flex items-center gap-1 cursor-pointer shadow-2xs"
+              title="แก้ไขชื่อหัวข้อ วิทยากร วันที่ เวลา หรือสถานที่ของกิจกรรมนี้"
+            >
+              <Edit3 className="w-3.5 h-3.5 text-indigo-600" />
+              <span>แก้ชื่อ/วันที่/สถานที่</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onOpenScannerForSession(activeSession.id)}
+              className="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition flex items-center gap-1 cursor-pointer shadow-xs"
+              title="เปิดกล้องสแกน QR ป้ายชื่อสำหรับกิจกรรมพิเศษนี้โดยตรง"
+            >
+              <Camera className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">สแกน QR รอบนี้</span>
+              <span className="sm:hidden">สแกน</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                if (isPrintMode) {
+                  onPrintA4();
+                } else {
+                  setIsPrintMode(true);
+                }
+              }}
+              className={`px-2.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1 cursor-pointer shadow-xs ${
+                isPrintMode
+                  ? 'bg-purple-700 hover:bg-purple-800 text-white'
+                  : 'bg-blue-600 hover:bg-blue-700 text-white'
+              }`}
+              title="เปิดใบเซ็นชื่อ A4 ของกิจกรรมนี้เพื่อสั่งพิมพ์"
+            >
+              <Printer className="w-3.5 h-3.5" />
+              <span>{isPrintMode ? 'พิมพ์ A4 ทันที' : 'ใบเซ็นชื่อ A4'}</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Row 2: Active Session Details Banner */}
+        <div className="p-2.5 sm:p-3 rounded-xl bg-gradient-to-r from-indigo-50/90 via-purple-50/70 to-amber-50/60 border border-indigo-200/80 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="space-y-1 min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span
+                className={`px-2 py-0.5 rounded-full text-[10.5px] font-extrabold border ${activeMeta.badgeClass}`}
+              >
+                {activeMeta.icon} {activeMeta.labelTh}
+              </span>
+              <h4 className="font-black text-slate-900 text-xs sm:text-sm truncate">
+                {activeSession.title}
+              </h4>
+            </div>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-600">
+              {activeSession.speaker && (
+                <span className="flex items-center gap-1 font-bold text-indigo-900">
+                  <Mic className="w-3 h-3 text-indigo-600" />
+                  <span>{activeSession.speaker}</span>
+                </span>
+              )}
+              <span className="flex items-center gap-1">
+                <Calendar className="w-3 h-3 text-amber-600" />
+                <span>{formatThaiDateDisplay(activeSession.date, { useThaiNumerals })}</span>
+              </span>
+              {activeSession.timeRange && (
+                <span className="flex items-center gap-1 font-mono">
+                  <Clock className="w-3 h-3 text-purple-600" />
+                  <span>{activeSession.timeRange}</span>
+                </span>
+              )}
+              {activeSession.location && (
+                <span className="flex items-center gap-1">
+                  <MapPin className="w-3 h-3 text-rose-500" />
+                  <span>{activeSession.location}</span>
+                </span>
+              )}
+            </div>
+          </div>
+
+          {/* Live Counters */}
+          <div className="flex items-center gap-1.5 flex-wrap text-[11px] font-bold shrink-0">
+            <span className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 flex items-center gap-1">
+              <Users className="w-3.5 h-3.5 text-slate-500" />
+              <span>ทั้งหมด {stats.total}</span>
+            </span>
+            {activeSession.trackBadgePickup && (
+              <>
+                <span className="px-2.5 py-1 rounded-lg bg-amber-100 border border-amber-300 text-amber-950">
+                  🪪 รับบัตร {stats.badgeReceivedCount}/{stats.total}
+                </span>
+                <span className="px-2.5 py-1 rounded-lg bg-rose-50 border border-rose-200 text-rose-800">
+                  รอรับบัตร {stats.badgePendingCount}
+                </span>
+              </>
+            )}
+            <span className="px-2.5 py-1 rounded-lg bg-emerald-100 border border-emerald-300 text-emerald-950">
+              ✓ เข้าร่วม {stats.checkedInCount}/{stats.total} (
+              {stats.total > 0 ? Math.round((stats.checkedInCount / stats.total) * 100) : 0}%)
+            </span>
+          </div>
+        </div>
+
+        {/* Row 3: Interactive Filters OR Print Preview Controls */}
+        {isPrintMode ? (
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
+            <div className="flex items-center gap-2 flex-wrap">
+              <button
+                type="button"
+                onClick={() => setIsPrintMode(false)}
+                className="px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold flex items-center gap-1 cursor-pointer"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>กลับหน้าตรวจเช็ค</span>
+              </button>
+
+              <label className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200 cursor-pointer font-semibold text-slate-700">
+                <input
+                  type="checkbox"
+                  checked={hideCheckmarks}
+                  onChange={(e) => setHideCheckmarks(e.target.checked)}
+                  className="accent-purple-600"
+                />
+                <span>ซ่อนเครื่องหมาย ✓ (พิมพ์ช่องว่างให้เซ็นมือ)</span>
+              </label>
+
+              <label className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200 cursor-pointer font-semibold text-slate-700">
+                <input
+                  type="checkbox"
+                  checked={showPrintDate}
+                  onChange={(e) => setShowPrintDate(e.target.checked)}
+                  className="accent-purple-600"
+                />
+                <span>แสดงวันที่บนหัวเอกสาร</span>
+              </label>
+
+              <label className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200 cursor-pointer font-semibold text-slate-700">
+                <input
+                  type="checkbox"
+                  checked={printBlankRows}
+                  onChange={(e) => setPrintBlankRows(e.target.checked)}
+                  className="accent-purple-600"
+                />
+                <span>เติมบรรทัดว่างครบ 20 แถว</span>
+              </label>
+            </div>
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-xs">
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="ค้นหาชื่อ / รหัส / ที่นั่ง..."
+                  className="pl-8 pr-2.5 py-1 rounded-xl border border-slate-300 bg-white text-xs w-44 sm:w-56 focus:outline-none focus:ring-2 focus:ring-indigo-400"
+                />
+              </div>
+
+              {/* Filter Pills */}
+              <div className="flex items-center gap-1 flex-wrap">
+                <button
+                  type="button"
+                  onClick={() => setFilterMode('ALL')}
+                  className={`px-2 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer ${
+                    filterMode === 'ALL'
+                      ? 'bg-slate-800 text-white'
+                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                  }`}
+                >
+                  ทั้งหมด ({stats.total})
+                </button>
+                {activeSession.trackBadgePickup && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setFilterMode('PENDING_BADGE')}
+                      className={`px-2 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer ${
+                        filterMode === 'PENDING_BADGE'
+                          ? 'bg-rose-600 text-white'
+                          : 'bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200'
+                      }`}
+                    >
+                      ยังไม่รับบัตร ({stats.badgePendingCount})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setFilterMode('RECEIVED_BADGE')}
+                      className={`px-2 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer ${
+                        filterMode === 'RECEIVED_BADGE'
+                          ? 'bg-amber-600 text-white'
+                          : 'bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-200'
+                      }`}
+                    >
+                      รับบัตรแล้ว ({stats.badgeReceivedCount})
+                    </button>
+                  </>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setFilterMode('NOT_CHECKED_IN')}
+                  className={`px-2 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer ${
+                    filterMode === 'NOT_CHECKED_IN'
+                      ? 'bg-slate-700 text-white'
+                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                  }`}
+                >
+                  ยังไม่เช็คเข้า ({stats.notCheckedInCount})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFilterMode('CHECKED_IN')}
+                  className={`px-2 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer ${
+                    filterMode === 'CHECKED_IN'
+                      ? 'bg-emerald-600 text-white'
+                      : 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100 border border-emerald-200'
+                  }`}
+                >
+                  เช็คเข้าแล้ว ({stats.checkedInCount})
+                </button>
+              </div>
+            </div>
+
+            {/* Batch actions */}
+            <div className="flex items-center gap-1.5 flex-wrap">
+              {activeSession.trackBadgePickup ? (
+                <button
+                  type="button"
+                  disabled={isBatchSaving || visibleRegistrations.length === 0}
+                  onClick={() => handleBatchAction('BOTH')}
+                  className="px-2.5 py-1 rounded-xl bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white font-bold text-[11px] flex items-center gap-1 transition cursor-pointer shadow-2xs"
+                >
+                  <Zap className="w-3 h-3" />
+                  <span>รับบัตร+เข้าร่วมทั้งหมด ({visibleRegistrations.length})</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={isBatchSaving || visibleRegistrations.length === 0}
+                  onClick={() => handleBatchAction('CHECKIN')}
+                  className="px-2.5 py-1 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold text-[11px] flex items-center gap-1 transition cursor-pointer shadow-2xs"
+                >
+                  <CheckCircle2 className="w-3 h-3" />
+                  <span>เช็คเข้าร่วมทั้งหมด ({visibleRegistrations.length})</span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                disabled={isBatchSaving || visibleRegistrations.length === 0}
+                onClick={() => handleBatchAction('RESET')}
+                className="px-2 py-1 rounded-xl bg-white hover:bg-slate-100 disabled:opacity-50 text-slate-600 border border-slate-300 font-bold text-[11px] flex items-center gap-1 transition cursor-pointer"
+                title="ล้างสถานะของรายชื่อที่แสดงอยู่"
+              >
+                <RotateCcw className="w-3 h-3" />
+                <span>รีเซ็ต</span>
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Main Content: Either Interactive Table OR A4 Print Sheet */}
+      <div className="flex-1 overflow-y-auto p-3 sm:p-4 print:p-0 print:overflow-visible">
+        {isPrintMode ? (
+          <SpecialSessionPrintSheet
+            event={event}
+            session={activeSession}
+            selectedGroup={selectedGroup}
+            registrations={groupRegistrations}
+            entryOverrides={currentOverrides}
+            hideCheckmarks={hideCheckmarks}
+            showPrintDate={showPrintDate}
+            printBlankRows={printBlankRows}
+            useThaiNumerals={useThaiNumerals}
+            advisors={advisors}
+          />
+        ) : visibleRegistrations.length === 0 ? (
+          <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center text-slate-500 text-xs">
+            ไม่พบรายชื่อผู้เข้าร่วมที่ตรงกับเงื่อนไขการค้นหาหรือตัวกรองนี้
+          </div>
+        ) : (
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
+                  <tr>
+                    <th className="px-2.5 py-2.5 text-center w-10">#</th>
+                    <th className="px-2.5 py-2.5 w-28">รหัส / กลุ่ม</th>
+                    <th className="px-2.5 py-2.5">ชื่อ - นามสกุล</th>
+                    <th className="px-2.5 py-2.5 text-center w-20">ที่นั่ง</th>
+                    {activeSession.trackBadgePickup && (
+                      <th className="px-2.5 py-2.5 text-center w-36">🪪 รับบัตรคล้องคอ</th>
+                    )}
+                    <th className="px-2.5 py-2.5 text-center w-36">
+                      {activeSession.type === 'OPENING' ? '🙏 พิธีเปิดโครงการฯ' : '✓ เข้าร่วมกิจกรรม'}
+                    </th>
+                    {activeSession.trackBadgePickup && (
+                      <th className="px-2.5 py-2.5 text-center w-28">เช็คด่วน</th>
+                    )}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {visibleRegistrations.map((reg, idx) => {
+                    const entry = getEntryForSession(reg, activeSession.id, currentOverrides);
+                    const isRowSaving = savingRowIds.has(reg.id) || isBatchSaving;
+                    const isBadge = Boolean(entry.badgeReceived);
+                    const isChecked = Boolean(entry.checkedIn);
+                    const isBoth = isBadge && isChecked;
+
+                    return (
+                      <tr
+                        key={reg.id}
+                        className={`transition ${
+                          isChecked && (!activeSession.trackBadgePickup || isBadge)
+                            ? 'bg-emerald-50/40'
+                            : 'hover:bg-slate-50'
+                        }`}
+                      >
+                        <td className="px-2.5 py-2 text-center font-mono text-slate-400">
+                          {idx + 1}
+                        </td>
+                        <td className="px-2.5 py-2">
+                          <div className="font-mono font-bold text-slate-800">{reg.studentCode}</div>
+                          <div className="text-[10.5px] text-slate-500 flex items-center gap-1">
+                            <span>กลุ่ม {reg.groupNumber || '-'}</span>
+                            {reg.groupSpecificCode && (
+                              <span className="font-mono text-purple-700 font-bold">
+                                ({reg.groupSpecificCode})
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                        <td className="px-2.5 py-2">
+                          <div className="font-bold text-slate-900">{reg.studentName}</div>
+                          <div className="text-[10.5px] text-slate-500">
+                            {reg.major || '-'}
+                            {reg.vasa ? ` • ${reg.vasa} พรรษา` : ''}
+                          </div>
+                        </td>
+                        <td className="px-2.5 py-2 text-center">
+                          {reg.seatNumber ? (
+                            <span className="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-800 border border-indigo-200 font-mono font-bold text-[11px]">
+                              {reg.seatNumber}
+                            </span>
+                          ) : (
+                            <span className="text-slate-300">-</span>
+                          )}
+                        </td>
+
+                        {activeSession.trackBadgePickup && (
+                          <td className="px-2.5 py-2 text-center">
+                            <button
+                              type="button"
+                              disabled={isRowSaving}
+                              onClick={() =>
+                                persistRecords([
+                                  { registrationId: reg.id, badgeReceived: !isBadge },
+                                ])
+                              }
+                              className={`w-full px-2.5 py-1.5 rounded-xl font-bold text-[11px] transition cursor-pointer flex flex-col items-center justify-center border ${
+                                isBadge
+                                  ? 'bg-amber-500 hover:bg-amber-600 text-white border-amber-600 shadow-2xs'
+                                  : 'bg-white hover:bg-amber-50 text-slate-600 border-slate-300'
+                              }`}
+                            >
+                              <span className="flex items-center gap-1">
+                                <CreditCard className="w-3 h-3" />
+                                <span>{isBadge ? 'รับบัตรแล้ว' : 'ยังไม่รับบัตร'}</span>
+                              </span>
+                              {isBadge && entry.badgeReceivedAt && (
+                                <span className="text-[9.5px] opacity-90 font-mono">
+                                  {entry.badgeReceivedAt.substring(0, 5)} น.
+                                </span>
+                              )}
+                            </button>
+                          </td>
+                        )}
+
+                        <td className="px-2.5 py-2 text-center">
+                          <button
+                            type="button"
+                            disabled={isRowSaving}
+                            onClick={() =>
+                              persistRecords([
+                                { registrationId: reg.id, checkedIn: !isChecked },
+                              ])
+                            }
+                            className={`w-full px-2.5 py-1.5 rounded-xl font-bold text-[11px] transition cursor-pointer flex flex-col items-center justify-center border ${
+                              isChecked
+                                ? 'bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-700 shadow-2xs'
+                                : 'bg-white hover:bg-emerald-50 text-slate-600 border-slate-300'
+                            }`}
+                          >
+                            <span className="flex items-center gap-1">
+                              <CheckCircle2 className="w-3 h-3" />
+                              <span>{isChecked ? 'เข้าร่วมแล้ว' : 'รอเช็คชื่อ'}</span>
+                            </span>
+                            {isChecked && entry.checkedInAt && (
+                              <span className="text-[9.5px] opacity-90 font-mono">
+                                {entry.checkedInAt.substring(0, 5)} น.
+                              </span>
+                            )}
+                          </button>
+                        </td>
+
+                        {activeSession.trackBadgePickup && (
+                          <td className="px-2.5 py-2 text-center">
+                            <button
+                              type="button"
+                              disabled={isRowSaving || isBoth}
+                              onClick={() =>
+                                persistRecords([
+                                  {
+                                    registrationId: reg.id,
+                                    badgeReceived: true,
+                                    checkedIn: true,
+                                  },
+                                ])
+                              }
+                              className={`px-2 py-1.5 rounded-xl font-bold text-[11px] transition cursor-pointer inline-flex items-center gap-1 ${
+                                isBoth
+                                  ? 'bg-emerald-100 text-emerald-700 cursor-default'
+                                  : 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-2xs'
+                              }`}
+                              title="ติ๊กรับบัตรและเช็คเข้าร่วมพร้อมกันใน 1 คลิก"
+                            >
+                              <Zap className="w-3 h-3" />
+                              <span>{isBoth ? 'ครบแล้ว' : 'ทั้งคู่'}</span>
+                            </button>
+                          </td>
+                        )}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Add / Edit Special Session Modal */}
+      <SpecialSessionConfigModal
+        isOpen={Boolean(configModalSession)}
+        onClose={() => setConfigModalSession(null)}
+        initialSession={configModalSession}
+        isNew={isNewSessionModal}
+        canDelete={sessions.length > 1}
+        isSaving={isSavingConfig}
+        onSave={handleSaveSessionConfig}
+        onDelete={handleDeleteSessionConfig}
+      />
+    </div>
+  );
+};

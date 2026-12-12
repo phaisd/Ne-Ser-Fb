@@ -10,6 +10,8 @@ import {
   batchVipassanaOfflineSync,
   batchApproveAndIssueVipassanaCertificates,
   updateVipassanaEvaluationStatus,
+  saveSpecialSessionAttendance,
+  recordSpecialSessionScanCheckin,
 } from '@/services';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -201,6 +203,77 @@ export async function handleVipassanaAction(
           : decision === 'NOT_PASS'
           ? `ปรับผลการประเมินเป็น "ไม่ผ่าน" สำเร็จ (${result.updatedCount} รายการ)`
           : `คืนค่าผลการประเมินเป็นคำนวณตามเกณฑ์สำเร็จ (${result.updatedCount} รายการ)`,
+    });
+  }
+
+  // Save Special Session Attendance (พิธีเปิด / รับบัตรวันแรก / บรรยายพิเศษ)
+  if (action === 'save_special_session_attendance') {
+    const staffAuth = requireStaffOrInstructor(request);
+    if (staffAuth.response) return staffAuth.response;
+
+    const { eventId, sessionId, records, recordedBy } = body;
+    if (!eventId || !sessionId || !Array.isArray(records)) {
+      return NextResponse.json(
+        { success: false, error: 'ข้อมูลไม่ครบถ้วน (ต้องการ eventId, sessionId, records)' },
+        { status: 400 }
+      );
+    }
+
+    const result = await saveSpecialSessionAttendance({
+      eventId,
+      sessionId,
+      recordedBy: recordedBy || staffAuth.user?.name || staffAuth.user?.email || 'STAFF',
+      records,
+    });
+
+    return NextResponse.json({
+      success: result.success,
+      data: result,
+      message: `บันทึกข้อมูลการเข้าร่วมกิจกรรมพิเศษสำเร็จ (${result.updatedCount} รายการ)`,
+    });
+  }
+
+  // Live QR Scan for Special Session (พิธีเปิด / รับบัตร / บรรยายพิเศษ)
+  if (action === 'special_session_scan_checkin') {
+    const staffAuth = requireStaffOrInstructor(request);
+    let scannerName = staffAuth.user?.name || staffAuth.user?.email;
+    if (staffAuth.response) {
+      if (body.recordedBy && String(body.recordedBy).trim()) {
+        scannerName = String(body.recordedBy).trim();
+      } else {
+        return staffAuth.response;
+      }
+    }
+
+    const { eventId, sessionId, studentCodeOrId, mode, checkInTime } = body;
+    if (!eventId || !sessionId || !studentCodeOrId) {
+      return NextResponse.json(
+        { success: false, error: 'ข้อมูลไม่ครบถ้วน (ต้องการ eventId, sessionId, studentCodeOrId)' },
+        { status: 400 }
+      );
+    }
+
+    const result = await recordSpecialSessionScanCheckin({
+      eventId,
+      sessionId,
+      studentCodeOrId,
+      mode: mode === 'BADGE' || mode === 'BOTH' ? mode : 'CHECKIN',
+      checkInTime,
+      recordedBy: scannerName || 'STAFF_SCANNER',
+    });
+
+    if (!result.success) {
+      return NextResponse.json({ success: false, error: result.error }, { status: 404 });
+    }
+
+    return NextResponse.json({
+      success: true,
+      isAlreadyCheckedIn: result.isAlreadyCheckedIn,
+      firstCheckInTime: result.firstCheckInTime,
+      registration: result.registration,
+      message: result.isAlreadyCheckedIn
+        ? `นิสิต ${result.registration?.studentName} บันทึกในรอบนี้ไปแล้ว (${result.firstCheckInTime || ''})`
+        : `บันทึกสำเร็จ: ${result.registration?.studentName}`,
     });
   }
 

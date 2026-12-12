@@ -1,4 +1,4 @@
-import { EventRegistration, SatipatthanaChecklist } from '@/types';
+import { EventRegistration, SatipatthanaChecklist, SpecialSessionAttendanceEntry } from '@/types';
 import { toBuddhistYear } from '@/lib/utils/formatters';
 import { readLocalJson, writeLocalJson, getSheetsClient } from '../storageHelper';
 import { getEvents } from './eventCoreService';
@@ -63,6 +63,9 @@ export async function syncUpdatedRegistrationsToSheets(updatedRegs: EventRegistr
       if (reg.certificateIssued !== undefined) extraMeta.certificateIssued = reg.certificateIssued;
       if (reg.certificateDocNo) extraMeta.certificateDocNo = reg.certificateDocNo;
       if (reg.certificateIssuedAt) extraMeta.certificateIssuedAt = reg.certificateIssuedAt;
+      if (reg.specialSessions && Object.keys(reg.specialSessions).length > 0) {
+        extraMeta.specialSessions = reg.specialSessions;
+      }
       if (reg.updatedAt) extraMeta.updatedAt = reg.updatedAt;
 
       updateBatches.push({
@@ -540,4 +543,183 @@ export async function updateVipassanaEvaluationStatus(params: {
   writeLocalJson('event_registrations.json', localRegs);
   await syncUpdatedRegistrationsToSheets(updatedRegs);
   return { success: true, updatedCount: updatedRegs.length };
+}
+
+export interface SaveSpecialSessionAttendancePayload {
+  eventId: string;
+  sessionId: string;
+  recordedBy?: string;
+  records: Array<{
+    registrationId: string;
+    checkedIn?: boolean;
+    checkedInAt?: string;
+    badgeReceived?: boolean;
+    badgeReceivedAt?: string;
+    status?: SpecialSessionAttendanceEntry['status'];
+    remark?: string;
+  }>;
+}
+
+export async function saveSpecialSessionAttendance(
+  payload: SaveSpecialSessionAttendancePayload
+): Promise<{ success: boolean; updatedCount: number }> {
+  const { eventId, sessionId, recordedBy, records } = payload;
+  if (!eventId || !sessionId || !Array.isArray(records) || records.length === 0) {
+    return { success: false, updatedCount: 0 };
+  }
+
+  const local = await loadAndHydrateRegistrations();
+  const recordMap = new Map(records.map((r) => [r.registrationId, r]));
+  const now = new Date();
+  const nowIso = now.toISOString();
+  const nowTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
+  const updatedRegs: EventRegistration[] = [];
+
+  local.forEach((reg) => {
+    if (reg.eventId !== eventId) return;
+    const rec = recordMap.get(reg.id);
+    if (!rec) return;
+
+    if (!reg.specialSessions) reg.specialSessions = {};
+    const prev: SpecialSessionAttendanceEntry = reg.specialSessions[sessionId] || {};
+
+    const nextEntry: SpecialSessionAttendanceEntry = { ...prev };
+
+    if (rec.checkedIn !== undefined) {
+      nextEntry.checkedIn = rec.checkedIn;
+      if (rec.checkedIn) {
+        nextEntry.checkedInAt = rec.checkedInAt || prev.checkedInAt || nowTime;
+        nextEntry.checkedInBy = recordedBy || prev.checkedInBy || 'STAFF';
+        nextEntry.status = rec.status || prev.status || 'PRESENT';
+      } else {
+        delete nextEntry.checkedInAt;
+        delete nextEntry.checkedInBy;
+        if (rec.status) {
+          nextEntry.status = rec.status;
+        } else {
+          delete nextEntry.status;
+        }
+      }
+    } else if (rec.status !== undefined) {
+      nextEntry.status = rec.status;
+    }
+
+    if (rec.badgeReceived !== undefined) {
+      nextEntry.badgeReceived = rec.badgeReceived;
+      if (rec.badgeReceived) {
+        nextEntry.badgeReceivedAt = rec.badgeReceivedAt || prev.badgeReceivedAt || nowTime;
+        nextEntry.badgeReceivedBy = recordedBy || prev.badgeReceivedBy || 'STAFF';
+      } else {
+        delete nextEntry.badgeReceivedAt;
+        delete nextEntry.badgeReceivedBy;
+      }
+    }
+
+    if (rec.remark !== undefined) {
+      nextEntry.remark = rec.remark;
+    }
+
+    reg.specialSessions[sessionId] = nextEntry;
+    reg.updatedAt = nowIso;
+    updatedRegs.push(reg);
+  });
+
+  if (updatedRegs.length > 0) {
+    writeLocalJson('event_registrations.json', local);
+    await syncUpdatedRegistrationsToSheets(updatedRegs);
+  }
+
+  return { success: true, updatedCount: updatedRegs.length };
+}
+
+export async function recordSpecialSessionScanCheckin(params: {
+  eventId: string;
+  sessionId: string;
+  studentCodeOrId: string;
+  mode?: 'CHECKIN' | 'BADGE' | 'BOTH';
+  checkInTime?: string;
+  recordedBy?: string;
+}): Promise<{
+  success: boolean;
+  error?: string;
+  registration?: EventRegistration;
+  isAlreadyCheckedIn?: boolean;
+  firstCheckInTime?: string;
+}> {
+  const { eventId, sessionId, studentCodeOrId, mode = 'CHECKIN', recordedBy } = params;
+  let cleanInput = String(studentCodeOrId || '').trim();
+
+  if (cleanInput.startsWith('{') && cleanInput.endsWith('}')) {
+    try {
+      const parsed = JSON.parse(cleanInput);
+      cleanInput = String(parsed.studentCode || parsed.code || parsed.id || cleanInput).trim();
+    } catch {}
+  }
+  if (cleanInput.includes(':')) {
+    const parts = cleanInput.split(':');
+    cleanInput = parts[parts.length - 1].trim();
+  }
+
+  if (!cleanInput) {
+    return { success: false, error: 'รหัสประจำตัวหรือรหัสลงทะเบียนไม่ถูกต้อง' };
+  }
+
+  const cleanLower = cleanInput.toLowerCase();
+  const local = await loadAndHydrateRegistrations();
+  const reg = local.find(
+    (r) =>
+      r.eventId === eventId &&
+      (r.id === cleanInput ||
+        (r.groupSpecificCode && r.groupSpecificCode.trim().toLowerCase() === cleanLower) ||
+        (r.studentCode && r.studentCode.trim().toLowerCase() === cleanLower))
+  );
+
+  if (!reg) {
+    return { success: false, error: `ไม่พบข้อมูลนิสิต (${cleanInput}) ในโครงการนี้` };
+  }
+
+  const now = new Date();
+  const nowIso = now.toISOString();
+  const nowTime =
+    params.checkInTime ||
+    `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
+
+  if (!reg.specialSessions) reg.specialSessions = {};
+  const prev: SpecialSessionAttendanceEntry = reg.specialSessions[sessionId] || {};
+
+  const alreadyChecked =
+    mode === 'BADGE'
+      ? Boolean(prev.badgeReceived)
+      : mode === 'BOTH'
+      ? Boolean(prev.checkedIn && prev.badgeReceived)
+      : Boolean(prev.checkedIn);
+
+  const firstTime =
+    mode === 'BADGE' ? prev.badgeReceivedAt || nowTime : prev.checkedInAt || prev.badgeReceivedAt || nowTime;
+
+  const nextEntry: SpecialSessionAttendanceEntry = { ...prev };
+  if (mode === 'CHECKIN' || mode === 'BOTH') {
+    nextEntry.checkedIn = true;
+    nextEntry.checkedInAt = prev.checkedInAt || nowTime;
+    nextEntry.checkedInBy = prev.checkedInBy || recordedBy || 'LIVE_SCANNER';
+    nextEntry.status = prev.status || 'PRESENT';
+  }
+  if (mode === 'BADGE' || mode === 'BOTH') {
+    nextEntry.badgeReceived = true;
+    nextEntry.badgeReceivedAt = prev.badgeReceivedAt || nowTime;
+    nextEntry.badgeReceivedBy = prev.badgeReceivedBy || recordedBy || 'LIVE_SCANNER';
+  }
+
+  reg.specialSessions[sessionId] = nextEntry;
+  reg.updatedAt = nowIso;
+
+  writeLocalJson('event_registrations.json', local);
+  await syncUpdatedRegistrationsToSheets([reg]);
+
+  return {
+    success: true,
+    registration: reg,
+    isAlreadyCheckedIn: alreadyChecked,
+    firstCheckInTime: firstTime,
+  };
 }

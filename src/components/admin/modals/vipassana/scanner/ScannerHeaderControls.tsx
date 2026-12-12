@@ -11,13 +11,27 @@ import {
   ChevronDown,
   ChevronUp,
 } from 'lucide-react';
-import type { StudentEvent, EventRegistration } from '@/types/event';
+import type { StudentEvent, EventRegistration, SpecialSessionConfig } from '@/types/event';
 import { formatGroupDisplay } from '@/lib/events/groupImport';
 import { computeEventDayDateInfo, computeEventTotalDays } from '../attendanceEvalHelpers';
-import { PERIOD_CONFIG, type PeriodKey } from './types';
+import {
+  PERIOD_CONFIG,
+  type PeriodKey,
+  type ScannerSessionMode,
+  type SpecialScanActionMode,
+} from './types';
+import { SPECIAL_SESSION_TYPE_META, formatThaiDateDisplay } from '../specialSessionsHelpers';
 
 export interface ScannerHeaderControlsProps {
   event: StudentEvent;
+  scannerMode?: ScannerSessionMode;
+  setScannerMode?: (mode: ScannerSessionMode) => void;
+  specialSessions?: SpecialSessionConfig[];
+  selectedSpecialSessionId?: string;
+  setSelectedSpecialSessionId?: (id: string) => void;
+  activeSpecialSession?: SpecialSessionConfig;
+  specialScanAction?: SpecialScanActionMode;
+  setSpecialScanAction?: (mode: SpecialScanActionMode) => void;
   selectedPeriod: PeriodKey;
   setSelectedPeriod: (period: PeriodKey) => void;
   selectedDayNumber: number;
@@ -53,6 +67,14 @@ export interface ScannerHeaderControlsProps {
 
 export const ScannerHeaderControls: React.FC<ScannerHeaderControlsProps> = ({
   event,
+  scannerMode = 'MEDITATION_4P',
+  setScannerMode,
+  specialSessions = [],
+  selectedSpecialSessionId,
+  setSelectedSpecialSessionId,
+  activeSpecialSession,
+  specialScanAction = 'CHECKIN',
+  setSpecialScanAction,
   selectedPeriod,
   setSelectedPeriod,
   selectedDayNumber,
@@ -117,7 +139,9 @@ export const ScannerHeaderControls: React.FC<ScannerHeaderControlsProps> = ({
             </span>
           </div>
           <h3 className="font-extrabold text-sm sm:text-lg tracking-tight truncate">
-            สแกนเช็คชื่อปฏิบัติธรรม 4 รอบ ({PERIOD_CONFIG[selectedPeriod].nameTh})
+            {scannerMode === 'SPECIAL_SESSION' && activeSpecialSession
+              ? `สแกนกิจกรรมพิเศษ: ${activeSpecialSession.title}`
+              : `สแกนเช็คชื่อปฏิบัติธรรม 4 รอบ (${PERIOD_CONFIG[selectedPeriod].nameTh})`}
           </h3>
           <p className="hidden sm:block text-xs text-purple-200/80 line-clamp-1">
             {event.title}
@@ -206,27 +230,57 @@ export const ScannerHeaderControls: React.FC<ScannerHeaderControlsProps> = ({
               </select>
             </div>
 
-            {/* Day Selector */}
-            <div className="flex items-center gap-1 bg-white px-2 py-1 rounded-xl border border-slate-300 shadow-2xs">
-              <span className="font-bold text-slate-700">วันที่:</span>
-              <select
-                value={selectedDayNumber}
-                onChange={(e) => setSelectedDayNumber(parseInt(e.target.value, 10))}
-                className="bg-transparent font-bold text-amber-950 focus:outline-hidden cursor-pointer"
-              >
-                {Array.from(
-                  { length: computeEventTotalDays(event.startDate, event.endDate, 12) },
-                  (_, i) => i + 1
-                ).map((d) => {
-                  const info = computeEventDayDateInfo(event.startDate, d);
-                  return (
-                    <option key={d} value={d}>
-                      วันที่ {d} ({info.dayOfMonth} {info.monthShortTh})
-                    </option>
-                  );
-                })}
-              </select>
-            </div>
+            {/* Mode Switcher: 4-Period vs Special Session */}
+            {setScannerMode && (
+              <div className="inline-flex items-center p-0.5 bg-slate-200/80 rounded-xl border border-slate-300/60">
+                <button
+                  type="button"
+                  onClick={() => setScannerMode('MEDITATION_4P')}
+                  className={`px-2 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer whitespace-nowrap ${
+                    scannerMode === 'MEDITATION_4P'
+                      ? 'bg-purple-700 text-white shadow-2xs'
+                      : 'text-slate-700 hover:bg-white/60'
+                  }`}
+                >
+                  🧘 4 รอบปกติ
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setScannerMode('SPECIAL_SESSION')}
+                  className={`px-2 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer whitespace-nowrap ${
+                    scannerMode === 'SPECIAL_SESSION'
+                      ? 'bg-amber-600 text-white shadow-2xs'
+                      : 'text-slate-700 hover:bg-white/60'
+                  }`}
+                >
+                  🙏 พิธีเปิด/บรรยายพิเศษ
+                </button>
+              </div>
+            )}
+
+            {/* Day Selector (Only in 4-Period mode) */}
+            {scannerMode === 'MEDITATION_4P' && (
+              <div className="flex items-center gap-1 bg-white px-2 py-1 rounded-xl border border-slate-300 shadow-2xs">
+                <span className="font-bold text-slate-700">วันที่:</span>
+                <select
+                  value={selectedDayNumber}
+                  onChange={(e) => setSelectedDayNumber(parseInt(e.target.value, 10))}
+                  className="bg-transparent font-bold text-amber-950 focus:outline-hidden cursor-pointer"
+                >
+                  {Array.from(
+                    { length: computeEventTotalDays(event.startDate, event.endDate, 12) },
+                    (_, i) => i + 1
+                  ).map((d) => {
+                    const info = computeEventDayDateInfo(event.startDate, d);
+                    return (
+                      <option key={d} value={d}>
+                        วันที่ {d} ({info.dayOfMonth} {info.monthShortTh})
+                      </option>
+                    );
+                  })}
+                </select>
+              </div>
+            )}
 
             <span className="px-2 py-0.5 rounded-lg bg-purple-100 text-purple-900 font-mono font-bold text-[11px]">
               {stats.checkedCount}/{stats.total} ({stats.percent}%)
@@ -277,8 +331,75 @@ export const ScannerHeaderControls: React.FC<ScannerHeaderControlsProps> = ({
           </div>
         </div>
 
-        {/* Collapsible Row: 4-Period Switcher */}
-        {!isToolbarCollapsed && (
+        {/* Collapsible Row: 4-Period Switcher OR Special Session Selector */}
+        {!isToolbarCollapsed && scannerMode === 'SPECIAL_SESSION' ? (
+          <div className="flex flex-wrap items-center justify-between gap-2 p-1.5 bg-amber-50/90 border border-amber-200 rounded-xl">
+            <div className="flex items-center gap-1.5 flex-wrap flex-1 min-w-0">
+              <span className="font-extrabold text-amber-950 text-[11px] shrink-0">
+                กิจกรรมพิเศษ:
+              </span>
+              <select
+                value={selectedSpecialSessionId || ''}
+                onChange={(e) => {
+                  const id = e.target.value;
+                  if (setSelectedSpecialSessionId) setSelectedSpecialSessionId(id);
+                  const found = specialSessions.find((s) => s.id === id);
+                  if (setSpecialScanAction) {
+                    setSpecialScanAction(found?.trackBadgePickup ? 'BOTH' : 'CHECKIN');
+                  }
+                }}
+                className="flex-1 min-w-[180px] max-w-md bg-white px-2.5 py-1 rounded-lg border border-amber-300 font-bold text-slate-900 text-xs outline-none cursor-pointer"
+              >
+                {specialSessions.map((s) => {
+                  const meta = SPECIAL_SESSION_TYPE_META[s.type] || SPECIAL_SESSION_TYPE_META.CUSTOM;
+                  return (
+                    <option key={s.id} value={s.id}>
+                      {meta.icon} {s.title} ({formatThaiDateDisplay(s.date, { shortMonth: true })})
+                    </option>
+                  );
+                })}
+              </select>
+            </div>
+
+            {activeSpecialSession?.trackBadgePickup && setSpecialScanAction && (
+              <div className="inline-flex items-center gap-1 bg-white p-0.5 rounded-lg border border-amber-300">
+                <button
+                  type="button"
+                  onClick={() => setSpecialScanAction('BOTH')}
+                  className={`px-2 py-0.5 rounded-md text-[11px] font-bold transition cursor-pointer ${
+                    specialScanAction === 'BOTH'
+                      ? 'bg-amber-600 text-white shadow-2xs'
+                      : 'text-slate-700 hover:bg-amber-50'
+                  }`}
+                >
+                  ⚡ รับบัตร+เข้าร่วม
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSpecialScanAction('CHECKIN')}
+                  className={`px-2 py-0.5 rounded-md text-[11px] font-bold transition cursor-pointer ${
+                    specialScanAction === 'CHECKIN'
+                      ? 'bg-emerald-600 text-white shadow-2xs'
+                      : 'text-slate-700 hover:bg-emerald-50'
+                  }`}
+                >
+                  🙏 เช็คเข้าร่วม
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSpecialScanAction('BADGE')}
+                  className={`px-2 py-0.5 rounded-md text-[11px] font-bold transition cursor-pointer ${
+                    specialScanAction === 'BADGE'
+                      ? 'bg-indigo-600 text-white shadow-2xs'
+                      : 'text-slate-700 hover:bg-indigo-50'
+                  }`}
+                >
+                  🪪 รับบัตรอย่างเดียว
+                </button>
+              </div>
+            )}
+          </div>
+        ) : !isToolbarCollapsed ? (
           <div className="grid grid-cols-4 sm:flex sm:items-center gap-1 p-1 bg-slate-200/70 rounded-xl">
             {(Object.keys(PERIOD_CONFIG) as PeriodKey[]).map((pkey) => {
               const conf = PERIOD_CONFIG[pkey];
@@ -302,7 +423,7 @@ export const ScannerHeaderControls: React.FC<ScannerHeaderControlsProps> = ({
               );
             })}
           </div>
-        )}
+        ) : null}
 
         {/* Advanced Controls */}
         {!isToolbarCollapsed && showAdvancedControls && (

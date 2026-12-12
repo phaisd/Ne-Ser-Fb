@@ -134,6 +134,7 @@ export async function batchImportEventRegistrations(
               certificateIssued: extraMeta.certificateIssued,
               certificateDocNo: extraMeta.certificateDocNo,
               certificateIssuedAt: extraMeta.certificateIssuedAt,
+              specialSessions: extraMeta.specialSessions,
               dailyAttendance: parsedAttendance,
               vipassanaInterviews: parsedInterviews,
               attendedDays: parsedAttendedDays,

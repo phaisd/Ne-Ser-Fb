@@ -9,6 +9,7 @@ import {
   ChevronDown,
   ChevronUp,
   Palette,
+  HelpCircle,
 } from 'lucide-react';
 import { INSPECTION_PERIODS, type InspectionPeriodKey } from './types';
 
@@ -52,6 +53,9 @@ export interface SeatMapStatsBarProps {
   stats: SeatingStatsData;
   onDeduplicateRegistrations: () => void;
   isDeduplicating: boolean;
+  onOpenUsageGuide?: () => void;
+  isMobileCompactChrome?: boolean;
+  onToggleMobileCompactChrome?: () => void;
 }
 
 export const SeatMapStatsBar: React.FC<SeatMapStatsBarProps> = ({
@@ -67,56 +71,178 @@ export const SeatMapStatsBar: React.FC<SeatMapStatsBarProps> = ({
   stats,
   onDeduplicateRegistrations,
   isDeduplicating,
+  onOpenUsageGuide,
+  isMobileCompactChrome = false,
+  onToggleMobileCompactChrome,
 }) => {
-  const [isStatsExpanded, setIsStatsExpanded] = useState(true);
-  const [isLegendExpanded, setIsLegendExpanded] = useState(true);
+  // Collapse stats & legend by default on mobile so the seat map gets maximum vertical space
+  const [isStatsExpanded, setIsStatsExpanded] = useState<boolean>(() => {
+    if (typeof window !== 'undefined') return window.innerWidth >= 768;
+    return true;
+  });
+  const [isLegendExpanded, setIsLegendExpanded] = useState<boolean>(() => {
+    if (typeof window !== 'undefined') return window.innerWidth >= 768;
+    return true;
+  });
 
   return (
     <>
       {/* Daily & Period Inspection Bar */}
-      <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white px-3 sm:px-4 py-2 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-2 border-b border-indigo-950 shrink-0">
-        {/* Day selection on Mobile: Clean native dropdown with explicit high-contrast options */}
-        <div className="flex md:hidden items-center gap-2 w-full">
-          <span className="text-[11px] font-bold text-amber-300 shrink-0 flex items-center gap-1">
-            <Calendar className="w-3.5 h-3.5 text-amber-400" />
-            <span>ตรวจรายวัน:</span>
-          </span>
-          <div className="relative flex-1">
-            <select
-              value={inspectionDay}
-              onChange={(e) => {
-                const val = e.target.value;
-                setInspectionDay(val === 'ALL' ? 'ALL' : Number(val));
-              }}
-              style={{ colorScheme: 'dark' }}
-              className="w-full bg-slate-800 text-amber-300 font-bold text-xs px-3 py-1.5 rounded-lg border border-indigo-400 focus:outline-none focus:ring-2 focus:ring-amber-400 appearance-none cursor-pointer pr-8 shadow-xs"
-            >
-              <option
-                value="ALL"
-                className="bg-slate-900 text-amber-300 font-bold py-2"
-                style={{ backgroundColor: '#0f172a', color: '#fcd34d' }}
+      <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white px-2.5 sm:px-4 py-1.5 sm:py-2 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-1.5 sm:gap-2 border-b border-indigo-950 shrink-0">
+        {/* MOBILE ONLY: Ultra-compact single-row Day + Period dropdowns + Menu toggle */}
+        <div className="flex md:hidden flex-col gap-1.5 w-full">
+          <div className="flex items-center gap-1.5 w-full">
+            {/* Day dropdown */}
+            <div className="relative flex-1 min-w-0">
+              <select
+                value={inspectionDay}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setInspectionDay(val === 'ALL' ? 'ALL' : Number(val));
+                }}
+                style={{ colorScheme: 'dark' }}
+                className="w-full bg-slate-800 text-amber-300 font-bold text-xs px-2.5 py-1.5 rounded-lg border border-indigo-400 focus:outline-none focus:ring-2 focus:ring-amber-400 appearance-none cursor-pointer pr-7 shadow-xs truncate"
               >
-                📋 ผังรวม (ตลอดโครงการ)
-              </option>
-              {Array.from({ length: totalDays }, (_, idx) => {
-                const dNum = idx + 1;
-                return (
-                  <option
-                    key={dNum}
-                    value={dNum}
-                    className="bg-slate-900 text-white font-semibold py-2"
-                    style={{ backgroundColor: '#0f172a', color: '#ffffff' }}
-                  >
-                    📅 วันที่ {dNum}
-                  </option>
-                );
-              })}
-            </select>
-            <ChevronDown className="w-4 h-4 text-amber-300 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <option
+                  value="ALL"
+                  className="bg-slate-900 text-amber-300 font-bold"
+                  style={{ backgroundColor: '#0f172a', color: '#fcd34d' }}
+                >
+                  📋 ผังรวม
+                </option>
+                {Array.from({ length: totalDays }, (_, idx) => {
+                  const dNum = idx + 1;
+                  return (
+                    <option
+                      key={dNum}
+                      value={dNum}
+                      className="bg-slate-900 text-white font-semibold"
+                      style={{ backgroundColor: '#0f172a', color: '#ffffff' }}
+                    >
+                      📅 วันที่ {dNum}
+                    </option>
+                  );
+                })}
+              </select>
+              <ChevronDown className="w-3.5 h-3.5 text-amber-300 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
+            </div>
+
+            {/* Period dropdown (side-by-side on the SAME row when a day is selected!) */}
+            {inspectionDay !== 'ALL' && (
+              <div className="relative flex-1 min-w-0">
+                <select
+                  value={inspectionPeriod}
+                  onChange={(e) => setInspectionPeriod(e.target.value as InspectionPeriodKey)}
+                  style={{ colorScheme: 'dark' }}
+                  className="w-full bg-emerald-700 text-white font-bold text-xs px-2.5 py-1.5 rounded-lg border border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-300 appearance-none cursor-pointer pr-7 shadow-xs truncate"
+                >
+                  {INSPECTION_PERIODS.map((period) => (
+                    <option
+                      key={period.id}
+                      value={period.id}
+                      className="bg-slate-900 text-white font-semibold"
+                      style={{ backgroundColor: '#0f172a', color: '#ffffff' }}
+                    >
+                      {period.icon} {period.nameTh}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="w-3.5 h-3.5 text-emerald-100 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
+              </div>
+            )}
+
+            {/* Mobile Toggle Show/Hide Upper Menus (Zone/Search/Tools/Stats) */}
+            {onToggleMobileCompactChrome && (
+              <button
+                type="button"
+                onClick={onToggleMobileCompactChrome}
+                className={`px-2 py-1.5 rounded-lg text-[11px] font-bold flex items-center gap-0.5 cursor-pointer shrink-0 border transition ${
+                  isMobileCompactChrome
+                    ? 'bg-amber-400 text-slate-950 border-amber-300 shadow-xs'
+                    : 'bg-white/10 text-slate-200 border-white/20'
+                }`}
+                title={isMobileCompactChrome ? 'แสดงแถบโซน ค้นหา และสถิติ' : 'ซ่อนแถบเมนูด้านบนเพื่อดูผังที่นั่งเต็มจอ'}
+              >
+                {isMobileCompactChrome ? (
+                  <>
+                    <ChevronDown className="w-3.5 h-3.5" />
+                    <span>เมนู</span>
+                  </>
+                ) : (
+                  <>
+                    <ChevronUp className="w-3.5 h-3.5" />
+                    <span>เต็มจอ</span>
+                  </>
+                )}
+              </button>
+            )}
           </div>
+
+          {/* Mobile Slim Live Summary + Quick Action Strip (1 compact row only!) */}
+          {inspectionDay !== 'ALL' ? (
+            <div className="flex items-center justify-between gap-1.5 text-[10.5px]">
+              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap min-w-0">
+                <span className="px-1.5 py-0.5 rounded bg-blue-500/25 text-blue-200 border border-blue-400/30 font-bold">
+                  สแกน {dailyStats?.scannedTotal || 0}
+                </span>
+                <span className="px-1.5 py-0.5 rounded bg-emerald-500/25 text-emerald-200 border border-emerald-400/30 font-bold">
+                  อยู่ {dailyStats?.presentInSeat || 0}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => (dailyStats?.absentFromSeat || 0) > 0 && onOpenAbsentReport()}
+                  className={`px-1.5 py-0.5 rounded font-black ${
+                    (dailyStats?.absentFromSeat || 0) > 0
+                      ? 'bg-rose-600 text-white animate-pulse cursor-pointer'
+                      : 'bg-white/10 text-slate-300'
+                  }`}
+                >
+                  🚨 ว่าง {dailyStats?.absentFromSeat || 0}
+                </button>
+              </div>
+
+              <div className="flex items-center gap-1 shrink-0">
+                <button
+                  type="button"
+                  onClick={onMarkAllScannedOccupied}
+                  disabled={isSavingInspection}
+                  className="px-2 py-0.5 text-[10.5px] font-bold bg-emerald-600 hover:bg-emerald-500 text-white rounded-md flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                >
+                  <CheckCheck className="w-3 h-3" />
+                  <span>อยู่ครบ</span>
+                </button>
+                {onOpenUsageGuide && (
+                  <button
+                    type="button"
+                    onClick={onOpenUsageGuide}
+                    className="p-1 rounded-md bg-white/10 text-amber-300 cursor-pointer"
+                    title="วิธีตรวจที่นั่ง"
+                  >
+                    <HelpCircle className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div className="flex items-center justify-between gap-1.5 text-[10.5px] text-indigo-200/95">
+              <span className="truncate">
+                💡 เดินตรวจที่นั่ง? <strong className="text-amber-300">เลือกวันที่ 1–{totalDays}</strong> ด้านบน
+              </span>
+              {onOpenUsageGuide && (
+                <button
+                  type="button"
+                  onClick={onOpenUsageGuide}
+                  className="px-1.5 py-0.5 rounded bg-white/10 text-amber-200 font-bold flex items-center gap-0.5 shrink-0 cursor-pointer"
+                >
+                  <HelpCircle className="w-3 h-3" />
+                  <span>วิธีตรวจ</span>
+                </button>
+              )}
+            </div>
+          )}
         </div>
 
-        {/* Day selection on Desktop: Horizontal Buttons Strip */}
+        {/* DESKTOP ONLY: Day selection Horizontal Buttons Strip */}
         <div className="hidden md:flex items-center gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap">
           <span className="text-[11px] font-bold text-amber-300 shrink-0 flex items-center gap-1">
             <Calendar className="w-3.5 h-3.5 text-amber-400" />
@@ -155,9 +281,26 @@ export const SeatMapStatsBar: React.FC<SeatMapStatsBarProps> = ({
           })}
         </div>
 
-        {/* Period selection & quick batch inspection buttons */}
-        {inspectionDay !== 'ALL' && (
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap shrink-0 pt-1 md:pt-0 border-t md:border-t-0 border-white/10">
+        {/* DESKTOP ONLY: Period selection & quick batch inspection buttons */}
+        {inspectionDay === 'ALL' ? (
+          <div className="hidden md:flex items-center justify-end gap-2 shrink-0">
+            <span className="text-[11px] text-indigo-200/95 truncate">
+              💡 ต้องการเดินตรวจว่านิสิตนั่งประจำที่หรือไม่? <strong className="text-amber-300">เลือกวัน (วัน 1–{totalDays})</strong>
+            </span>
+            {onOpenUsageGuide && (
+              <button
+                type="button"
+                onClick={onOpenUsageGuide}
+                className="px-2 py-1 text-[11px] font-bold bg-white/10 hover:bg-white/20 text-amber-200 hover:text-white rounded-lg border border-white/15 transition flex items-center gap-1 cursor-pointer shrink-0"
+                title="ดูขั้นตอนการใช้งานระบบตรวจที่นั่ง"
+              >
+                <HelpCircle className="w-3.5 h-3.5 text-amber-300" />
+                <span>วิธีตรวจ</span>
+              </button>
+            )}
+          </div>
+        ) : (
+          <div className="hidden md:flex items-center gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap shrink-0">
             <span className="text-[11px] font-bold text-indigo-300 shrink-0 flex items-center gap-1">
               <Clock className="w-3.5 h-3.5 text-indigo-300" />
               <span>รอบ:</span>
@@ -191,8 +334,7 @@ export const SeatMapStatsBar: React.FC<SeatMapStatsBarProps> = ({
               title="ตั้งค่าให้นิสิตทุกคนที่สแกนแล้ว อยู่ที่นั่งครบทั้งหมด แล้วท่านค่อยแตะเฉพาะคนที่ไม่อยู่"
             >
               <CheckCheck className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">ถือว่าสแกนแล้วอยู่ครบ</span>
-              <span className="sm:hidden">อยู่ครบ</span>
+              <span>ถือว่าสแกนแล้วอยู่ครบ</span>
             </button>
 
             {dailyStats && dailyStats.absentFromSeat > 0 && (
@@ -206,12 +348,28 @@ export const SeatMapStatsBar: React.FC<SeatMapStatsBarProps> = ({
                 <span>🚨 สแกนแต่ไม่อยู่ {dailyStats.absentFromSeat} คน</span>
               </button>
             )}
+
+            {onOpenUsageGuide && (
+              <button
+                type="button"
+                onClick={onOpenUsageGuide}
+                className="px-2 py-1 text-[11px] font-bold bg-white/10 hover:bg-white/20 text-amber-200 hover:text-white rounded-lg border border-white/15 transition flex items-center gap-1 cursor-pointer shrink-0"
+                title="ดูขั้นตอนการเดินตรวจที่นั่งและความหมายของสี"
+              >
+                <HelpCircle className="w-3.5 h-3.5 text-amber-300" />
+                <span>วิธีตรวจ</span>
+              </button>
+            )}
           </div>
         )}
       </div>
 
-      {/* Stats & Legend Pill Banner */}
-      <div className="bg-white border-b border-slate-200 px-3 sm:px-4 py-2 flex flex-col gap-2 shrink-0 text-xs">
+      {/* Stats & Legend Pill Banner (Hidden on mobile when Compact Map View is active) */}
+      <div
+        className={`${
+          isMobileCompactChrome ? 'hidden md:flex' : 'flex'
+        } bg-white border-b border-slate-200 px-3 sm:px-4 py-1.5 sm:py-2 flex-col gap-1.5 sm:gap-2 shrink-0 text-xs`}
+      >
         {/* Stats Section Header with Expand/Collapse Button (ภาพ 2 กรอบสีน้ำเงิน) */}
         <div className="flex items-center justify-between gap-2">
           <button
@@ -330,6 +488,9 @@ export const SeatMapStatsBar: React.FC<SeatMapStatsBarProps> = ({
                     ⚠️ อยู่ที่นั่งแต่ไม่สแกน: {dailyStats?.unscannedPresent} คน
                   </span>
                 )}
+                <span className="text-[10.5px] text-indigo-700 bg-indigo-50/70 px-2 py-0.5 rounded-md border border-indigo-100">
+                  💡 แตะช่องที่นั่งบนผังเพื่อบันทึก &quot;นั่งอยู่ปกติ&quot; หรือ &quot;ที่นั่งว่าง (ไม่อยู่)&quot;
+                </span>
               </div>
             )}
           </>

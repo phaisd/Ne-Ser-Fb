@@ -22,6 +22,7 @@ import {
   ArrowLeft,
   Maximize2,
   Minimize2,
+  HelpCircle,
 } from 'lucide-react';
 import type { StudentEvent, EventSeatingConfig } from '@/types/event';
 import { ZONE_COLORS } from './types';
@@ -32,6 +33,7 @@ export interface SeatMapHeaderToolbarProps {
   onClose: () => void;
   onOpenSeatScanner?: (event: StudentEvent) => void;
   onOpenMobileQr: () => void;
+  onOpenUsageGuide?: () => void;
   isConfigDrawerOpen: boolean;
   setIsConfigDrawerOpen: (open: boolean) => void;
   message: { text: string; type: 'success' | 'error' } | null;
@@ -57,6 +59,8 @@ export interface SeatMapHeaderToolbarProps {
   assignedCount: number;
   isFullScreen?: boolean;
   onToggleFullScreen?: () => void;
+  isMobileCompactChrome?: boolean;
+  onToggleMobileCompactChrome?: () => void;
 }
 
 export const SeatMapHeaderToolbar: React.FC<SeatMapHeaderToolbarProps> = ({
@@ -65,6 +69,7 @@ export const SeatMapHeaderToolbar: React.FC<SeatMapHeaderToolbarProps> = ({
   onClose,
   onOpenSeatScanner,
   onOpenMobileQr,
+  onOpenUsageGuide,
   isConfigDrawerOpen,
   setIsConfigDrawerOpen,
   message,
@@ -90,6 +95,8 @@ export const SeatMapHeaderToolbar: React.FC<SeatMapHeaderToolbarProps> = ({
   assignedCount,
   isFullScreen = true,
   onToggleFullScreen,
+  isMobileCompactChrome = false,
+  onToggleMobileCompactChrome,
 }) => {
   // Action tools collapse/expand state (default to false on mobile, true on desktop)
   const [isToolsExpanded, setIsToolsExpanded] = React.useState<boolean>(() => {
@@ -133,6 +140,19 @@ export const SeatMapHeaderToolbar: React.FC<SeatMapHeaderToolbarProps> = ({
         </div>
 
         <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+          {onOpenUsageGuide && (
+            <button
+              type="button"
+              onClick={onOpenUsageGuide}
+              className="flex items-center gap-1 px-2.5 sm:px-3 py-1.5 text-xs font-bold bg-amber-400/20 hover:bg-amber-400/30 text-amber-200 hover:text-white rounded-lg transition border border-amber-300/40 cursor-pointer whitespace-nowrap"
+              title="เปิดคู่มือแนะนำการใช้งานแผนผังที่นั่งและการตรวจเช็คผู้เข้าที่นั่ง"
+            >
+              <HelpCircle className="w-3.5 h-3.5 text-amber-300" />
+              <span className="hidden sm:inline">คู่มือการใช้งาน</span>
+              <span className="sm:hidden">คู่มือ</span>
+            </button>
+          )}
+
           <button
             type="button"
             onClick={onOpenMobileQr}
@@ -221,14 +241,18 @@ export const SeatMapHeaderToolbar: React.FC<SeatMapHeaderToolbarProps> = ({
         </div>
       )}
 
-      {/* Toolbar Row 1: Zone Navigation & View / Search Controls */}
-      <div className="bg-slate-100 border-b border-slate-200/90 px-3 sm:px-4 py-1.5 flex flex-wrap items-center justify-between gap-2 shrink-0">
-        {/* Left: Zone Switcher Tabs */}
-        <div className="flex items-center gap-1.5 flex-wrap">
+      {/* Toolbar Row 1: Zone Navigation & View / Search Controls (Hidden on mobile when Compact Map View is active) */}
+      <div
+        className={`${
+          isMobileCompactChrome ? 'hidden md:flex' : 'flex'
+        } bg-slate-100 border-b border-slate-200/90 px-2.5 sm:px-4 py-1.5 flex-wrap items-center justify-between gap-1.5 sm:gap-2 shrink-0`}
+      >
+        {/* Left: Zone Switcher Tabs (Single-row horizontal scroll on mobile so it never stacks vertically) */}
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar flex-nowrap md:flex-wrap max-w-full pb-0.5 md:pb-0">
           <button
             type="button"
             onClick={() => setActiveZoneId('ALL')}
-            className={`px-3 py-1 text-xs font-bold rounded-lg transition cursor-pointer whitespace-nowrap shrink-0 ${
+            className={`px-2.5 sm:px-3 py-1 text-xs font-bold rounded-lg transition cursor-pointer whitespace-nowrap shrink-0 ${
               activeZoneId === 'ALL'
                 ? 'bg-slate-800 text-white shadow-xs'
                 : 'bg-white text-slate-700 hover:bg-slate-200 border border-slate-300'
@@ -258,16 +282,16 @@ export const SeatMapHeaderToolbar: React.FC<SeatMapHeaderToolbarProps> = ({
           })}
         </div>
 
-        {/* Right: Search Participant & Zoom Controls */}
-        <div className="flex items-center gap-2 flex-wrap">
-          <div className="relative shrink-0">
+        {/* Right: Search Participant & Zoom Controls (Single compact row on mobile) */}
+        <div className="flex items-center gap-1.5 sm:gap-2 w-full md:w-auto">
+          <div className="relative flex-1 md:flex-none min-w-0">
             <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
               type="text"
               placeholder="ค้นหาชื่อ/รหัส/ที่นั่ง..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-8 pr-3 py-1 text-xs rounded-lg border border-slate-300 focus:outline-hidden focus:ring-2 focus:ring-amber-500 bg-white w-44 sm:w-60 shadow-2xs"
+              className="pl-8 pr-6 py-1 text-xs rounded-lg border border-slate-300 focus:outline-hidden focus:ring-2 focus:ring-amber-500 bg-white w-full md:w-56 shadow-2xs"
             />
             {searchQuery && (
               <button
@@ -288,7 +312,7 @@ export const SeatMapHeaderToolbar: React.FC<SeatMapHeaderToolbarProps> = ({
             >
               <ZoomOut className="w-3.5 h-3.5" />
             </button>
-            <span className="text-[10px] font-bold px-1.5 text-slate-700 min-w-8 text-center">
+            <span className="text-[10px] font-bold px-1 text-slate-700 min-w-8 text-center">
               {Math.round(zoomLevel * 100)}%
             </span>
             <button
@@ -311,39 +335,55 @@ export const SeatMapHeaderToolbar: React.FC<SeatMapHeaderToolbarProps> = ({
         </div>
       </div>
 
-      {/* Toolbar Row 2 Header / Collapse-Expand Toggle Bar (กรอบสีแดง ยุบ/คลี่ออกได้) */}
-      <div className="bg-slate-100 border-b border-slate-200 px-3 sm:px-4 py-1 flex items-center justify-between gap-2 shrink-0">
+      {/* Toolbar Row 2 Header / Collapse-Expand Toggle Bar (Hidden on mobile when Compact Map View is active) */}
+      <div
+        className={`${
+          isMobileCompactChrome ? 'hidden md:flex' : 'flex'
+        } bg-slate-100 border-b border-slate-200 px-2.5 sm:px-4 py-1 items-center justify-between gap-2 shrink-0`}
+      >
         <button
           type="button"
           onClick={() => setIsToolsExpanded((prev) => !prev)}
-          className="flex items-center gap-1.5 text-xs font-bold text-slate-700 hover:text-slate-900 cursor-pointer py-0.5 select-none"
+          className="flex items-center gap-1.5 text-xs font-bold text-slate-700 hover:text-slate-900 cursor-pointer py-0.5 select-none min-w-0"
           title={isToolsExpanded ? 'กดยุบแถบเครื่องมือเพื่อเพิ่มพื้นที่ดูผัง' : 'กดคลี่ออกเพื่อใช้งานเครื่องมือจัดที่นั่ง/Excel'}
         >
-          <span className="p-0.5 rounded bg-white border border-slate-300 text-slate-600 shadow-2xs">
+          <span className="p-0.5 rounded bg-white border border-slate-300 text-slate-600 shadow-2xs shrink-0">
             {isToolsExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
           </span>
-          <span className="flex items-center gap-1">
-            <span>🛠️ เครื่องมือจัดที่นั่ง & คำสั่ง</span>
-            <span className="text-[10px] font-normal text-slate-500">
-              ({isToolsExpanded ? 'กดยุบ' : 'กดคลี่ออก'})
+          <span className="flex items-center gap-1 truncate">
+            <span className="truncate">🛠️ เครื่องมือจัดที่นั่ง & คำสั่ง</span>
+            <span className="text-[10px] font-normal text-slate-500 shrink-0">
+              ({isToolsExpanded ? 'ยุบ' : 'คลี่'})
             </span>
           </span>
           {!isToolsExpanded && (
-            <span className="text-[10px] bg-amber-100 text-amber-800 font-bold px-2 py-0.2 rounded-full border border-amber-300 ml-1">
+            <span className="hidden sm:inline-block text-[10px] bg-amber-100 text-amber-800 font-bold px-2 py-0.2 rounded-full border border-amber-300 ml-1 shrink-0">
               แตะเพื่อเปิดคำสั่งจัดที่นั่ง/Excel
             </span>
           )}
         </button>
 
-        {isBatchMode && !isToolsExpanded && (
-          <span className="text-[10px] font-black bg-amber-400 text-slate-950 px-2 py-0.5 rounded-md shadow-2xs">
-            เปิดโหมดเลือกกลุ่มอยู่ ({selectedSeatsCount})
-          </span>
-        )}
+        <div className="flex items-center gap-1.5 shrink-0">
+          {isBatchMode && !isToolsExpanded && (
+            <span className="text-[10px] font-black bg-amber-400 text-slate-950 px-2 py-0.5 rounded-md shadow-2xs">
+              เลือกกลุ่ม ({selectedSeatsCount})
+            </span>
+          )}
+          {onToggleMobileCompactChrome && (
+            <button
+              type="button"
+              onClick={onToggleMobileCompactChrome}
+              className="md:hidden px-2 py-0.5 rounded-lg bg-indigo-600 text-white text-[10.5px] font-bold flex items-center gap-1 cursor-pointer shadow-2xs"
+            >
+              <ChevronUp className="w-3 h-3" />
+              <span>ซ่อนเมนูดูผัง</span>
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Toolbar Row 2: Action & Management Tools (Collapsible) */}
-      {isToolsExpanded && (
+      {isToolsExpanded && !isMobileCompactChrome && (
         <div className="bg-slate-50 border-b border-slate-200 px-3 sm:px-4 py-1.5 flex flex-wrap items-center justify-between gap-1.5 shrink-0 animate-in slide-in-from-top-1 duration-150">
           {/* Left: Seat Selection Tools */}
           <div className="flex items-center gap-1.5 flex-wrap">

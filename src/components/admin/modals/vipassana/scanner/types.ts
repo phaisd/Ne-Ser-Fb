@@ -1,6 +1,8 @@
 import type { StudentEvent, EventRegistration } from '@/types/event';
 
 export type PeriodKey = 'p1' | 'p2' | 'p3' | 'p4';
+export type ScannerSessionMode = 'MEDITATION_4P' | 'SPECIAL_SESSION';
+export type SpecialScanActionMode = 'CHECKIN' | 'BADGE' | 'BOTH';
 
 export interface ScannerRecentItem {
   id: string;
@@ -43,6 +45,7 @@ export interface VipassanaLiveScannerModalProps {
   onClose: () => void;
   event: StudentEvent;
   registrations: EventRegistration[];
+  initialSpecialSessionId?: string | null;
   onCheckInRecorded?: () => void;
 }
 

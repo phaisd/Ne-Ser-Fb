@@ -142,6 +142,9 @@ export function buildEventRegistrationSheetRows(registrations: EventRegistration
       if (r.certificateIssued !== undefined) extraMeta.certificateIssued = r.certificateIssued;
       if (r.certificateDocNo) extraMeta.certificateDocNo = r.certificateDocNo;
       if (r.certificateIssuedAt) extraMeta.certificateIssuedAt = r.certificateIssuedAt;
+      if (r.specialSessions && Object.keys(r.specialSessions).length > 0) {
+        extraMeta.specialSessions = r.specialSessions;
+      }
       if (r.updatedAt) extraMeta.updatedAt = r.updatedAt;
 
       return [

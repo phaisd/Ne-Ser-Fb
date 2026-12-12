@@ -27,6 +27,8 @@ import {
   saveVipassanaAttendance,
   recordVipassanaScanCheckin,
   saveVipassanaInterview,
+  saveSpecialSessionAttendance,
+  recordSpecialSessionScanCheckin,
 } from './vipassanaService';
 
 describe('vipassanaService', () => {
@@ -141,5 +143,66 @@ describe('vipassanaService', () => {
     expect(res.updatedCount).toBe(1);
     expect(mockRegs[0].vipassanaInterviews?.s1?.result).toBe('PASS');
     expect(mockRegs[0].vipassanaInterviews?.s1?.meditationMasterName).toBe('พระครูวิปัสสนา');
+  });
+
+  it('saves and scans special sessions (opening/badge/executive lecture) without disturbing existing attendance or seating data', async () => {
+    mockRegs[0].seatNumber = 'MA-01';
+    mockRegs[0].vasa = '12';
+    mockRegs[0].dailyAttendance = {
+      day_1: { p1: { status: 'PRESENT', checkInTime: '04:15:00' } },
+    };
+
+    const batchRes = await saveSpecialSessionAttendance({
+      eventId: 'ev-vip',
+      sessionId: 'opening_day1',
+      recordedBy: 'เจ้าหน้าที่โต๊ะลงทะเบียน',
+      records: [
+        {
+          registrationId: 'reg-1',
+          badgeReceived: true,
+          checkedIn: true,
+          remark: 'รับป้ายคล้องคอครบ',
+        },
+      ],
+    });
+
+    expect(batchRes.success).toBe(true);
+    expect(batchRes.updatedCount).toBe(1);
+    expect(mockRegs[0].specialSessions?.opening_day1?.badgeReceived).toBe(true);
+    expect(mockRegs[0].specialSessions?.opening_day1?.checkedIn).toBe(true);
+    expect(mockRegs[0].specialSessions?.opening_day1?.remark).toBe('รับป้ายคล้องคอครบ');
+
+    // Existing daily attendance & seat data must remain completely intact
+    expect(mockRegs[0].dailyAttendance?.day_1?.p1?.status).toBe('PRESENT');
+    expect(mockRegs[0].seatNumber).toBe('MA-01');
+    expect(mockRegs[0].vasa).toBe('12');
+
+    // Scan into a separate executive special lecture session
+    const scan1 = await recordSpecialSessionScanCheckin({
+      eventId: 'ev-vip',
+      sessionId: 'lecture-exec-1',
+      studentCodeOrId: 'VIPASSANA:B01T01',
+      mode: 'CHECKIN',
+      checkInTime: '13:35:00',
+      recordedBy: 'อ.ผู้ดูแล',
+    });
+    expect(scan1.success).toBe(true);
+    expect(scan1.isAlreadyCheckedIn).toBe(false);
+    expect(mockRegs[0].specialSessions?.['lecture-exec-1']?.checkedIn).toBe(true);
+    expect(mockRegs[0].specialSessions?.['lecture-exec-1']?.checkedInAt).toBe('13:35:00');
+    // Previous opening session record must still be intact
+    expect(mockRegs[0].specialSessions?.opening_day1?.badgeReceived).toBe(true);
+
+    // Scanning again detects duplicate cleanly
+    const scan2 = await recordSpecialSessionScanCheckin({
+      eventId: 'ev-vip',
+      sessionId: 'lecture-exec-1',
+      studentCodeOrId: '6701501001',
+      mode: 'CHECKIN',
+      checkInTime: '13:36:00',
+    });
+    expect(scan2.success).toBe(true);
+    expect(scan2.isAlreadyCheckedIn).toBe(true);
+    expect(scan2.firstCheckInTime).toBe('13:35:00');
   });
 });

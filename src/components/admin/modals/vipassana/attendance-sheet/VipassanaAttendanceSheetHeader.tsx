@@ -12,14 +12,17 @@ import {
   CreditCard,
   ChevronDown,
   Wrench,
+  ClipboardCheck,
 } from 'lucide-react';
 import { StudentEvent } from '@/types';
+
+export type AttendanceSheetViewMode = 'INTERACTIVE' | 'SPECIAL_SESSIONS' | 'PRINT_PREVIEW';
 
 interface VipassanaAttendanceSheetHeaderProps {
   event: StudentEvent;
   activeProgram: 'THAI' | 'ENGLISH';
-  viewMode: 'INTERACTIVE' | 'PRINT_PREVIEW';
-  setViewMode: (mode: 'INTERACTIVE' | 'PRINT_PREVIEW') => void;
+  viewMode: AttendanceSheetViewMode;
+  setViewMode: (mode: AttendanceSheetViewMode) => void;
   isEditingPeriods: boolean;
   setIsEditingPeriods: React.Dispatch<React.SetStateAction<boolean>>;
   onPrintA4: () => void;
@@ -69,7 +72,7 @@ export const VipassanaAttendanceSheetHeader: React.FC<VipassanaAttendanceSheetHe
 
         {/* Primary Controls: View Switcher + Scanner + Consolidated Tools Menu + Close */}
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          {/* View Switcher: Interactive vs Print */}
+          {/* View Switcher: Interactive vs Special Sessions vs Print */}
           <div className="flex items-center p-0.5 bg-slate-100/90 rounded-xl text-xs font-bold border border-slate-200/80 shadow-2xs">
             <button
               type="button"
@@ -81,7 +84,20 @@ export const VipassanaAttendanceSheetHeader: React.FC<VipassanaAttendanceSheetHe
               }`}
             >
               <Clock className="w-3.5 h-3.5 text-purple-600" />
-              <span>บันทึกเวลา</span>
+              <span>บันทึกเวลา 4 รอบ</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('SPECIAL_SESSIONS')}
+              className={`px-2.5 py-1.5 rounded-lg transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
+                viewMode === 'SPECIAL_SESSIONS'
+                  ? 'bg-white text-amber-900 shadow-xs ring-2 ring-amber-500/30 font-extrabold'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+              title="ตรวจเช็ครับบัตรวันแรก พิธีเปิดโครงการฯ และกิจกรรมบรรยายพิเศษจากผู้บริหาร"
+            >
+              <ClipboardCheck className="w-3.5 h-3.5 text-amber-600" />
+              <span>พิธีเปิด/บรรยาย</span>
             </button>
             <button
               type="button"

@@ -7,17 +7,21 @@ import { getAuthUser } from '@/lib/auth-client';
 import jsQR from 'jsqr';
 import {
   type PeriodKey,
+  type ScannerSessionMode,
+  type SpecialScanActionMode,
   type ScannerRecentItem,
   type BarcodeDetectorInstance,
   type ScannerFeedback,
   PERIOD_CONFIG,
   autoDetectPeriod,
 } from './types';
+import { resolveEventSpecialSessions } from '../specialSessionsHelpers';
 
 export interface UseVipassanaLiveScannerOptions {
   isOpen: boolean;
   event: StudentEvent;
   registrations: EventRegistration[];
+  initialSpecialSessionId?: string | null;
   onCheckInRecorded?: () => void;
 }
 
@@ -25,8 +29,37 @@ export function useVipassanaLiveScanner({
   isOpen,
   event,
   registrations,
+  initialSpecialSessionId,
   onCheckInRecorded,
 }: UseVipassanaLiveScannerOptions) {
+  const specialSessions = useMemo(() => resolveEventSpecialSessions(event), [event]);
+  const [scannerMode, setScannerMode] = useState<ScannerSessionMode>(() =>
+    initialSpecialSessionId ? 'SPECIAL_SESSION' : 'MEDITATION_4P'
+  );
+  const [selectedSpecialSessionId, setSelectedSpecialSessionId] = useState<string>(() =>
+    initialSpecialSessionId || specialSessions[0]?.id || 'opening_day1'
+  );
+  const activeSpecialSession = useMemo(
+    () => specialSessions.find((s) => s.id === selectedSpecialSessionId) || specialSessions[0],
+    [specialSessions, selectedSpecialSessionId]
+  );
+  const [specialScanAction, setSpecialScanAction] = useState<SpecialScanActionMode>(() =>
+    activeSpecialSession?.trackBadgePickup ? 'BOTH' : 'CHECKIN'
+  );
+
+  useEffect(() => {
+    if (isOpen) {
+      if (initialSpecialSessionId) {
+        setScannerMode('SPECIAL_SESSION');
+        setSelectedSpecialSessionId(initialSpecialSessionId);
+        const found = specialSessions.find((s) => s.id === initialSpecialSessionId);
+        setSpecialScanAction(found?.trackBadgePickup ? 'BOTH' : 'CHECKIN');
+      } else {
+        setScannerMode('MEDITATION_4P');
+      }
+    }
+  }, [isOpen, initialSpecialSessionId, specialSessions]);
+
   const [selectedDayNumber, setSelectedDayNumber] = useState<number>(1);
   const [selectedPeriod, setSelectedPeriod] = useState<PeriodKey>(autoDetectPeriod);
   const [statusMode, setStatusMode] = useState<'PRESENT' | 'LATE' | 'SICK'>('PRESENT');
@@ -388,6 +421,153 @@ export function useVipassanaLiveScanner({
       let lateNote = '';
 
       try {
+        // Special Session QR Scan Path (พิธีเปิด / รับบัตรวันแรก / บรรยายพิเศษ)
+        if (scannerMode === 'SPECIAL_SESSION' && activeSpecialSession) {
+          const effectiveMode: SpecialScanActionMode = activeSpecialSession.trackBadgePickup
+            ? specialScanAction
+            : 'CHECKIN';
+
+          const payload = {
+            action: 'special_session_scan_checkin',
+            eventId: event.id,
+            sessionId: activeSpecialSession.id,
+            studentCodeOrId: cleanCode,
+            mode: effectiveMode,
+            checkInTime,
+            recordedBy: scannerOfficerName.trim() || undefined,
+          };
+
+          let res = await fetch('/api/events', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          });
+
+          if (res.status === 401 || res.status === 403) {
+            const localUser = getAuthUser();
+            if (localUser && (localUser.email || localUser.id)) {
+              await fetch('/api/auth', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  action: 'sync-session',
+                  email: localUser.email,
+                  gmail: localUser.gmail,
+                  id: localUser.id,
+                  rememberMe: true,
+                }),
+              });
+              res = await fetch('/api/events', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload),
+              });
+            }
+          }
+
+          const data = await res.json();
+
+          if (data.success && data.registration) {
+            const reg: EventRegistration = data.registration;
+            const isDuplicate = Boolean(data.isAlreadyCheckedIn);
+            const regGroup =
+              reg.groupNumber || (reg.groupName ? parseInt(reg.groupName.replace(/\D/g, ''), 10) : undefined);
+            const isEng = isEnglishPractitioner(reg);
+
+            // Sync local registration object so stats refresh immediately
+            const matchingLocal = uniqueRegistrations.find((r) => r.id === reg.id);
+            if (matchingLocal && reg.specialSessions) {
+              matchingLocal.specialSessions = {
+                ...(matchingLocal.specialSessions || {}),
+                ...reg.specialSessions,
+              };
+            }
+
+            if (soundEnabled) playBeep(isDuplicate ? 'WARN' : 'SUCCESS');
+            triggerHaptic(isDuplicate ? 'WARN' : 'SUCCESS');
+
+            const actionLabelTh =
+              effectiveMode === 'BOTH'
+                ? 'รับบัตร + เข้าร่วม'
+                : effectiveMode === 'BADGE'
+                ? 'รับบัตรคล้องคอ'
+                : 'เข้าร่วมกิจกรรม';
+
+            const badgeTitle = isDuplicate
+              ? 'ℹ️ บันทึกในรอบนี้ไปแล้ว • เชิญท่านต่อไป'
+              : `✓ ${actionLabelTh}เรียบร้อย • เชิญท่านต่อไป`;
+            const badgeTitleEn = isDuplicate
+              ? 'ℹ️ Already Recorded • Next, please'
+              : '✓ Special Session Recorded • Next, please';
+            const subNote = isDuplicate
+              ? `${activeSpecialSession.title} (${data.firstCheckInTime || checkInTime} น.)`
+              : `${activeSpecialSession.title}`;
+            const subNoteEn = activeSpecialSession.title;
+
+            setLastFeedback({
+              type: isDuplicate ? 'WARN' : 'SUCCESS',
+              message: isDuplicate
+                ? `ℹ️ บันทึกแล้ว: ${reg.studentName} (${data.firstCheckInTime || checkInTime} น.)`
+                : `✓ ${actionLabelTh}สำเร็จ: ${reg.studentName}`,
+              student: reg,
+              time: checkInTime,
+              isDuplicate,
+              firstCheckInTime: data.firstCheckInTime,
+              status: 'PRESENT',
+              badgeTitle,
+              badgeTitleEn,
+              subNote,
+              subNoteEn,
+              isEnglish: isEng,
+            });
+
+            setRecentScans((prev) => [
+              {
+                id: `${reg.id}-${nowTs}`,
+                studentCode: reg.studentCode,
+                studentName: reg.studentName,
+                groupNumber: regGroup,
+                vasa: reg.vasa,
+                period: selectedPeriod,
+                time: checkInTime,
+                status: 'PRESENT',
+                isDuplicate,
+              },
+              ...prev.slice(0, 19),
+            ]);
+
+            if (onCheckInRecorded) onCheckInRecorded();
+
+            setKioskState('SUCCESS_COOLDOWN');
+            kioskStateRef.current = 'SUCCESS_COOLDOWN';
+            if (cooldownTimerRef.current) clearTimeout(cooldownTimerRef.current);
+            cooldownTimerRef.current = setTimeout(() => {
+              setKioskState('READY');
+              kioskStateRef.current = 'READY';
+            }, 1800);
+          } else {
+            if (soundEnabled) playBeep('ERROR');
+            triggerHaptic('ERROR');
+            setLastFeedback({
+              type: 'ERROR',
+              message: `❌ ไม่พบรหัสนิสิต (${cleanCode}) • กรุณาติดต่อเจ้าหน้าที่`,
+              badgeTitle: '❌ ไม่พบรหัสนิสิต • ติดต่อเจ้าหน้าที่',
+              badgeTitleEn: '❌ Not Found • Contact Staff',
+              subNote: `รหัส ${cleanCode} ไม่มีในทะเบียนโครงการ`,
+              subNoteEn: `Code ${cleanCode} not registered`,
+              scannedCode: cleanCode,
+            });
+            setKioskState('ERROR_COOLDOWN');
+            kioskStateRef.current = 'ERROR_COOLDOWN';
+            if (cooldownTimerRef.current) clearTimeout(cooldownTimerRef.current);
+            cooldownTimerRef.current = setTimeout(() => {
+              setKioskState('READY');
+              kioskStateRef.current = 'READY';
+            }, 2200);
+          }
+          return;
+        }
+
         if (evalMode === 'AUTO') {
           const curPolicy = periodPolicies[selectedPeriod];
           const [startH, startM] = (curPolicy?.startTime || '04:00').split(':').map(Number);
@@ -713,6 +893,10 @@ export function useVipassanaLiveScanner({
       lateGraceMinutes,
       scannerOfficerName,
       selectedGroup,
+      scannerMode,
+      activeSpecialSession,
+      specialScanAction,
+      isEnglishPractitioner,
     ]
   );
 
@@ -880,22 +1064,44 @@ export function useVipassanaLiveScanner({
           });
 
     let checkedCount = 0;
-    targetPool.forEach((r) => {
-      const p = r.dailyAttendance?.[dayKey]?.[selectedPeriod];
-      if (p && (p.status === 'PRESENT' || p.status === 'LATE')) {
-        checkedCount++;
-      }
-    });
+    if (scannerMode === 'SPECIAL_SESSION' && activeSpecialSession) {
+      targetPool.forEach((r) => {
+        const entry = r.specialSessions?.[activeSpecialSession.id];
+        if (!entry) return;
+        const done =
+          specialScanAction === 'BADGE'
+            ? Boolean(entry.badgeReceived)
+            : specialScanAction === 'BOTH' && activeSpecialSession.trackBadgePickup
+            ? Boolean(entry.checkedIn && entry.badgeReceived)
+            : Boolean(entry.checkedIn);
+        if (done) checkedCount++;
+      });
+    } else {
+      targetPool.forEach((r) => {
+        const p = r.dailyAttendance?.[dayKey]?.[selectedPeriod];
+        if (p && (p.status === 'PRESENT' || p.status === 'LATE')) {
+          checkedCount++;
+        }
+      });
+    }
     return {
       total: targetPool.length,
       checkedCount,
       percent: targetPool.length > 0 ? Math.round((checkedCount / targetPool.length) * 100) : 0,
     };
-  }, [uniqueRegistrations, dayKey, selectedPeriod, selectedGroup]);
+  }, [uniqueRegistrations, dayKey, selectedPeriod, selectedGroup, scannerMode, activeSpecialSession, specialScanAction]);
 
 
 
   return {
+    scannerMode,
+    setScannerMode,
+    specialSessions,
+    selectedSpecialSessionId,
+    setSelectedSpecialSessionId,
+    activeSpecialSession,
+    specialScanAction,
+    setSpecialScanAction,
     selectedDayNumber,
     setSelectedDayNumber,
     selectedPeriod,

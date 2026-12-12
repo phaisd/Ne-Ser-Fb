@@ -17,9 +17,18 @@ export function VipassanaLiveScannerModal({
   onClose,
   event,
   registrations,
+  initialSpecialSessionId,
   onCheckInRecorded,
 }: VipassanaLiveScannerModalProps) {
   const {
+    scannerMode,
+    setScannerMode,
+    specialSessions,
+    selectedSpecialSessionId,
+    setSelectedSpecialSessionId,
+    activeSpecialSession,
+    specialScanAction,
+    setSpecialScanAction,
     selectedDayNumber,
     setSelectedDayNumber,
     selectedPeriod,
@@ -79,6 +88,7 @@ export function VipassanaLiveScannerModal({
     isOpen,
     event,
     registrations,
+    initialSpecialSessionId,
     onCheckInRecorded,
   });
 
@@ -91,6 +101,14 @@ export function VipassanaLiveScannerModal({
         {/* HEADER & SETTINGS TOOLBAR */}
         <ScannerHeaderControls
           event={event}
+          scannerMode={scannerMode}
+          setScannerMode={setScannerMode}
+          specialSessions={specialSessions}
+          selectedSpecialSessionId={selectedSpecialSessionId}
+          setSelectedSpecialSessionId={setSelectedSpecialSessionId}
+          activeSpecialSession={activeSpecialSession}
+          specialScanAction={specialScanAction}
+          setSpecialScanAction={setSpecialScanAction}
           selectedPeriod={selectedPeriod}
           setSelectedPeriod={setSelectedPeriod}
           selectedDayNumber={selectedDayNumber}

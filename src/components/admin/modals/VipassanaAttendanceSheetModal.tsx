@@ -52,11 +52,13 @@ import {
   DEFAULT_PERIODS,
   StudentAttendanceRow,
   PeriodStats,
+  AttendanceSheetViewMode,
   VipassanaAttendanceSheetHeader,
   VipassanaPeriodEditDrawer,
   VipassanaAttendanceStatsBar,
   VipassanaAttendanceTable,
 } from './vipassana/attendance-sheet';
+import { VipassanaSpecialSessionsPanel } from './vipassana/special-sessions';
 
 export { DEFAULT_PERIODS };
 export type { MeditationPeriodConfig, PeriodStatus, StudentAttendanceRow, PeriodStats };
@@ -76,8 +78,9 @@ export function VipassanaAttendanceSheetModal({
   registrations,
   onAttendanceSaved,
 }: VipassanaAttendanceSheetModalProps) {
-  // 1. View mode: INTERACTIVE vs PRINT_PREVIEW
-  const [viewMode, setViewMode] = useState<'INTERACTIVE' | 'PRINT_PREVIEW'>('INTERACTIVE');
+  // 1. View mode: INTERACTIVE vs SPECIAL_SESSIONS vs PRINT_PREVIEW
+  const [viewMode, setViewMode] = useState<AttendanceSheetViewMode>('INTERACTIVE');
+  const [scannerInitialSpecialSessionId, setScannerInitialSpecialSessionId] = useState<string | null>(null);
   const [isToolbarCollapsed, setIsToolbarCollapsed] = useState<boolean>(false);
   const [showAdvancedControls, setShowAdvancedControls] = useState<boolean>(false);
 
@@ -625,7 +628,10 @@ export function VipassanaAttendanceSheetModal({
           isEditingPeriods={isEditingPeriods}
           setIsEditingPeriods={setIsEditingPeriods}
           onPrintA4={handlePrintA4}
-          onOpenLiveScanner={() => setIsLiveScannerOpen(true)}
+          onOpenLiveScanner={() => {
+            setScannerInitialSpecialSessionId(null);
+            setIsLiveScannerOpen(true);
+          }}
           onOpenBadgesModal={() => setIsBadgesModalOpen(true)}
           onOpenInterviewModal={() => setIsInterviewModalOpen(true)}
           onOpenCombinedEvalModal={() => setIsCombinedEvalModalOpen(true)}
@@ -659,43 +665,45 @@ export function VipassanaAttendanceSheetModal({
                 </select>
               </div>
 
-              {/* Day Selector (Synchronized with event.startDate + Manual Blank '.......' option) */}
-              <div className="flex items-center gap-1 bg-white px-2.5 py-1 rounded-xl border border-slate-300 shadow-2xs">
-                <Calendar className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-                <span className="font-bold text-slate-700">วันที่:</span>
-                <select
-                  value={showPrintDate ? String(selectedDayNumber) : 'BLANK'}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    if (val === 'BLANK') {
-                      setShowPrintDate(false);
-                    } else {
-                      setSelectedDayNumber(parseInt(val, 10));
-                      setShowPrintDate(true);
-                    }
-                  }}
-                  className="bg-transparent font-bold text-amber-950 outline-none cursor-pointer"
-                >
-                  <option value="BLANK">....... (เว้นว่างให้กรอกวันที่เอง)</option>
-                  {Array.from(
-                    { length: computeEventTotalDays(event.startDate, event.endDate, 12) },
-                    (_, i) => i + 1
-                  ).map((d) => {
-                    const info = computeEventDayDateInfo(
-                      event.startDate,
-                      d,
-                      parseInt(eventYearCe, 10) || 2026
-                    );
-                    const dText = formatAttendanceNumeral(d, useThaiNumerals);
-                    const domText = formatAttendanceNumeral(info.dayOfMonth, useThaiNumerals);
-                    return (
-                      <option key={d} value={String(d)}>
-                        วันที่ {dText} ({domText} {info.monthShortTh})
-                      </option>
-                    );
-                  })}
-                </select>
-              </div>
+              {/* Day Selector (Only for 4-Period mode & 4-Period Print) */}
+              {viewMode !== 'SPECIAL_SESSIONS' && (
+                <div className="flex items-center gap-1 bg-white px-2.5 py-1 rounded-xl border border-slate-300 shadow-2xs">
+                  <Calendar className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                  <span className="font-bold text-slate-700">วันที่:</span>
+                  <select
+                    value={showPrintDate ? String(selectedDayNumber) : 'BLANK'}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      if (val === 'BLANK') {
+                        setShowPrintDate(false);
+                      } else {
+                        setSelectedDayNumber(parseInt(val, 10));
+                        setShowPrintDate(true);
+                      }
+                    }}
+                    className="bg-transparent font-bold text-amber-950 outline-none cursor-pointer"
+                  >
+                    <option value="BLANK">....... (เว้นว่างให้กรอกวันที่เอง)</option>
+                    {Array.from(
+                      { length: computeEventTotalDays(event.startDate, event.endDate, 12) },
+                      (_, i) => i + 1
+                    ).map((d) => {
+                      const info = computeEventDayDateInfo(
+                        event.startDate,
+                        d,
+                        parseInt(eventYearCe, 10) || 2026
+                      );
+                      const dText = formatAttendanceNumeral(d, useThaiNumerals);
+                      const domText = formatAttendanceNumeral(info.dayOfMonth, useThaiNumerals);
+                      return (
+                        <option key={d} value={String(d)}>
+                          วันที่ {dText} ({domText} {info.monthShortTh})
+                        </option>
+                      );
+                    })}
+                  </select>
+                </div>
+              )}
 
               {/* Thai / Arabic Numeral Toggle for Official Document */}
               <div
@@ -774,8 +782,8 @@ export function VipassanaAttendanceSheetModal({
             </div>
           </div>
 
-          {/* Collapsible Section: Search & Quick Actions (Red Rectangle area from user screenshot) */}
-          {!isToolbarCollapsed && (
+          {/* Collapsible Section: Search & Quick Actions (Hidden in SPECIAL_SESSIONS mode which has its own toolbar) */}
+          {!isToolbarCollapsed && viewMode !== 'SPECIAL_SESSIONS' && (
             <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1.5 border-t border-slate-200/70">
               {/* Search Box in interactive mode */}
               {viewMode === 'INTERACTIVE' && (
@@ -1034,7 +1042,22 @@ export function VipassanaAttendanceSheetModal({
           </div>
         )}
 
-        {/* MODAL BODY (Scrollable) */}
+        {/* MODAL BODY */}
+        {viewMode === 'SPECIAL_SESSIONS' ? (
+          <VipassanaSpecialSessionsPanel
+            event={event}
+            registrations={uniqueRegistrations}
+            selectedGroup={selectedGroup}
+            useThaiNumerals={useThaiNumerals}
+            advisors={currentGroupAssignment?.advisors}
+            onOpenScannerForSession={(sessionId) => {
+              setScannerInitialSpecialSessionId(sessionId);
+              setIsLiveScannerOpen(true);
+            }}
+            onDataUpdated={onAttendanceSaved}
+            onPrintA4={handlePrintA4}
+          />
+        ) : (
         <div className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-5 print:p-0 print:overflow-visible print:h-auto print:block">
           {viewMode === 'INTERACTIVE' ? (
             /* VIEW 1: INTERACTIVE ATTENDANCE TABLE */
@@ -1196,11 +1219,18 @@ export function VipassanaAttendanceSheetModal({
             </div>
           )}
         </div>
+        )}
 
         {/* MODAL FOOTER */}
         <div className="p-3 sm:p-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs shrink-0 print:hidden">
           <div className="text-slate-500">
-            แสดงนิสิตทั้งหมด <strong>{attendanceRows.length}</strong> รายการ • วันที่ {selectedDayNumber} ({dayKey})
+            {viewMode === 'SPECIAL_SESSIONS' ? (
+              <span>โหมดกิจกรรมพิเศษ (พิธีเปิด / รับบัตร / บรรยายพิเศษ) • บันทึกอัตโนมัติทันทีเมื่อกดติ๊กหรือสแกน</span>
+            ) : (
+              <>
+                แสดงนิสิตทั้งหมด <strong>{attendanceRows.length}</strong> รายการ • วันที่ {selectedDayNumber} ({dayKey})
+              </>
+            )}
           </div>
           <div className="flex items-center gap-2">
             <button
@@ -1240,9 +1270,13 @@ export function VipassanaAttendanceSheetModal({
       {isLiveScannerOpen && (
         <VipassanaLiveScannerModal
           isOpen={isLiveScannerOpen}
-          onClose={() => setIsLiveScannerOpen(false)}
+          onClose={() => {
+            setIsLiveScannerOpen(false);
+            setScannerInitialSpecialSessionId(null);
+          }}
           event={event}
           registrations={registrations}
+          initialSpecialSessionId={scannerInitialSpecialSessionId}
           onCheckInRecorded={() => {
             if (onAttendanceSaved) onAttendanceSaved();
           }}

@@ -1,4 +1,4 @@
-import { EventRegistration, Student, VipassanaInterviewEntry } from '@/types';
+import { EventRegistration, SpecialSessionAttendanceEntry, Student, VipassanaInterviewEntry } from '@/types';
 import { readLocalJson, writeLocalJson, getSheetsClient } from '../storageHelper';
 import { getStudents } from '../studentService';
 import { getEvents } from './eventCoreService';
@@ -15,6 +15,7 @@ export interface RegistrationExtraMeta {
   certificateIssued?: boolean;
   certificateDocNo?: string;
   certificateIssuedAt?: string;
+  specialSessions?: Record<string, SpecialSessionAttendanceEntry>;
   updatedAt?: string;
 }
 
@@ -192,6 +193,13 @@ export async function getEventRegistrations(
             vasa: sheetIsNewer ? (extraMeta.vasa ?? local.vasa ?? sInfo.vasa ?? '') : (local.vasa || extraMeta.vasa || sInfo.vasa || ''),
             dailyAttendance,
             vipassanaInterviews,
+            specialSessions:
+              extraMeta.specialSessions || local.specialSessions
+                ? {
+                    ...(local.specialSessions || {}),
+                    ...(extraMeta.specialSessions || {}),
+                  }
+                : undefined,
             attendedDays,
             passedMeditation: sheetIsNewer ? (extraMeta.passedMeditation ?? local.passedMeditation) : (local.passedMeditation ?? extraMeta.passedMeditation),
             finalMeditationResult: sheetIsNewer ? (extraMeta.finalMeditationResult ?? local.finalMeditationResult) : (local.finalMeditationResult ?? extraMeta.finalMeditationResult),
@@ -246,6 +254,9 @@ export async function getEventRegistrations(
             }
             if (r.vipassanaInterviews && Object.keys(r.vipassanaInterviews).length > 0) {
               existing.vipassanaInterviews = { ...r.vipassanaInterviews, ...(existing.vipassanaInterviews || {}) };
+            }
+            if (r.specialSessions && Object.keys(r.specialSessions).length > 0) {
+              existing.specialSessions = { ...r.specialSessions, ...(existing.specialSessions || {}) };
             }
           }
         }

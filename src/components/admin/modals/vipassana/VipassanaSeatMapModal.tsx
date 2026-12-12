@@ -14,6 +14,7 @@ import {
   SeatMapHeaderToolbar,
   SeatMapStatsBar,
   SeatMapCanvas,
+  SeatMapUsageGuideModal,
 } from './seat-map';
 
 export const VipassanaSeatMapModal: React.FC<VipassanaSeatMapModalProps> = ({
@@ -123,6 +124,16 @@ export const VipassanaSeatMapModal: React.FC<VipassanaSeatMapModalProps> = ({
   });
 
   const [isFullScreen, setIsFullScreen] = React.useState<boolean>(true);
+  const [isUsageGuideOpen, setIsUsageGuideOpen] = React.useState<boolean>(false);
+  const [isMobileCompactChrome, setIsMobileCompactChrome] = React.useState<boolean>(false);
+
+  const handleChangeInspectionDay = (day: number | 'ALL') => {
+    setInspectionDay(day);
+    // On mobile screens, automatically hide upper menus when entering daily inspection so the seat map fills the screen
+    if (typeof window !== 'undefined' && window.innerWidth < 768) {
+      setIsMobileCompactChrome(day !== 'ALL');
+    }
+  };
 
   if (!isOpen) return null;
 
@@ -148,10 +159,13 @@ export const VipassanaSeatMapModal: React.FC<VipassanaSeatMapModalProps> = ({
           onClose={onClose}
           onOpenSeatScanner={onOpenSeatScanner}
           onOpenMobileQr={() => setIsMobileQrOpen(true)}
+          onOpenUsageGuide={() => setIsUsageGuideOpen(true)}
           isConfigDrawerOpen={isConfigDrawerOpen}
           setIsConfigDrawerOpen={setIsConfigDrawerOpen}
           isFullScreen={isFullScreen}
           onToggleFullScreen={() => setIsFullScreen((prev) => !prev)}
+          isMobileCompactChrome={isMobileCompactChrome}
+          onToggleMobileCompactChrome={() => setIsMobileCompactChrome((prev) => !prev)}
           message={message}
           setMessage={setMessage}
           activeZoneId={activeZoneId}
@@ -181,7 +195,7 @@ export const VipassanaSeatMapModal: React.FC<VipassanaSeatMapModalProps> = ({
         {/* Daily & Period Inspection Bar & Statistics Legend */}
         <SeatMapStatsBar
           inspectionDay={inspectionDay}
-          setInspectionDay={setInspectionDay}
+          setInspectionDay={handleChangeInspectionDay}
           totalDays={totalDays}
           inspectionPeriod={inspectionPeriod}
           setInspectionPeriod={setInspectionPeriod}
@@ -192,6 +206,9 @@ export const VipassanaSeatMapModal: React.FC<VipassanaSeatMapModalProps> = ({
           stats={stats}
           onDeduplicateRegistrations={handleDeduplicateRegistrations}
           isDeduplicating={isDeduplicating}
+          onOpenUsageGuide={() => setIsUsageGuideOpen(true)}
+          isMobileCompactChrome={isMobileCompactChrome}
+          onToggleMobileCompactChrome={() => setIsMobileCompactChrome((prev) => !prev)}
         />
 
         {/* Main Content Area: Seat Grid + Side Drawer */}
@@ -346,6 +363,15 @@ export const VipassanaSeatMapModal: React.FC<VipassanaSeatMapModalProps> = ({
             setIsBatchMode(true);
             setIsRangeModalOpen(false);
           }}
+        />
+
+        {/* Usage Guide Modal */}
+        <SeatMapUsageGuideModal
+          isOpen={isUsageGuideOpen}
+          onClose={() => setIsUsageGuideOpen(false)}
+          inspectionDay={inspectionDay}
+          totalDays={totalDays}
+          onJumpToDailyInspection={(day) => handleChangeInspectionDay(day)}
         />
 
         {/* Batch Multi-Seat Actions Bar Floating at Bottom */}

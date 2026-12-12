@@ -97,6 +97,31 @@ export interface EventExtraMeta {
   targetYearLevels?: number[];
 }
 
+export type SpecialSessionType = 'OPENING' | 'SPECIAL_LECTURE' | 'CLOSING' | 'CUSTOM';
+
+export interface SpecialSessionConfig {
+  id: string;
+  type: SpecialSessionType;
+  title: string;
+  speaker?: string;
+  date: string; // YYYY-MM-DD
+  timeRange?: string;
+  location?: string;
+  trackBadgePickup?: boolean;
+  notes?: string;
+}
+
+export interface SpecialSessionAttendanceEntry {
+  checkedIn?: boolean;
+  checkedInAt?: string;
+  checkedInBy?: string;
+  badgeReceived?: boolean;
+  badgeReceivedAt?: string;
+  badgeReceivedBy?: string;
+  status?: 'PRESENT' | 'LATE' | 'ABSENT' | 'SICK';
+  remark?: string;
+}
+
 export interface MeditationConfig {
   isMeditationEvent?: boolean;
   periods?: MeditationPeriodConfig[];
@@ -107,6 +132,7 @@ export interface MeditationConfig {
   groups?: MeditationLegacyGroup[];
   seatingConfig?: EventSeatingConfig;
   eventMeta?: EventExtraMeta;
+  specialSessions?: SpecialSessionConfig[];
 }
 
 export interface SatipatthanaChecklist {
@@ -173,6 +199,7 @@ export interface EventRegistration {
     [periodKey: string]: { status: string; checkInTime?: string; recordedBy?: string; seatOccupied?: boolean; seatCheckedAt?: string; seatCheckedBy?: string; scanCount?: number; lastScanTime?: string; duplicateFlag?: string } | undefined;
   }>;
   vipassanaInterviews?: Record<string, VipassanaInterviewEntry>; // key: "s1", "s2", "s3"
+  specialSessions?: Record<string, SpecialSessionAttendanceEntry>; // พิธีเปิด / รับบัตรวันแรก / บรรยายพิเศษ
   finalMeditationResult?: 'PASS' | 'NOT_PASS' | 'PENDING' | 'COMMITTEE_REVIEW'; // ผลการประเมินวิปัสสนารอบสุดท้าย
   remarks?: string;
   attendedAt?: string;
