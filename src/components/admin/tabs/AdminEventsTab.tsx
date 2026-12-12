@@ -40,6 +40,7 @@ import {
   EventGlobalOverviewAndYearFilter,
   PerEventKpiDashboard,
 } from './events/EventOverviewDashboard';
+import { resolveEventSpecialSessions } from '../modals/vipassana/specialSessionsHelpers';
 
 const VipassanaSeatMapModal = dynamic(
   () => import('../modals/vipassana/VipassanaSeatMapModal').then((m) => m.VipassanaSeatMapModal),
@@ -176,6 +177,7 @@ export const AdminEventsTab: React.FC<AdminEventsTabProps> = ({
   // Vipassana Seating Map & Seat Scanner State
   const [vipassanaSeatingEvent, setVipassanaSeatingEvent] = React.useState<StudentEvent | null>(null);
   const [vipassanaSeatScannerEvent, setVipassanaSeatScannerEvent] = React.useState<StudentEvent | null>(null);
+  const [vipassanaScannerInitialSpecialId, setVipassanaScannerInitialSpecialId] = React.useState<string | null>(null);
 
   // Auto-open specific Event & Scanner/Interview Modal from Mobile QR Deep Link
   const deepLinkHandledRef = useRef(false);
@@ -206,12 +208,19 @@ export const AdminEventsTab: React.FC<AdminEventsTabProps> = ({
     deepLinkHandledRef.current = true;
     setSelectedEventId(targetEvent.id);
 
-    let resolvedAction: 'INTERVIEW' | 'SCAN' | 'ATTENDANCE' | 'SEATING' | 'SEAT_SCAN' = 'SCAN';
+    let resolvedAction: 'INTERVIEW' | 'SCAN' | 'SPECIAL_SCAN' | 'ATTENDANCE' | 'SEATING' | 'SEAT_SCAN' = 'SCAN';
     if (qAction === 'INTERVIEW') {
       resolvedAction = 'INTERVIEW';
       setVipassanaInterviewEvent(targetEvent);
+    } else if (qAction === 'SPECIAL_SCAN') {
+      resolvedAction = 'SPECIAL_SCAN';
+      const qSessionId = params.get('sessionId');
+      const resolvedSessions = resolveEventSpecialSessions(targetEvent);
+      setVipassanaScannerInitialSpecialId(qSessionId || resolvedSessions[0]?.id || 'opening_day1');
+      setVipassanaScannerEvent(targetEvent);
     } else if (qAction === 'SCAN') {
       resolvedAction = 'SCAN';
+      setVipassanaScannerInitialSpecialId(null);
       setVipassanaScannerEvent(targetEvent);
     } else if (qAction === 'ATTENDANCE') {
       resolvedAction = 'ATTENDANCE';
@@ -270,7 +279,9 @@ export const AdminEventsTab: React.FC<AdminEventsTabProps> = ({
       : vipassanaSeatingEvent
       ? 'SEATING'
       : vipassanaScannerEvent
-      ? 'SCAN'
+      ? vipassanaScannerInitialSpecialId
+        ? 'SPECIAL_SCAN'
+        : 'SCAN'
       : 'ATTENDANCE';
     try {
       const stationData = JSON.stringify({
@@ -619,9 +630,13 @@ export const AdminEventsTab: React.FC<AdminEventsTabProps> = ({
       {vipassanaScannerEvent && (
         <VipassanaLiveScannerModal
           isOpen={!!vipassanaScannerEvent}
-          onClose={() => setVipassanaScannerEvent(null)}
+          onClose={() => {
+            setVipassanaScannerEvent(null);
+            setVipassanaScannerInitialSpecialId(null);
+          }}
           event={vipassanaScannerEvent}
           registrations={registrationsList.filter((r) => r.eventId === vipassanaScannerEvent.id)}
+          initialSpecialSessionId={vipassanaScannerInitialSpecialId}
           onCheckInRecorded={onRefresh}
         />
       )}

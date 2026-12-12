@@ -1,10 +1,17 @@
 export type VipassanaQrPrintLayout = 'TWO_PAGES' | 'ONE_PAGE' | 'ONE_PER_PAGE';
 export type VipassanaQrPageOrientation = 'LANDSCAPE' | 'PORTRAIT';
-export type VipassanaQrCardKey = 'SMART' | 'SCAN' | 'INTERVIEW' | 'SEAT_SCAN' | 'SEATING';
+export type VipassanaQrCardKey =
+  | 'SMART'
+  | 'SCAN'
+  | 'SPECIAL_SCAN'
+  | 'INTERVIEW'
+  | 'SEAT_SCAN'
+  | 'SEATING';
 
 export const ALL_VIPASSANA_QR_KEYS: readonly VipassanaQrCardKey[] = [
   'SMART',
   'SCAN',
+  'SPECIAL_SCAN',
   'INTERVIEW',
   'SEAT_SCAN',
   'SEATING',
