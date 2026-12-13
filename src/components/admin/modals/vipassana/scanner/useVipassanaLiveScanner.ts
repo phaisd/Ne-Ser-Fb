@@ -17,6 +17,40 @@ import {
 } from './types';
 import { resolveEventSpecialSessions } from '../specialSessionsHelpers';
 
+function extractCleanScanCode(rawCode: string): string {
+  let clean = String(rawCode || '').trim();
+  if (!clean) return '';
+
+  if (clean.startsWith('{') && clean.endsWith('}')) {
+    try {
+      const parsed = JSON.parse(clean);
+      clean = String(
+        parsed.groupSpecificCode || parsed.studentCode || parsed.code || parsed.id || clean
+      ).trim();
+    } catch {}
+  }
+
+  if (/^https?:\/\//i.test(clean)) {
+    try {
+      const url = new URL(clean);
+      const qCode =
+        url.searchParams.get('code') ||
+        url.searchParams.get('query') ||
+        url.searchParams.get('studentCode');
+      if (qCode) {
+        clean = qCode.trim();
+      }
+    } catch {}
+  }
+
+  if (clean.includes(':')) {
+    const parts = clean.split(':');
+    clean = parts[parts.length - 1].trim();
+  }
+
+  return clean;
+}
+
 export interface UseVipassanaLiveScannerOptions {
   isOpen: boolean;
   event: StudentEvent;
@@ -97,7 +131,16 @@ export function useVipassanaLiveScanner({
     return defaultPol;
   });
 
-  // Deduplicate registrations to prevent inflated counts
+  // Optimistic local state overlays so UI, stats, and checklist update in <0.1s without waiting for Google Sheets
+  const [localAttendanceOverrides, setLocalAttendanceOverrides] = useState<
+    Record<string, NonNullable<EventRegistration['dailyAttendance']>>
+  >({});
+  const [localSpecialOverrides, setLocalSpecialOverrides] = useState<
+    Record<string, NonNullable<EventRegistration['specialSessions']>>
+  >({});
+  const hasRecordedCheckinRef = useRef<boolean>(false);
+
+  // Deduplicate registrations to prevent inflated counts and merge optimistic overrides
   const uniqueRegistrations = useMemo(() => {
     const seen = new Set<string>();
     const list: EventRegistration[] = [];
@@ -105,11 +148,52 @@ export function useVipassanaLiveScanner({
       const key = (r.studentCode || r.id).trim().toLowerCase();
       if (!seen.has(key)) {
         seen.add(key);
-        list.push(r);
+        const attOver = localAttendanceOverrides[r.id];
+        const specOver = localSpecialOverrides[r.id];
+        if (!attOver && !specOver) {
+          list.push(r);
+        } else {
+          const mergedDaily: NonNullable<EventRegistration['dailyAttendance']> = {
+            ...(r.dailyAttendance || {}),
+          };
+          if (attOver) {
+            Object.keys(attOver).forEach((dKey) => {
+              mergedDaily[dKey] = {
+                ...(mergedDaily[dKey] || {}),
+                ...(attOver[dKey] || {}),
+              };
+            });
+          }
+          list.push({
+            ...r,
+            dailyAttendance: mergedDaily,
+            specialSessions: specOver
+              ? { ...(r.specialSessions || {}), ...specOver }
+              : r.specialSessions,
+          });
+        }
       }
     });
     return list;
-  }, [registrations]);
+  }, [registrations, localAttendanceOverrides, localSpecialOverrides]);
+
+  // Fast O(1) lookup by studentCode, groupSpecificCode, or id
+  const registrationLookup = useMemo(() => {
+    const map = new Map<string, EventRegistration>();
+    uniqueRegistrations.forEach((r) => {
+      if (r.studentCode) map.set(r.studentCode.trim().toLowerCase(), r);
+      if (r.groupSpecificCode) map.set(r.groupSpecificCode.trim().toLowerCase(), r);
+      if (r.id) map.set(r.id.trim().toLowerCase(), r);
+    });
+    return map;
+  }, [uniqueRegistrations]);
+
+  const flushRecordedCheckins = useCallback(() => {
+    if (hasRecordedCheckinRef.current) {
+      hasRecordedCheckinRef.current = false;
+      if (onCheckInRecorded) onCheckInRecorded();
+    }
+  }, [onCheckInRecorded]);
 
   // Helper to detect International / English practitioner
   const isEnglishPractitioner = useCallback((r?: EventRegistration | null): boolean => {
@@ -393,10 +477,43 @@ export function useVipassanaLiveScanner({
     }
   }, [isOpen, isSubmitting, lastFeedback]);
 
-  // Handle Scan Submission
+  // Helper to post to /api/events with automatic mobile 401/403 session recovery
+  const postEventActionWithRecovery = useCallback(async (payload: Record<string, unknown>) => {
+    let res = await fetch('/api/events', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+
+    if (res.status === 401 || res.status === 403) {
+      const localUser = getAuthUser();
+      if (localUser && (localUser.email || localUser.id)) {
+        await fetch('/api/auth', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'sync-session',
+            email: localUser.email,
+            gmail: localUser.gmail,
+            id: localUser.id,
+            rememberMe: true,
+          }),
+        });
+        res = await fetch('/api/events', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+      }
+    }
+
+    return res.json();
+  }, []);
+
+  // Handle Scan Submission (Instant Optimistic UI < 0.1s + Background Sync + Offline Fallback)
   const processScanCode = useCallback(
     async (codeToProcess: string) => {
-      const cleanCode = codeToProcess.trim();
+      const cleanCode = extractCleanScanCode(codeToProcess);
       if (
         !cleanCode ||
         isSubmittingRef.current ||
@@ -408,13 +525,9 @@ export function useVipassanaLiveScanner({
 
       // Throttle rapid repeated triggers
       const nowTs = Date.now();
-      if (nowTs - scanThrottleRef.current < 1600) return;
+      if (nowTs - scanThrottleRef.current < 1500) return;
       scanThrottleRef.current = nowTs;
 
-      setIsSubmitting(true);
-      isSubmittingRef.current = true;
-      setKioskState('SAVING');
-      kioskStateRef.current = 'SAVING';
       setInputCode('');
 
       const now = new Date();
@@ -423,6 +536,344 @@ export function useVipassanaLiveScanner({
       ).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
       let targetStatus: 'PRESENT' | 'LATE' | 'SICK' = 'PRESENT';
       let lateNote = '';
+
+      const localMatch = registrationLookup.get(cleanCode.toLowerCase());
+
+      // =========================================================================
+      // FAST OPTIMISTIC PATH (< 0.1s): Student already in preloaded registrations
+      // =========================================================================
+      if (localMatch) {
+        hasRecordedCheckinRef.current = true;
+        const regGroup =
+          localMatch.groupNumber ||
+          (localMatch.groupName ? parseInt(localMatch.groupName.replace(/\D/g, ''), 10) : undefined);
+        const isEng = isEnglishPractitioner(localMatch);
+
+        // 1) Special Session Optimistic Check-in
+        if (scannerMode === 'SPECIAL_SESSION' && activeSpecialSession) {
+          const effectiveMode: SpecialScanActionMode = activeSpecialSession.trackBadgePickup
+            ? specialScanAction
+            : 'CHECKIN';
+
+          const prevEntry = localMatch.specialSessions?.[activeSpecialSession.id] || {};
+          const isDuplicate =
+            effectiveMode === 'BADGE'
+              ? Boolean(prevEntry.badgeReceived)
+              : effectiveMode === 'BOTH'
+              ? Boolean(prevEntry.checkedIn && prevEntry.badgeReceived)
+              : Boolean(prevEntry.checkedIn);
+          const firstTime =
+            effectiveMode === 'BADGE'
+              ? prevEntry.badgeReceivedAt || checkInTime
+              : prevEntry.checkedInAt || prevEntry.badgeReceivedAt || checkInTime;
+
+          // Apply optimistic local overlay immediately
+          const nextEntry = { ...prevEntry };
+          if (effectiveMode === 'CHECKIN' || effectiveMode === 'BOTH') {
+            nextEntry.checkedIn = true;
+            nextEntry.checkedInAt = prevEntry.checkedInAt || checkInTime;
+            nextEntry.status = prevEntry.status || 'PRESENT';
+          }
+          if (effectiveMode === 'BADGE' || effectiveMode === 'BOTH') {
+            nextEntry.badgeReceived = true;
+            nextEntry.badgeReceivedAt = prevEntry.badgeReceivedAt || checkInTime;
+          }
+          setLocalSpecialOverrides((prev) => ({
+            ...prev,
+            [localMatch.id]: {
+              ...(prev[localMatch.id] || {}),
+              [activeSpecialSession.id]: nextEntry,
+            },
+          }));
+
+          if (soundEnabled) playBeep(isDuplicate ? 'WARN' : 'SUCCESS');
+          triggerHaptic(isDuplicate ? 'WARN' : 'SUCCESS');
+
+          const actionLabelTh =
+            effectiveMode === 'BOTH'
+              ? 'รับบัตร + เข้าร่วม'
+              : effectiveMode === 'BADGE'
+              ? 'รับบัตรคล้องคอ'
+              : 'เข้าร่วมกิจกรรม';
+
+          setLastFeedback({
+            type: isDuplicate ? 'WARN' : 'SUCCESS',
+            message: isDuplicate
+              ? `ℹ️ บันทึกแล้ว: ${localMatch.studentName} (${firstTime} น.)`
+              : `✓ ${actionLabelTh}สำเร็จ: ${localMatch.studentName}`,
+            student: localMatch,
+            time: checkInTime,
+            isDuplicate,
+            firstCheckInTime: firstTime,
+            status: 'PRESENT',
+            badgeTitle: isDuplicate
+              ? 'ℹ️ บันทึกในรอบนี้ไปแล้ว • เชิญท่านต่อไป'
+              : `✓ ${actionLabelTh}เรียบร้อย • เชิญท่านต่อไป`,
+            badgeTitleEn: isDuplicate
+              ? 'ℹ️ Already Recorded • Next, please'
+              : '✓ Special Session Recorded • Next, please',
+            subNote: isDuplicate
+              ? `${activeSpecialSession.title} (${firstTime} น.)`
+              : `${activeSpecialSession.title}`,
+            subNoteEn: activeSpecialSession.title,
+            isEnglish: isEng,
+          });
+
+          setRecentScans((prev) => [
+            {
+              id: `${localMatch.id}-${nowTs}`,
+              studentCode: localMatch.studentCode,
+              studentName: localMatch.studentName,
+              yearLevel: localMatch.yearLevel,
+              major: localMatch.major,
+              groupNumber: regGroup,
+              vasa: localMatch.vasa,
+              period: selectedPeriod,
+              time: checkInTime,
+              status: 'PRESENT',
+              isDuplicate,
+            },
+            ...prev.slice(0, 19),
+          ]);
+
+          setKioskState('SUCCESS_COOLDOWN');
+          kioskStateRef.current = 'SUCCESS_COOLDOWN';
+          if (cooldownTimerRef.current) clearTimeout(cooldownTimerRef.current);
+          cooldownTimerRef.current = setTimeout(() => {
+            setKioskState('READY');
+            kioskStateRef.current = 'READY';
+          }, 1500);
+
+          // Persist to server & Google Sheets in background
+          void postEventActionWithRecovery({
+            action: 'special_session_scan_checkin',
+            eventId: event.id,
+            sessionId: activeSpecialSession.id,
+            studentCodeOrId: cleanCode,
+            mode: effectiveMode,
+            checkInTime,
+            recordedBy: scannerOfficerName.trim() || undefined,
+          }).catch((err) => {
+            console.warn('Background special session scan sync error:', err);
+          });
+          return;
+        }
+
+        // 2) Standard 4-Period Meditation Optimistic Check-in
+        if (evalMode === 'AUTO') {
+          const curPolicy = periodPolicies[selectedPeriod];
+          const [startH, startM] = (curPolicy?.startTime || '04:00').split(':').map(Number);
+          const startTotal = (startH || 0) * 60 + (startM || 0);
+          const currentTotal = now.getHours() * 60 + now.getMinutes();
+          const diffMinutes = currentTotal - startTotal;
+
+          if (diffMinutes > lateGraceMinutes) {
+            targetStatus = 'LATE';
+            lateNote = ` (สาย +${diffMinutes} นาที / เกณฑ์ ${lateGraceMinutes} นาที)`;
+          } else {
+            targetStatus = 'PRESENT';
+          }
+        } else {
+          targetStatus = statusMode;
+        }
+
+        const existingPeriod = localMatch.dailyAttendance?.[dayKey]?.[selectedPeriod];
+        const isDuplicate = Boolean(
+          existingPeriod && (existingPeriod.status === 'PRESENT' || existingPeriod.status === 'LATE')
+        );
+        const prevCount = existingPeriod?.scanCount || (isDuplicate ? 1 : 0);
+        const scanCount = prevCount + 1;
+        const isOverDuplicateLimit = scanCount > 2;
+        const isExcessive = scanCount > 3;
+        const firstCheckInTime = existingPeriod?.checkInTime || checkInTime;
+        const effectiveStatus = isDuplicate
+          ? ((existingPeriod?.status as 'PRESENT' | 'LATE' | 'SICK') || targetStatus)
+          : targetStatus;
+        const isWrongGroup = selectedGroup !== 'ALL' && regGroup !== selectedGroup;
+
+        // Apply optimistic local overlay immediately so stats & checklist refresh in <0.1s
+        setLocalAttendanceOverrides((prev) => ({
+          ...prev,
+          [localMatch.id]: {
+            ...(prev[localMatch.id] || {}),
+            [dayKey]: {
+              ...(prev[localMatch.id]?.[dayKey] || {}),
+              [selectedPeriod]: {
+                ...(existingPeriod || {}),
+                status: effectiveStatus,
+                checkInTime: firstCheckInTime,
+                recordedBy: scannerOfficerName.trim() || 'LIVE_SCANNER',
+                scanCount,
+                lastScanTime: checkInTime,
+              },
+            },
+          },
+        }));
+
+        if (soundEnabled) {
+          playBeep(isExcessive ? 'ERROR' : isOverDuplicateLimit ? 'WARN' : isDuplicate ? 'WARN' : 'SUCCESS');
+        }
+        triggerHaptic(
+          isExcessive
+            ? 'ERROR'
+            : isOverDuplicateLimit
+            ? 'WARN'
+            : isDuplicate
+            ? 'WARN'
+            : targetStatus === 'LATE'
+            ? 'WARN'
+            : 'SUCCESS'
+        );
+
+        let badgeTitle = '';
+        let badgeTitleEn = '';
+        let subNote = '';
+        let subNoteEn = '';
+        let msg = '';
+
+        if (isExcessive) {
+          badgeTitle = '🚨 ไม่ตั้งใจปฏิบัติ (สแกนเกิน 3 ครั้ง)';
+          badgeTitleEn = '🚨 Unmindful Flag (>3 Scans)';
+          subNote = `สแกนซ้ำผิดปกติ ${scanCount} ครั้งในรอบนี้`;
+          subNoteEn = `Flagged: Unmindful Practice (${scanCount} scans in session)`;
+          msg = isEng
+            ? `🚨 Flagged: Unmindful Practice (${localMatch.studentName} scanned #${scanCount})`
+            : `🚨 บันทึก: ไม่ตั้งใจปฏิบัติ! (${localMatch.studentName} สแกนซ้ำเกิน 3 ครั้ง • ครั้งที่ ${scanCount})`;
+        } else if (isOverDuplicateLimit) {
+          badgeTitle = `⚠️ สแกนซ้ำครั้งที่ ${scanCount} • เชิญท่านต่อไป`;
+          badgeTitleEn = `⚠️ Repeated Scan #${scanCount} • Next, please`;
+          subNote = `สแกนซ้ำเกิน 2 ครั้ง • เชิญท่านต่อไป`;
+          subNoteEn = `Repeated scan • Next participant, please`;
+          msg = isEng
+            ? `⚠️ Repeated Scan #${scanCount}: ${localMatch.studentName} • Next, please`
+            : `⚠️ บันทึกว่าสแกนซ้ำ (ครั้งที่ ${scanCount}): ${localMatch.studentName} • เชิญท่านต่อไป`;
+        } else if (isDuplicate) {
+          badgeTitle = 'ℹ️ เช็คชื่อแล้ว • เชิญท่านต่อไป';
+          badgeTitleEn = 'ℹ️ Already Checked • Next, please';
+          subNote = `เช็คชื่อไปแล้วเมื่อ ${firstCheckInTime} น. • เชิญท่านต่อไป`;
+          subNoteEn = `Already checked at ${firstCheckInTime} • Next, please`;
+          msg = isEng
+            ? `ℹ️ Already checked: ${localMatch.studentName} (${firstCheckInTime}) • Next, please`
+            : `ℹ️ เช็คชื่อแล้ว: ${localMatch.studentName} (${firstCheckInTime} น.) • เชิญท่านต่อไป`;
+        } else if (targetStatus === 'LATE') {
+          badgeTitle = '⚠️ เรียบร้อย (มาสาย) • เชิญท่านต่อไป';
+          badgeTitleEn = '⚠️ Recorded (Late) • Next, please';
+          subNote = `บันทึกเวลาปฏิบัติธรรมเรียบร้อย • เชิญท่านต่อไป`;
+          subNoteEn = `Attendance recorded (Late) • Next participant, please`;
+          msg = isEng
+            ? `⚠️ Recorded (Late): ${localMatch.studentName}${lateNote} • Next, please`
+            : `⚠️ เรียบร้อย (มาสาย): ${localMatch.studentName}${lateNote} • เชิญท่านต่อไป`;
+        } else {
+          badgeTitle = '✓ เรียบร้อย • เชิญท่านต่อไป';
+          badgeTitleEn = '✓ Done • Next, please';
+          subNote = `บันทึกเวลาเข้าปฏิบัติธรรมเรียบร้อย • เชิญท่านต่อไป`;
+          subNoteEn = `Attendance recorded successfully • Next participant, please`;
+          msg = isEng
+            ? `✓ Done! ${localMatch.studentName} • Next, please`
+            : `✓ เรียบร้อย • เชิญท่านต่อไป: ${localMatch.studentName}`;
+        }
+
+        if (isWrongGroup) {
+          msg += isEng
+            ? ` ⚠️ (Note: Student belongs to Group ${regGroup || '-'})`
+            : ` ⚠️ (สังเกต: นิสิตสังกัดกลุ่มที่ ${regGroup || '-'})`;
+        }
+
+        setLastFeedback({
+          type: isOverDuplicateLimit
+            ? 'WARN'
+            : isDuplicate
+            ? 'WARN'
+            : targetStatus === 'LATE'
+            ? 'WARN'
+            : 'SUCCESS',
+          message: msg,
+          student: localMatch,
+          time: checkInTime,
+          isDuplicate,
+          scanCount,
+          isOverDuplicateLimit,
+          firstCheckInTime,
+          status: targetStatus,
+          badgeTitle,
+          badgeTitleEn,
+          subNote,
+          subNoteEn,
+          isEnglish: isEng,
+        });
+
+        setRecentScans((prev) => [
+          {
+            id: `${localMatch.id}-${nowTs}`,
+            studentCode: localMatch.studentCode,
+            studentName: localMatch.studentName,
+            yearLevel: localMatch.yearLevel,
+            major: localMatch.major,
+            groupNumber: regGroup,
+            vasa: localMatch.vasa,
+            period: selectedPeriod,
+            time: checkInTime,
+            status: targetStatus,
+            isDuplicate,
+            scanCount,
+            isOverDuplicateLimit,
+          },
+          ...prev.slice(0, 19),
+        ]);
+
+        // Snappy 1.5s pacing cooldown then ready for next person!
+        setKioskState('SUCCESS_COOLDOWN');
+        kioskStateRef.current = 'SUCCESS_COOLDOWN';
+        if (cooldownTimerRef.current) clearTimeout(cooldownTimerRef.current);
+        cooldownTimerRef.current = setTimeout(() => {
+          setKioskState('READY');
+          kioskStateRef.current = 'READY';
+        }, 1500);
+
+        // Persist to server & Google Sheets in background; auto-queue to offline cache if network fails
+        void postEventActionWithRecovery({
+          action: 'vipassana_scan_checkin',
+          eventId: event.id,
+          studentCodeOrId: cleanCode,
+          dayKey,
+          periodKey: selectedPeriod,
+          status: targetStatus,
+          checkInTime,
+          recordedBy: scannerOfficerName.trim() || undefined,
+        })
+          .then((data) => {
+            if (!data?.success) {
+              throw new Error(data?.error || 'Sync returned unsuccessful');
+            }
+          })
+          .catch(() => {
+            const offlineItem = {
+              studentCodeOrId: cleanCode,
+              dayKey,
+              periodKey: selectedPeriod,
+              status: (targetStatus === 'SICK' ? 'PRESENT' : targetStatus) as 'PRESENT' | 'LATE',
+              checkInTime,
+              scannedAt: new Date().toISOString(),
+              studentName: localMatch.studentName,
+            };
+            setOfflineQueue((prev) => {
+              const nextQueue = [...prev, offlineItem];
+              try {
+                localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(nextQueue));
+              } catch {}
+              return nextQueue;
+            });
+          });
+        return;
+      }
+
+      // =========================================================================
+      // FALLBACK SERVER PATH: Code not in local registration list yet
+      // =========================================================================
+      setIsSubmitting(true);
+      isSubmittingRef.current = true;
+      setKioskState('SAVING');
+      kioskStateRef.current = 'SAVING';
 
       try {
         // Special Session QR Scan Path (พิธีเปิด / รับบัตรวันแรก / บรรยายพิเศษ)
@@ -913,6 +1364,8 @@ export function useVipassanaLiveScanner({
       soundEnabled,
       onCheckInRecorded,
       uniqueRegistrations,
+      registrationLookup,
+      postEventActionWithRecovery,
       offlineQueue,
       OFFLINE_QUEUE_KEY,
       evalMode,
@@ -935,7 +1388,7 @@ export function useVipassanaLiveScanner({
     }
   };
 
-  // Quick status override for Group Advisor Checklist
+  // Quick status override for Group Advisor Checklist (Optimistic + Background Sync)
   const handleOverrideStudentStatus = async (
     studentCode: string,
     newStatus: 'PRESENT' | 'LATE' | 'SICK'
@@ -946,25 +1399,40 @@ export function useVipassanaLiveScanner({
         now.getMinutes()
       ).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
 
-      const res = await fetch('/api/events', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          action: 'vipassana_scan_checkin',
-          eventId: event.id,
-          studentCodeOrId: studentCode,
-          dayKey,
-          periodKey: selectedPeriod,
-          status: newStatus,
-          checkInTime,
-          recordedBy: scannerOfficerName.trim() || undefined,
-        }),
-      });
-      const data = await res.json();
-      if (data.success) {
-        if (soundEnabled) playBeep('SUCCESS');
-        if (onCheckInRecorded) onCheckInRecorded();
+      const localTarget = registrationLookup.get(studentCode.trim().toLowerCase());
+      if (localTarget) {
+        const existingPeriod = localTarget.dailyAttendance?.[dayKey]?.[selectedPeriod];
+        setLocalAttendanceOverrides((prev) => ({
+          ...prev,
+          [localTarget.id]: {
+            ...(prev[localTarget.id] || {}),
+            [dayKey]: {
+              ...(prev[localTarget.id]?.[dayKey] || {}),
+              [selectedPeriod]: {
+                ...(existingPeriod || {}),
+                status: newStatus,
+                checkInTime: existingPeriod?.checkInTime || checkInTime,
+                recordedBy: scannerOfficerName.trim() || 'LIVE_SCANNER',
+              },
+            },
+          },
+        }));
       }
+      hasRecordedCheckinRef.current = true;
+      if (soundEnabled) playBeep('SUCCESS');
+
+      void postEventActionWithRecovery({
+        action: 'vipassana_scan_checkin',
+        eventId: event.id,
+        studentCodeOrId: studentCode,
+        dayKey,
+        periodKey: selectedPeriod,
+        status: newStatus,
+        checkInTime,
+        recordedBy: scannerOfficerName.trim() || undefined,
+      }).catch((e) => {
+        console.error('Failed to override status:', e);
+      });
     } catch (e) {
       console.error('Failed to override status:', e);
     }
@@ -1205,5 +1673,6 @@ export function useVipassanaLiveScanner({
     handleFormSubmit,
     processScanCode,
     handleOverrideStudentStatus,
+    flushRecordedCheckins,
   };
 }

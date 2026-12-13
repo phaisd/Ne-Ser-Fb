@@ -84,6 +84,7 @@ export function VipassanaLiveScannerModal({
     handleFormSubmit,
     processScanCode,
     handleOverrideStudentStatus,
+    flushRecordedCheckins,
   } = useVipassanaLiveScanner({
     isOpen,
     event,
@@ -91,6 +92,11 @@ export function VipassanaLiveScannerModal({
     initialSpecialSessionId,
     onCheckInRecorded,
   });
+
+  const handleCloseScanner = () => {
+    flushRecordedCheckins();
+    onClose();
+  };
 
   if (!isOpen) return null;
 
@@ -125,7 +131,7 @@ export function VipassanaLiveScannerModal({
           setIsScreenLocked={setIsScreenLocked}
           soundEnabled={soundEnabled}
           setSoundEnabled={setSoundEnabled}
-          onClose={onClose}
+          onClose={handleCloseScanner}
           isToolbarCollapsed={isToolbarCollapsed}
           setIsToolbarCollapsed={setIsToolbarCollapsed}
           showAdvancedControls={showAdvancedControls}

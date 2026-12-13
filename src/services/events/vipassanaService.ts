@@ -143,6 +143,43 @@ export async function saveVipassanaAttendance(
   return true;
 }
 
+function extractCleanVipassanaCode(rawInput: string): string {
+  let cleanInput = String(rawInput || '').trim();
+  if (!cleanInput) return '';
+
+  // Try parse if JSON
+  if (cleanInput.startsWith('{') && cleanInput.endsWith('}')) {
+    try {
+      const parsed = JSON.parse(cleanInput);
+      cleanInput = String(
+        parsed.groupSpecificCode || parsed.studentCode || parsed.code || parsed.id || cleanInput
+      ).trim();
+    } catch {}
+  }
+
+  // Support URL payload e.g. https://.../events/seating?code=B01T01
+  if (/^https?:\/\//i.test(cleanInput)) {
+    try {
+      const url = new URL(cleanInput);
+      const qCode =
+        url.searchParams.get('code') ||
+        url.searchParams.get('query') ||
+        url.searchParams.get('studentCode');
+      if (qCode) {
+        cleanInput = qCode.trim();
+      }
+    } catch {}
+  }
+
+  // Strip prefix like VIPASSANA: or MCU:
+  if (cleanInput.includes(':')) {
+    const parts = cleanInput.split(':');
+    cleanInput = parts[parts.length - 1].trim();
+  }
+
+  return cleanInput;
+}
+
 export async function recordVipassanaScanCheckin(params: {
   eventId: string;
   studentCodeOrId: string;
@@ -162,34 +199,29 @@ export async function recordVipassanaScanCheckin(params: {
   firstCheckInTime?: string;
 }> {
   const { eventId, studentCodeOrId, dayKey, periodKey, recordedBy } = params;
-  let cleanInput = String(studentCodeOrId || '').trim();
-
-  // Try parse if JSON
-  if (cleanInput.startsWith('{') && cleanInput.endsWith('}')) {
-    try {
-      const parsed = JSON.parse(cleanInput);
-      cleanInput = String(parsed.studentCode || parsed.code || parsed.id || cleanInput).trim();
-    } catch {}
-  }
-  // Strip prefix like VIPASSANA: or MCU:
-  if (cleanInput.includes(':')) {
-    const parts = cleanInput.split(':');
-    cleanInput = parts[parts.length - 1].trim();
-  }
+  const cleanInput = extractCleanVipassanaCode(studentCodeOrId);
 
   if (!cleanInput) {
     return { success: false, error: 'รหัสประจำตัวหรือรหัสลงทะเบียนไม่ถูกต้อง' };
   }
 
   const cleanLower = cleanInput.toLowerCase();
-  const local = await loadAndHydrateRegistrations();
-  const reg = local.find(
-    (r) =>
-      r.eventId === eventId &&
-      (r.id === cleanInput ||
-        (r.groupSpecificCode && r.groupSpecificCode.trim().toLowerCase() === cleanLower) ||
-        (r.studentCode && r.studentCode.trim().toLowerCase() === cleanLower))
-  );
+  const findParticipant = (list: EventRegistration[]) =>
+    list.find(
+      (r) =>
+        r.eventId === eventId &&
+        (r.id === cleanInput ||
+          (r.groupSpecificCode && r.groupSpecificCode.trim().toLowerCase() === cleanLower) ||
+          (r.studentCode && r.studentCode.trim().toLowerCase() === cleanLower))
+    );
+
+  // Fast path: look up in local JSON first to avoid waiting 2-4s on full Sheets hydration per scan
+  let local = readLocalJson<EventRegistration[]>('event_registrations.json', []);
+  let reg = findParticipant(local);
+  if (!reg) {
+    local = await loadAndHydrateRegistrations();
+    reg = findParticipant(local);
+  }
 
   if (!reg) {
     return { success: false, error: `ไม่พบข้อมูลนิสิต (${cleanInput}) ในโครงการนี้` };
@@ -647,32 +679,28 @@ export async function recordSpecialSessionScanCheckin(params: {
   firstCheckInTime?: string;
 }> {
   const { eventId, sessionId, studentCodeOrId, mode = 'CHECKIN', recordedBy } = params;
-  let cleanInput = String(studentCodeOrId || '').trim();
-
-  if (cleanInput.startsWith('{') && cleanInput.endsWith('}')) {
-    try {
-      const parsed = JSON.parse(cleanInput);
-      cleanInput = String(parsed.studentCode || parsed.code || parsed.id || cleanInput).trim();
-    } catch {}
-  }
-  if (cleanInput.includes(':')) {
-    const parts = cleanInput.split(':');
-    cleanInput = parts[parts.length - 1].trim();
-  }
+  const cleanInput = extractCleanVipassanaCode(studentCodeOrId);
 
   if (!cleanInput) {
     return { success: false, error: 'รหัสประจำตัวหรือรหัสลงทะเบียนไม่ถูกต้อง' };
   }
 
   const cleanLower = cleanInput.toLowerCase();
-  const local = await loadAndHydrateRegistrations();
-  const reg = local.find(
-    (r) =>
-      r.eventId === eventId &&
-      (r.id === cleanInput ||
-        (r.groupSpecificCode && r.groupSpecificCode.trim().toLowerCase() === cleanLower) ||
-        (r.studentCode && r.studentCode.trim().toLowerCase() === cleanLower))
-  );
+  const findParticipant = (list: EventRegistration[]) =>
+    list.find(
+      (r) =>
+        r.eventId === eventId &&
+        (r.id === cleanInput ||
+          (r.groupSpecificCode && r.groupSpecificCode.trim().toLowerCase() === cleanLower) ||
+          (r.studentCode && r.studentCode.trim().toLowerCase() === cleanLower))
+    );
+
+  let local = readLocalJson<EventRegistration[]>('event_registrations.json', []);
+  let reg = findParticipant(local);
+  if (!reg) {
+    local = await loadAndHydrateRegistrations();
+    reg = findParticipant(local);
+  }
 
   if (!reg) {
     return { success: false, error: `ไม่พบข้อมูลนิสิต (${cleanInput}) ในโครงการนี้` };
