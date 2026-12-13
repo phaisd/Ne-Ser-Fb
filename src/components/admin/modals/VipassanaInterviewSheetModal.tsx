@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import {
   X,
   Printer,
@@ -39,6 +39,7 @@ interface VipassanaInterviewSheetModalProps {
   onClose: () => void;
   event: StudentEvent;
   registrations: EventRegistration[];
+  initialOpenScanner?: boolean;
   onSaved?: () => void;
 }
 
@@ -77,6 +78,7 @@ export const VipassanaInterviewSheetModal: React.FC<VipassanaInterviewSheetModal
   onClose,
   event,
   registrations,
+  initialOpenScanner = false,
   onSaved,
 }) => {
   const [programMode, setProgramMode] = useState<'AUTO' | 'THAI' | 'ENGLISH'>('AUTO');
@@ -111,7 +113,15 @@ export const VipassanaInterviewSheetModal: React.FC<VipassanaInterviewSheetModal
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isGroupAssignmentModalOpen, setIsGroupAssignmentModalOpen] = useState(false);
-  const [showRapidQrScanner, setShowRapidQrScanner] = useState(false);
+  const [showRapidQrScanner, setShowRapidQrScanner] = useState(Boolean(initialOpenScanner));
+  const hasRapidSavedRef = useRef(false);
+
+  // Auto-open rapid QR scanner when launched via mobile QR deep link (action=INTERVIEW&scan=1 or AUTO)
+  useEffect(() => {
+    if (isOpen && initialOpenScanner) {
+      setShowRapidQrScanner(true);
+    }
+  }, [isOpen, initialOpenScanner]);
 
   // Group Vipassana Masters from MeditationConfig
   const currentGroupMasters = useMemo(() => {
@@ -120,10 +130,17 @@ export const VipassanaInterviewSheetModal: React.FC<VipassanaInterviewSheetModal
     return event.meditationConfig?.groupAssignments?.[gKey]?.vipassanaMasters || [];
   }, [selectedGroup, event.meditationConfig?.groupAssignments]);
 
-  // Auto-fill master name if empty and group has assigned masters
+  // Auto-fill master name if empty from group config or logged-in user
   useEffect(() => {
-    if (currentGroupMasters.length > 0 && !meditationMaster.trim()) {
+    if (meditationMaster.trim()) return;
+    if (currentGroupMasters.length > 0) {
       setMeditationMaster(currentGroupMasters[0]);
+      return;
+    }
+    const currentUser = typeof window !== 'undefined' ? getAuthUser() : null;
+    if (currentUser?.name) {
+      const cleanName = String(currentUser.name).replace(/\s*\(.*?\)\s*$/, '').trim();
+      if (cleanName) setMeditationMaster(cleanName);
     }
   }, [currentGroupMasters, meditationMaster]);
 
@@ -920,19 +937,28 @@ export const VipassanaInterviewSheetModal: React.FC<VipassanaInterviewSheetModal
       {showRapidQrScanner && (
         <VipassanaRapidQrScannerModal
           isOpen={showRapidQrScanner}
-          onClose={() => setShowRapidQrScanner(false)}
+          onClose={() => {
+            setShowRapidQrScanner(false);
+            if (hasRapidSavedRef.current) {
+              hasRapidSavedRef.current = false;
+              if (onSaved) onSaved();
+            }
+          }}
           event={event}
           registrations={registrations}
           rows={rows}
           selectedSession={selectedSession}
+          onChangeSession={setSelectedSession}
           sessionDate={sessionDate}
           meditationMaster={meditationMaster}
-          onInterviewSaved={(regId, updatedRow) => {
-            setRows((prev) => ({
-              ...prev,
-              [regId]: updatedRow,
-            }));
-            if (onSaved) onSaved();
+          onInterviewSaved={(regId, updatedRow, savedSessionNumber) => {
+            if (!savedSessionNumber || savedSessionNumber === selectedSession) {
+              setRows((prev) => ({
+                ...prev,
+                [regId]: updatedRow,
+              }));
+            }
+            hasRapidSavedRef.current = true;
           }}
           onSelectStudentInMainView={(regId) => {
             const found = registrations.find((r) => r.id === regId);

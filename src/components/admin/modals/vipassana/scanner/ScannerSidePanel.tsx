@@ -205,8 +205,13 @@ export const ScannerSidePanel: React.FC<ScannerSidePanelProps> = ({
                   <div className="font-extrabold text-slate-900 truncate">
                     {scan.studentName}
                   </div>
-                  <div className="flex items-center gap-2 text-[10px] text-slate-500 font-mono">
+                  <div className="flex items-center gap-1.5 flex-wrap text-[10px] text-slate-500 font-mono">
                     <span className="font-bold text-purple-700">{scan.studentCode}</span>
+                    {scan.yearLevel && (
+                      <span className="bg-indigo-50 text-indigo-800 px-1 rounded font-sans font-bold">
+                        ปี {scan.yearLevel}
+                      </span>
+                    )}
                     {scan.groupNumber && (
                       <span className="bg-slate-100 text-slate-700 px-1 rounded font-sans">
                         กลุ่ม {scan.groupNumber}
@@ -214,6 +219,11 @@ export const ScannerSidePanel: React.FC<ScannerSidePanelProps> = ({
                     )}
                     {scan.vasa && <span className="font-sans">พรรษา {scan.vasa}</span>}
                   </div>
+                  {scan.major && (
+                    <div className="text-[10px] text-slate-600 font-sans break-words">
+                      สาขา: {scan.major}
+                    </div>
+                  )}
                 </div>
 
                 <div className="text-right shrink-0">

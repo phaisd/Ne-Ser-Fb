@@ -8,6 +8,8 @@ export interface ScannerRecentItem {
   id: string;
   studentCode: string;
   studentName: string;
+  yearLevel?: number;
+  major?: string;
   groupNumber?: number | string;
   vasa?: number | string;
   status: 'PRESENT' | 'LATE' | 'SICK';

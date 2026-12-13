@@ -181,6 +181,7 @@ export const AdminEventsTab: React.FC<AdminEventsTabProps> = ({
   const [vipassanaSeatingInitialDay, setVipassanaSeatingInitialDay] = React.useState<number | 'ALL'>('ALL');
   const [vipassanaSeatScannerEvent, setVipassanaSeatScannerEvent] = React.useState<StudentEvent | null>(null);
   const [vipassanaScannerInitialSpecialId, setVipassanaScannerInitialSpecialId] = React.useState<string | null>(null);
+  const [vipassanaInterviewAutoScan, setVipassanaInterviewAutoScan] = React.useState<boolean>(false);
   const [isEventsUsageGuideOpen, setIsEventsUsageGuideOpen] = React.useState<boolean>(false);
 
   // Auto-open specific Event & Scanner/Interview Modal from Mobile QR Deep Link
@@ -213,8 +214,13 @@ export const AdminEventsTab: React.FC<AdminEventsTabProps> = ({
     setSelectedEventId(targetEvent.id);
 
     let resolvedAction: 'INTERVIEW' | 'SCAN' | 'SPECIAL_SCAN' | 'ATTENDANCE' | 'SEATING' | 'SEAT_INSPECT' | 'SEAT_SCAN' = 'SCAN';
-    if (qAction === 'INTERVIEW') {
+    const wantInterviewScan =
+      qAction === 'INTERVIEW_SCAN' ||
+      params.get('scan') === '1' ||
+      params.get('scan') === 'true';
+    if (qAction === 'INTERVIEW' || qAction === 'INTERVIEW_SCAN') {
       resolvedAction = 'INTERVIEW';
+      setVipassanaInterviewAutoScan(wantInterviewScan);
       setVipassanaInterviewEvent(targetEvent);
     } else if (qAction === 'SPECIAL_SCAN') {
       resolvedAction = 'SPECIAL_SCAN';
@@ -249,6 +255,7 @@ export const AdminEventsTab: React.FC<AdminEventsTabProps> = ({
     } else if (qAction === 'AUTO') {
       if (isVipassanaMaster) {
         resolvedAction = 'INTERVIEW';
+        setVipassanaInterviewAutoScan(window.innerWidth < 1024);
         setVipassanaInterviewEvent(targetEvent);
       } else {
         resolvedAction = 'SCAN';
@@ -672,9 +679,13 @@ export const AdminEventsTab: React.FC<AdminEventsTabProps> = ({
       {vipassanaInterviewEvent && (
         <VipassanaInterviewSheetModal
           isOpen={!!vipassanaInterviewEvent}
-          onClose={() => setVipassanaInterviewEvent(null)}
+          onClose={() => {
+            setVipassanaInterviewEvent(null);
+            setVipassanaInterviewAutoScan(false);
+          }}
           event={vipassanaInterviewEvent}
           registrations={registrationsList.filter((r) => r.eventId === vipassanaInterviewEvent.id)}
+          initialOpenScanner={vipassanaInterviewAutoScan}
           onSaved={onRefresh}
         />
       )}

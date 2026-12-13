@@ -92,8 +92,8 @@ export const ScannerCameraView: React.FC<ScannerCameraViewProps> = ({
           </div>
         )}
 
-        {/* HUD: SUCCESS / DUPLICATE / ERROR VISUAL NOTIFICATION */}
-        {lastFeedback && kioskState !== 'SAVING' && (
+        {/* HUD: SUCCESS / DUPLICATE / ERROR VISUAL NOTIFICATION (Auto-clears when READY so viewfinder stays unobstructed!) */}
+        {lastFeedback && (kioskState === 'SUCCESS_COOLDOWN' || kioskState === 'ERROR_COOLDOWN') && (
           <div
             className={`absolute top-2 left-2 right-2 z-30 p-2.5 sm:p-3 rounded-2xl shadow-2xl border backdrop-blur-md transition-all duration-200 animate-in fade-in slide-in-from-top-3 flex items-center gap-2.5 sm:gap-3 ${
               lastFeedback.isOverDuplicateLimit
@@ -161,27 +161,47 @@ export const ScannerCameraView: React.FC<ScannerCameraViewProps> = ({
               </div>
 
               {lastFeedback.student ? (
-                <div className="flex items-center gap-2 text-xs text-white/90 font-mono flex-wrap pt-0.5">
-                  {lastFeedback.student.groupSpecificCode && (
-                    <span className="bg-white/25 px-1.5 py-0.2 rounded font-black text-white">
-                      {lastFeedback.student.groupSpecificCode}
+                <div className="space-y-1 pt-0.5">
+                  <div className="flex items-center gap-1.5 text-xs text-white/95 font-mono flex-wrap">
+                    {lastFeedback.student.groupSpecificCode && (
+                      <span className="bg-white/25 px-1.5 py-0.2 rounded font-black text-white">
+                        {lastFeedback.student.groupSpecificCode}
+                      </span>
+                    )}
+                    <span className="font-bold">
+                      {lastFeedback.isEnglish ? 'ID:' : 'รหัส:'} {lastFeedback.student.studentCode}
                     </span>
-                  )}
-                  <span>{lastFeedback.student.studentCode}</span>
-                  {lastFeedback.student.groupNumber && (
-                    <span className="font-sans font-semibold">
-                      กลุ่ม {lastFeedback.student.groupNumber}
-                    </span>
-                  )}
-                  {lastFeedback.student.seatNumber && (
-                    <span className="font-sans font-semibold bg-white/20 px-1 rounded">
-                      ที่นั่ง {lastFeedback.student.seatNumber}
-                    </span>
-                  )}
-                  {lastFeedback.student.vasa && (
-                    <span className="font-sans text-[11px]">
-                      ({lastFeedback.student.vasa} พรรษา)
-                    </span>
+                    {lastFeedback.student.yearLevel && (
+                      <span className="font-sans font-bold bg-black/25 px-1.5 py-0.2 rounded text-white">
+                        {lastFeedback.isEnglish
+                          ? `Year ${lastFeedback.student.yearLevel}`
+                          : `ชั้นปีที่ ${lastFeedback.student.yearLevel}`}
+                      </span>
+                    )}
+                    {lastFeedback.student.groupNumber && (
+                      <span className="font-sans font-semibold">
+                        {lastFeedback.isEnglish
+                          ? `Group ${lastFeedback.student.groupNumber}`
+                          : `กลุ่ม ${lastFeedback.student.groupNumber}`}
+                      </span>
+                    )}
+                    {lastFeedback.student.seatNumber && (
+                      <span className="font-sans font-semibold bg-white/20 px-1 rounded">
+                        {lastFeedback.isEnglish
+                          ? `Seat ${lastFeedback.student.seatNumber}`
+                          : `ที่นั่ง ${lastFeedback.student.seatNumber}`}
+                      </span>
+                    )}
+                    {lastFeedback.student.vasa && (
+                      <span className="font-sans text-[11px]">
+                        ({lastFeedback.student.vasa} พรรษา)
+                      </span>
+                    )}
+                  </div>
+                  {lastFeedback.student.major && (
+                    <div className="text-[11px] font-sans font-semibold text-white/95 leading-snug break-words">
+                      {lastFeedback.isEnglish ? 'Major:' : 'สาขาวิชา:'} {lastFeedback.student.major}
+                    </div>
                   )}
                 </div>
               ) : lastFeedback.scannedCode ? (

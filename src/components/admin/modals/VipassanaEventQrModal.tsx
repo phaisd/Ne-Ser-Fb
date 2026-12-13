@@ -102,7 +102,7 @@ export const VipassanaEventQrModal: React.FC<VipassanaEventQrModalProps> = ({
     ? `${origin}/admin?tab=EVENTS&eventId=${encodeURIComponent(event.id)}&action=SPECIAL_SCAN`
     : '';
   const interviewUrl = event
-    ? `${origin}/admin?tab=EVENTS&eventId=${encodeURIComponent(event.id)}&action=INTERVIEW`
+    ? `${origin}/admin?tab=EVENTS&eventId=${encodeURIComponent(event.id)}&action=INTERVIEW&scan=1`
     : '';
   const seatInspectUrl = event
     ? `${origin}/admin?tab=EVENTS&eventId=${encodeURIComponent(event.id)}&action=SEAT_INSPECT`
@@ -273,7 +273,7 @@ export const VipassanaEventQrModal: React.FC<VipassanaEventQrModalProps> = ({
       `🙏 3) สำหรับจุดลงทะเบียนวันแรก / พิธีเปิด & บรรยายพิเศษ (สแกนรับบัตร + เช็คเข้าพิธีเปิด/บรรยาย):`,
       `${specialScanUrl}`,
       ``,
-      `🧘 4) สำหรับพระวิปัสสนาจารย์ (เปิดหน้าสอบอารมณ์สติปัฏฐาน 4 & สแกนป้ายชื่อด่วน):`,
+      `🧘 4) สำหรับพระวิปัสสนาจารย์ (สแกนแล้วเปิดกล้องส่องป้ายนิสิตเข้าหน้าสอบอารมณ์สติปัฏฐาน 4 ทันที):`,
       `${interviewUrl}`,
       ``,
       `📅 5) สำหรับอาจารย์เดินตรวจที่นั่งรายวัน (เปิดผังตรวจวันนี้+รอบปัจจุบันทันที จับสแกนแล้วไม่อยู่):`,
@@ -378,25 +378,25 @@ export const VipassanaEventQrModal: React.FC<VipassanaEventQrModalProps> = ({
       badgeText: 'สำหรับพระวิปัสสนาจารย์',
       badgeBg: 'bg-amber-600 text-white',
       badgeIcon: <Award className="w-3.5 h-3.5" />,
-      title: 'หน้าสอบอารมณ์สติปัฏฐาน 4',
+      title: 'สแกนบัตรเข้าสอบอารมณ์สติปัฏฐาน 4',
       titleColor: 'text-amber-950',
       description:
-        'เปิดตรงไปหน้า สอบอารมณ์สติปัฏฐาน 4 สามารถเลือกกลุ่มที่ดูแล หรือกดปุ่ม "สแกน QR" ส่องป้ายชื่อนิสิตเพื่อบันทึกผลสอบอารมณ์ทันที',
+        'สแกน QR ใบนี้แล้วเปิดกล้องสแกนป้ายคล้องคอนิสิตทันที เพื่อเด้งเข้าหน้าสอบอารมณ์ของนิสิตรูปนั้นพร้อมประวัติรอบก่อนหน้าและข้อมูลนิสิตครบถ้วน',
       borderColor: 'border-2 border-amber-400',
       bgGradient: 'bg-gradient-to-b from-amber-50/70 via-white to-amber-50/30',
       accentSoftBg: 'bg-amber-50 border-amber-200 text-amber-950',
       qrDataUrl: interviewQrDataUrl,
       qrBorder: 'border-amber-300',
-      scanHint: 'เข้าหน้าสอบอารมณ์สติปัฏฐาน 4 ทันที',
+      scanHint: 'เปิดกล้องสแกนบัตรนิสิตสอบอารมณ์ทันที',
       hintColor: 'text-amber-800',
       url: interviewUrl,
       copyKey: 'INTERVIEW',
       copyLabel: 'คัดลอกลิงก์สอบอารมณ์',
       btnBg: 'bg-amber-600 hover:bg-amber-700',
       steps: [
-        'สแกน QR Code เพื่อเปิดหน้าบันทึกผลสอบอารมณ์สติปัฏฐาน 4',
-        'เลือกกลุ่มที่ดูแล หรือกดปุ่ม "สแกน QR" ส่องป้ายชื่อนิสิต',
-        'บันทึกผลสอบอารมณ์และคำแนะนำสภาวะธรรมได้ทันที',
+        'สแกน QR Code ด้านบน ระบบจะเปิดกล้องสแกนบัตรสอบอารมณ์บนมือถือให้ทันที',
+        'นำกล้องส่องที่ QR บนป้ายคล้องคอนิสิต เพื่อเปิดประวัติรอบก่อนและฟอร์มของนิสิตรูปนั้น',
+        'ติ๊กประเมินสติปัฏฐาน 4 และกด "บันทึก & สแกนรูปถัดไป" ได้ต่อเนื่องทันที',
       ],
     },
     SEAT_INSPECT: {

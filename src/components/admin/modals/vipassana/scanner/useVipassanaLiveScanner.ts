@@ -69,7 +69,9 @@ export function useVipassanaLiveScanner({
   const [evalMode, setEvalMode] = useState<'AUTO' | 'MANUAL'>('AUTO');
   const [lateGraceMinutes, setLateGraceMinutes] = useState<number>(15);
   const [showConfigDrawer, setShowConfigDrawer] = useState<boolean>(false);
-  const [isToolbarCollapsed, setIsToolbarCollapsed] = useState<boolean>(false);
+  const [isToolbarCollapsed, setIsToolbarCollapsed] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 768 : false
+  );
   const [showAdvancedControls, setShowAdvancedControls] = useState<boolean>(false);
   // Lock Screen / Kiosk Mode (Enabled by default to prevent accidental exit when placing phone down)
   const [isScreenLocked, setIsScreenLocked] = useState<boolean>(true);
@@ -155,6 +157,8 @@ export function useVipassanaLiveScanner({
       id: string;
       studentCode: string;
       studentName: string;
+      yearLevel?: number;
+      major?: string;
       groupNumber?: number;
       vasa?: string | number;
       period: PeriodKey;
@@ -468,14 +472,22 @@ export function useVipassanaLiveScanner({
           const data = await res.json();
 
           if (data.success && data.registration) {
-            const reg: EventRegistration = data.registration;
+            const rawReg: EventRegistration = data.registration;
+            const matchingLocal = uniqueRegistrations.find(
+              (r) => r.id === rawReg.id || r.studentCode === rawReg.studentCode
+            );
+            const reg: EventRegistration = {
+              ...(matchingLocal || {}),
+              ...rawReg,
+              yearLevel: rawReg.yearLevel ?? matchingLocal?.yearLevel,
+              major: rawReg.major || matchingLocal?.major,
+            };
             const isDuplicate = Boolean(data.isAlreadyCheckedIn);
             const regGroup =
               reg.groupNumber || (reg.groupName ? parseInt(reg.groupName.replace(/\D/g, ''), 10) : undefined);
             const isEng = isEnglishPractitioner(reg);
 
             // Sync local registration object so stats refresh immediately
-            const matchingLocal = uniqueRegistrations.find((r) => r.id === reg.id);
             if (matchingLocal && reg.specialSessions) {
               matchingLocal.specialSessions = {
                 ...(matchingLocal.specialSessions || {}),
@@ -526,6 +538,8 @@ export function useVipassanaLiveScanner({
                 id: `${reg.id}-${nowTs}`,
                 studentCode: reg.studentCode,
                 studentName: reg.studentName,
+                yearLevel: reg.yearLevel,
+                major: reg.major,
                 groupNumber: regGroup,
                 vasa: reg.vasa,
                 period: selectedPeriod,
@@ -635,7 +649,16 @@ export function useVipassanaLiveScanner({
         const data = await res.json();
 
         if (data.success && data.registration) {
-          const reg = data.registration;
+          const rawReg: EventRegistration = data.registration;
+          const matchingLocal = uniqueRegistrations.find(
+            (r) => r.id === rawReg.id || r.studentCode === rawReg.studentCode
+          );
+          const reg: EventRegistration = {
+            ...(matchingLocal || {}),
+            ...rawReg,
+            yearLevel: rawReg.yearLevel ?? matchingLocal?.yearLevel,
+            major: rawReg.major || matchingLocal?.major,
+          };
           const isDuplicate = Boolean(data.isAlreadyCheckedIn);
           const scanCount = data.scanCount || (isDuplicate ? 2 : 1);
           const isExcessive = Boolean(data.isExcessiveScan) || scanCount > 3;
@@ -727,6 +750,8 @@ export function useVipassanaLiveScanner({
               id: `${reg.id}-${nowTs}`,
               studentCode: reg.studentCode,
               studentName: reg.studentName,
+              yearLevel: reg.yearLevel,
+              major: reg.major,
               groupNumber: regGroup,
               vasa: reg.vasa,
               period: selectedPeriod,
@@ -827,6 +852,8 @@ export function useVipassanaLiveScanner({
               id: `${localReg.id}-${nowTs}`,
               studentCode: localReg.studentCode,
               studentName: localReg.studentName + ' (📦 ออฟไลน์)',
+              yearLevel: localReg.yearLevel,
+              major: localReg.major,
               groupNumber: localReg.groupNumber || (localReg.groupName ? parseInt(localReg.groupName.replace(/\D/g, ''), 10) : undefined),
               vasa: localReg.vasa,
               period: selectedPeriod,
@@ -988,7 +1015,10 @@ export function useVipassanaLiveScanner({
   useEffect(() => {
     if (!isCameraActive || !isOpen) return;
 
-    let animId: number;
+    let animId = 0;
+    let isStopped = false;
+    let isDecoding = false;
+    let lastDecodeTs = 0;
     let detector: BarcodeDetectorInstance | null = null;
 
     if ('BarcodeDetector' in window) {
@@ -1004,51 +1034,67 @@ export function useVipassanaLiveScanner({
       } catch {}
     }
 
-    const checkFrame = async () => {
-      if (videoRef.current && videoRef.current.readyState === videoRef.current.HAVE_ENOUGH_DATA) {
-        // Only detect when kiosk is ready and not currently submitting
-        if (kioskStateRef.current === 'READY' && !isSubmittingRef.current) {
-          try {
-            // 1. Try native BarcodeDetector if available
-            if (detector) {
-              const barcodes = await detector.detect(videoRef.current);
-              if (barcodes.length > 0 && barcodes[0].rawValue) {
-                processScanCode(barcodes[0].rawValue);
-              }
-            } else {
-              // 2. Fallback to jsQR via hidden canvas (iOS Safari, older tablets, etc.)
-              if (!canvasRef.current) {
-                canvasRef.current = document.createElement('canvas');
-              }
-              const canvas = canvasRef.current;
-              const video = videoRef.current;
-              if (video.videoWidth > 0 && video.videoHeight > 0) {
-                const targetWidth = Math.min(video.videoWidth, 640);
-                const targetHeight = Math.round((targetWidth / video.videoWidth) * video.videoHeight);
+    const checkFrame = async (timestamp: number) => {
+      if (isStopped) return;
+      if (
+        !isDecoding &&
+        timestamp - lastDecodeTs >= 150 &&
+        videoRef.current &&
+        videoRef.current.readyState === videoRef.current.HAVE_ENOUGH_DATA &&
+        kioskStateRef.current === 'READY' &&
+        !isSubmittingRef.current
+      ) {
+        isDecoding = true;
+        lastDecodeTs = timestamp;
+        try {
+          // 1. Try native BarcodeDetector if available
+          if (detector) {
+            const barcodes = await detector.detect(videoRef.current);
+            if (barcodes.length > 0 && barcodes[0].rawValue) {
+              processScanCode(barcodes[0].rawValue);
+            }
+          } else {
+            // 2. Fallback to jsQR via hidden canvas (iOS Safari, older tablets, etc.)
+            if (!canvasRef.current) {
+              canvasRef.current = document.createElement('canvas');
+            }
+            const canvas = canvasRef.current;
+            const video = videoRef.current;
+            if (video.videoWidth > 0 && video.videoHeight > 0) {
+              const targetWidth = Math.min(video.videoWidth, 640);
+              const targetHeight = Math.round((targetWidth / video.videoWidth) * video.videoHeight);
+              if (canvas.width !== targetWidth || canvas.height !== targetHeight) {
                 canvas.width = targetWidth;
                 canvas.height = targetHeight;
-                const ctx = canvas.getContext('2d', { willReadFrequently: true });
-                if (ctx) {
-                  ctx.drawImage(video, 0, 0, targetWidth, targetHeight);
-                  const imageData = ctx.getImageData(0, 0, targetWidth, targetHeight);
-                  const code = jsQR(imageData.data, imageData.width, imageData.height, {
-                    inversionAttempts: 'dontInvert',
-                  });
-                  if (code && code.data) {
-                    processScanCode(code.data);
-                  }
+              }
+              const ctx = canvas.getContext('2d', { willReadFrequently: true });
+              if (ctx) {
+                ctx.drawImage(video, 0, 0, targetWidth, targetHeight);
+                const imageData = ctx.getImageData(0, 0, targetWidth, targetHeight);
+                const code = jsQR(imageData.data, imageData.width, imageData.height, {
+                  inversionAttempts: 'dontInvert',
+                });
+                if (code && code.data) {
+                  processScanCode(code.data);
                 }
               }
             }
-          } catch {}
+          }
+        } catch {
+          // Ignore transient frame decode errors
+        } finally {
+          isDecoding = false;
         }
       }
-      animId = requestAnimationFrame(checkFrame);
+      if (!isStopped) {
+        animId = requestAnimationFrame(checkFrame);
+      }
     };
 
     animId = requestAnimationFrame(checkFrame);
 
     return () => {
+      isStopped = true;
       cancelAnimationFrame(animId);
     };
   }, [isCameraActive, isOpen, processScanCode]);

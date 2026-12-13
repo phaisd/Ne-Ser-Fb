@@ -41,6 +41,7 @@ import {
   updateParticipantSeat,
   clearEventSeats,
   getPublicSeatingData,
+  recordSeatCheckin,
 } from './seatingService';
 
 describe('seatingService', () => {
@@ -190,5 +191,36 @@ describe('seatingService', () => {
 
     const aisleRes = await getPublicSeatingData('ev-1', 'VA-05');
     expect(aisleRes.matchedEmptySeat?.isDisabled).toBe(true);
+  });
+
+  it('recordSeatCheckin parses prefixed, JSON, and URL QR codes and detects duplicate check-in', async () => {
+    mockRegs[0].groupSpecificCode = 'B01T01';
+    mockRegs[0].seatNumber = 'MA-01';
+
+    const first = await recordSeatCheckin({
+      eventId: 'ev-1',
+      studentCodeOrId: 'VIPASSANA:B01T01',
+      recordedBy: 'Staff A',
+    });
+    expect(first.success).toBe(true);
+    expect(first.isAlreadyCheckedIn).toBe(false);
+    expect(first.registration?.seatNumber).toBe('MA-01');
+    expect(first.registration?.status).toBe('ATTENDED');
+
+    const second = await recordSeatCheckin({
+      eventId: 'ev-1',
+      studentCodeOrId: JSON.stringify({ studentCode: '6701003' }),
+      recordedBy: 'Staff A',
+    });
+    expect(second.success).toBe(true);
+    expect(second.isAlreadyCheckedIn).toBe(true);
+
+    const third = await recordSeatCheckin({
+      eventId: 'ev-1',
+      studentCodeOrId: 'https://example.com/events/seating?code=B01T01',
+      recordedBy: 'Staff A',
+    });
+    expect(third.success).toBe(true);
+    expect(third.isAlreadyCheckedIn).toBe(true);
   });
 });

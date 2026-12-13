@@ -1,5 +1,5 @@
 import { StudentEvent, EventRegistration, EventSeatingConfig, SeatZone } from '@/types/event';
-import { writeLocalJson } from '../storageHelper';
+import { readLocalJson, writeLocalJson } from '../storageHelper';
 import { getEvents, updateEvent } from './eventCoreService';
 import { getEventRegistrations } from './eventRegistrationService';
 import {
@@ -395,6 +395,40 @@ export async function clearEventSeats(eventId: string): Promise<number> {
 /**
  * Rapid QR Check-in for Seat Attendance
  */
+function extractCleanScanCode(rawInput: string): string {
+  let cleanInput = String(rawInput || '').trim();
+  if (!cleanInput) return '';
+
+  // Support JSON payload e.g. {"studentCode":"6801401003"}
+  if (cleanInput.startsWith('{') && cleanInput.endsWith('}')) {
+    try {
+      const parsed = JSON.parse(cleanInput);
+      cleanInput = String(
+        parsed.groupSpecificCode || parsed.studentCode || parsed.code || parsed.id || cleanInput
+      ).trim();
+    } catch {}
+  }
+
+  // Support URL payload e.g. https://.../events/seating?code=B01T01
+  if (/^https?:\/\//i.test(cleanInput)) {
+    try {
+      const u = new URL(cleanInput);
+      const qCode = u.searchParams.get('code') || u.searchParams.get('query') || u.searchParams.get('studentCode');
+      if (qCode) {
+        cleanInput = qCode.trim();
+      }
+    } catch {}
+  }
+
+  // Strip prefix like VIPASSANA: or MCU:
+  if (cleanInput.includes(':')) {
+    const parts = cleanInput.split(':');
+    cleanInput = parts[parts.length - 1].trim();
+  }
+
+  return cleanInput;
+}
+
 export async function recordSeatCheckin(params: {
   eventId: string;
   studentCodeOrId: string;
@@ -406,22 +440,32 @@ export async function recordSeatCheckin(params: {
   error?: string;
 }> {
   const { eventId, studentCodeOrId, recordedBy } = params;
-  const cleanQuery = String(studentCodeOrId || '').trim().toLowerCase();
+  const cleanCode = extractCleanScanCode(studentCodeOrId);
+  const cleanQuery = cleanCode.toLowerCase();
   if (!eventId || !cleanQuery) {
     return { success: false, error: 'ข้อมูลไม่ครบถ้วน (ต้องการ eventId และรหัสนิสิต/QR)' };
   }
 
-  const localList: EventRegistration[] = await loadAndHydrateRegistrations();
-  const found = localList.find((r) => {
-    if (r.eventId !== eventId) return false;
-    const matchId = String(r.id || '').toLowerCase() === cleanQuery;
-    const matchCode = String(r.studentCode || '').trim().toLowerCase() === cleanQuery;
-    const matchGroupCode = String(r.groupSpecificCode || '').trim().toLowerCase() === cleanQuery;
-    return matchId || matchCode || matchGroupCode;
-  });
+  const findParticipant = (list: EventRegistration[]) =>
+    list.find((r) => {
+      if (r.eventId !== eventId) return false;
+      const matchId = String(r.id || '').toLowerCase() === cleanQuery;
+      const matchCode = String(r.studentCode || '').trim().toLowerCase() === cleanQuery;
+      const matchGroupCode = String(r.groupSpecificCode || '').trim().toLowerCase() === cleanQuery;
+      return matchId || matchCode || matchGroupCode;
+    });
+
+  // Fast path: check local JSON first to avoid waiting 3-6s on Google Sheets hydration per scan
+  let localList: EventRegistration[] = readLocalJson<EventRegistration[]>('event_registrations.json', []);
+  let found = findParticipant(localList);
 
   if (!found) {
-    return { success: false, error: `ไม่พบข้อมูลผู้เข้าร่วมสำหรับรหัส [${studentCodeOrId}] ในโครงการนี้` };
+    localList = await loadAndHydrateRegistrations();
+    found = findParticipant(localList);
+  }
+
+  if (!found) {
+    return { success: false, error: `ไม่พบข้อมูลผู้เข้าร่วมสำหรับรหัส [${cleanCode}] ในโครงการนี้` };
   }
 
   const isAlreadyCheckedIn = Boolean(found.seatCheckinAt);
@@ -438,6 +482,8 @@ export async function recordSeatCheckin(params: {
   }
 
   writeLocalJson('event_registrations.json', localList);
+  // Await Sheets sync so Vercel Serverless never terminates before persistence completes
+  // (Mobile scanner UI already renders instantaneously via Optimistic UI)
   await syncUpdatedRegistrationsToSheets([found]);
   invalidatePublicSeatingCache(eventId);
 

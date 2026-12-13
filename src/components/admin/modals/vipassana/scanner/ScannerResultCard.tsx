@@ -62,10 +62,19 @@ export const ScannerResultCard: React.FC<ScannerResultCardProps> = ({
               <div className="text-base sm:text-lg font-black truncate">
                 {lastFeedback.student?.studentName || lastFeedback.message}
               </div>
-              <div className="text-xs opacity-90 font-mono flex items-center gap-2 flex-wrap">
-                <span>{lastFeedback.student?.studentCode}</span>
+              <div className="text-xs opacity-95 font-mono flex items-center gap-x-2 gap-y-0.5 flex-wrap mt-0.5">
+                <span className="font-bold">
+                  {lastFeedback.isEnglish ? 'ID:' : 'รหัส:'} {lastFeedback.student?.studentCode}
+                </span>
+                {lastFeedback.student?.yearLevel && (
+                  <span className="font-sans font-bold bg-black/20 px-1.5 py-0.2 rounded">
+                    {lastFeedback.isEnglish
+                      ? `Year ${lastFeedback.student.yearLevel}`
+                      : `ชั้นปีที่ ${lastFeedback.student.yearLevel}`}
+                  </span>
+                )}
                 {lastFeedback.student?.groupNumber && (
-                  <span>
+                  <span className="font-sans">
                     •{' '}
                     {lastFeedback.isEnglish
                       ? `Group ${lastFeedback.student.groupNumber}`
@@ -73,22 +82,19 @@ export const ScannerResultCard: React.FC<ScannerResultCardProps> = ({
                   </span>
                 )}
                 {lastFeedback.student?.seatNumber && (
-                  <span>
+                  <span className="font-sans">
                     •{' '}
                     {lastFeedback.isEnglish
                       ? `Seat ${lastFeedback.student.seatNumber}`
                       : `ที่นั่ง ${lastFeedback.student.seatNumber}`}
                   </span>
                 )}
-                {lastFeedback.time && (
-                  <span>
-                    •{' '}
-                    {lastFeedback.isEnglish
-                      ? `Time ${lastFeedback.time}`
-                      : `เวลา ${lastFeedback.time} น.`}
-                  </span>
-                )}
               </div>
+              {lastFeedback.student?.major && (
+                <div className="text-[11.5px] opacity-95 font-sans font-semibold mt-0.5 break-words">
+                  {lastFeedback.isEnglish ? 'Major:' : 'สาขาวิชา:'} {lastFeedback.student.major}
+                </div>
+              )}
             </div>
           </div>
           <div className="text-right shrink-0 pl-2">
@@ -224,30 +230,66 @@ export const ScannerResultCard: React.FC<ScannerResultCardProps> = ({
               </div>
 
               {lastFeedback.student && (
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs pt-1 text-slate-700">
-                  {lastFeedback.student.groupSpecificCode && (
-                    <span className="px-2 py-0.5 rounded-md bg-purple-800 text-white font-black font-mono shadow-xs">
-                      {lastFeedback.student.groupSpecificCode}
-                    </span>
-                  )}
-                  <span className="font-mono font-bold text-purple-950">
-                    {lastFeedback.student.studentCode}
-                  </span>
-                  {lastFeedback.student.groupNumber && (
-                    <span className="px-2 py-0.5 rounded-full bg-purple-100 text-purple-900 font-bold border border-purple-200">
-                      กลุ่มที่ {lastFeedback.student.groupNumber}
-                    </span>
-                  )}
-                  {lastFeedback.student.vasa && (
-                    <span>
-                      พรรษา: <strong>{lastFeedback.student.vasa}</strong>
-                    </span>
-                  )}
-                  {lastFeedback.student.major && (
-                    <span className="truncate max-w-[160px]">
-                      สาขา: {lastFeedback.student.major}
-                    </span>
-                  )}
+                <div className="space-y-1.5 pt-1 text-xs text-slate-700">
+                  {/* Highlighted Mobile Student Info Strip: Student ID, Year Level, Major */}
+                  <div className="grid grid-cols-2 gap-1.5 bg-white/80 rounded-xl p-2 border border-slate-200/80">
+                    <div>
+                      <span className="text-[10px] text-slate-500 block">
+                        {lastFeedback.isEnglish ? 'Student ID' : 'รหัสนิสิต'}
+                      </span>
+                      <span className="font-mono font-extrabold text-purple-950 text-xs sm:text-sm break-all">
+                        {lastFeedback.student.studentCode}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-[10px] text-slate-500 block">
+                        {lastFeedback.isEnglish ? 'Year Level' : 'ชั้นปี'}
+                      </span>
+                      <span className="font-extrabold text-indigo-900 text-xs sm:text-sm">
+                        {lastFeedback.student.yearLevel
+                          ? lastFeedback.isEnglish
+                            ? `Year ${lastFeedback.student.yearLevel}`
+                            : `ชั้นปีที่ ${lastFeedback.student.yearLevel}`
+                          : '-'}
+                      </span>
+                    </div>
+                    <div className="col-span-2 pt-1 border-t border-slate-100">
+                      <span className="text-[10px] text-slate-500 block">
+                        {lastFeedback.isEnglish ? 'Major' : 'สาขาวิชา'}
+                      </span>
+                      <span className="font-bold text-slate-900 text-xs sm:text-sm break-words">
+                        {lastFeedback.student.major || 'คณะพุทธศาสตร์'}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Secondary badges */}
+                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                    {lastFeedback.student.groupSpecificCode && (
+                      <span className="px-2 py-0.5 rounded-md bg-purple-800 text-white font-black font-mono shadow-xs">
+                        {lastFeedback.student.groupSpecificCode}
+                      </span>
+                    )}
+                    {lastFeedback.student.groupNumber && (
+                      <span className="px-2 py-0.5 rounded-full bg-purple-100 text-purple-900 font-bold border border-purple-200">
+                        {lastFeedback.isEnglish
+                          ? `Group ${lastFeedback.student.groupNumber}`
+                          : `กลุ่มที่ ${lastFeedback.student.groupNumber}`}
+                      </span>
+                    )}
+                    {lastFeedback.student.seatNumber && (
+                      <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 font-bold border border-emerald-200">
+                        {lastFeedback.isEnglish
+                          ? `Seat ${lastFeedback.student.seatNumber}`
+                          : `ที่นั่ง ${lastFeedback.student.seatNumber}`}
+                      </span>
+                    )}
+                    {lastFeedback.student.vasa && (
+                      <span>
+                        พรรษา: <strong>{lastFeedback.student.vasa}</strong>
+                      </span>
+                    )}
+                  </div>
                 </div>
               )}
 
