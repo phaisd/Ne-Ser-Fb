@@ -59,6 +59,7 @@ export interface UseVipassanaLiveScannerOptions {
   registrations: EventRegistration[];
   initialSpecialSessionId?: string | null;
   onCheckInRecorded?: () => void;
+  pauseCameraDecode?: boolean;
 }
 
 export function useVipassanaLiveScanner({
@@ -67,7 +68,12 @@ export function useVipassanaLiveScanner({
   registrations,
   initialSpecialSessionId,
   onCheckInRecorded,
+  pauseCameraDecode = false,
 }: UseVipassanaLiveScannerOptions) {
+  const pauseCameraDecodeRef = useRef<boolean>(pauseCameraDecode);
+  useEffect(() => {
+    pauseCameraDecodeRef.current = pauseCameraDecode;
+  }, [pauseCameraDecode]);
   const specialSessions = useMemo(() => resolveEventSpecialSessions(event), [event]);
   const [scannerMode, setScannerMode] = useState<ScannerSessionMode>(() =>
     initialSpecialSessionId ? 'SPECIAL_SESSION' : 'MEDITATION_4P'
@@ -1597,7 +1603,12 @@ export function useVipassanaLiveScanner({
 
     const checkFrame = async (timestamp: number) => {
       if (isStopped) return;
+      const isPausedOnMobileTab =
+        pauseCameraDecodeRef.current &&
+        typeof window !== 'undefined' &&
+        window.innerWidth < 1024;
       if (
+        !isPausedOnMobileTab &&
         !isDecoding &&
         timestamp - lastDecodeTs >= 150 &&
         videoRef.current &&

@@ -11,11 +11,13 @@ import type { ScannerFeedback } from './types';
 export interface ScannerResultCardProps {
   kioskState: 'IDLE' | 'READY' | 'SAVING' | 'SUCCESS_COOLDOWN' | 'ERROR_COOLDOWN';
   lastFeedback: ScannerFeedback | null;
+  isCameraActive?: boolean;
 }
 
 export const ScannerResultCard: React.FC<ScannerResultCardProps> = ({
   kioskState,
   lastFeedback,
+  isCameraActive = false,
 }) => {
   const isErrorResult = Boolean(lastFeedback?.isExcessive || lastFeedback?.type === 'ERROR');
   const isWarnResult = Boolean(
@@ -91,8 +93,12 @@ export const ScannerResultCard: React.FC<ScannerResultCardProps> = ({
           </div>
         </div>
       ) : (
-        /* KIOSK READY STATE */
-        <div className="bg-emerald-50 border-2 border-emerald-400/80 rounded-2xl px-3 py-2.5 flex items-center justify-between gap-2 shadow-xs transition-all">
+        /* KIOSK READY STATE (Hidden on mobile when camera is active so it doesn't duplicate the camera's own Ready badge) */
+        <div
+          className={`bg-emerald-50 border-2 border-emerald-400/80 rounded-2xl px-3 py-2.5 items-center justify-between gap-2 shadow-xs transition-all ${
+            isCameraActive ? 'hidden sm:flex' : 'flex'
+          }`}
+        >
           <div className="flex items-center gap-2.5 min-w-0">
             <span className="relative flex h-3.5 w-3.5 shrink-0">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
@@ -100,7 +106,7 @@ export const ScannerResultCard: React.FC<ScannerResultCardProps> = ({
             </span>
             <div className="min-w-0">
               <div className="text-emerald-950 font-black text-xs sm:text-sm flex items-center gap-1.5 flex-wrap">
-                <span>🟢 พร้อมสแกนคนต่อไป</span>
+                <span>พร้อมสแกนคนต่อไป</span>
                 <span className="text-emerald-700 font-bold text-[11px] sm:text-xs">
                   • Ready for next
                 </span>

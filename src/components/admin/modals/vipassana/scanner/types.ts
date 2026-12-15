@@ -55,12 +55,47 @@ export interface VipassanaLiveScannerModalProps {
 
 export const PERIOD_CONFIG: Record<
   PeriodKey,
-  { nameTh: string; nameEn: string; timeRange: string; defaultStart: string; defaultEnd: string }
+  {
+    nameTh: string;
+    shortNameTh: string;
+    nameEn: string;
+    timeRange: string;
+    defaultStart: string;
+    defaultEnd: string;
+  }
 > = {
-  p1: { nameTh: 'ภาคเช้ามืด', nameEn: 'Dawn Period', timeRange: '04.00-04.30', defaultStart: '03:30', defaultEnd: '06:00' },
-  p2: { nameTh: 'ภาคเช้า', nameEn: 'Morning Period', timeRange: '08.00-08.30', defaultStart: '07:30', defaultEnd: '10:30' },
-  p3: { nameTh: 'ภาคบ่าย', nameEn: 'Afternoon Period', timeRange: '12.30-13.00', defaultStart: '11:30', defaultEnd: '15:00' },
-  p4: { nameTh: 'ภาคค่ำ', nameEn: 'Evening Period', timeRange: '17.30-18.00', defaultStart: '16:30', defaultEnd: '21:00' },
+  p1: {
+    nameTh: 'ภาคเช้ามืด',
+    shortNameTh: 'เช้ามืด',
+    nameEn: 'Dawn Period',
+    timeRange: '04.00-04.30',
+    defaultStart: '03:30',
+    defaultEnd: '06:00',
+  },
+  p2: {
+    nameTh: 'ภาคเช้า',
+    shortNameTh: 'เช้า',
+    nameEn: 'Morning Period',
+    timeRange: '08.00-08.30',
+    defaultStart: '07:30',
+    defaultEnd: '10:30',
+  },
+  p3: {
+    nameTh: 'ภาคบ่าย',
+    shortNameTh: 'บ่าย',
+    nameEn: 'Afternoon Period',
+    timeRange: '12.30-13.00',
+    defaultStart: '11:30',
+    defaultEnd: '15:00',
+  },
+  p4: {
+    nameTh: 'ภาคค่ำ',
+    shortNameTh: 'ค่ำ',
+    nameEn: 'Evening Period',
+    timeRange: '17.30-18.00',
+    defaultStart: '16:30',
+    defaultEnd: '21:00',
+  },
 };
 
 export function autoDetectPeriod(): PeriodKey {

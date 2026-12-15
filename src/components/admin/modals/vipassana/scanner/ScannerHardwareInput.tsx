@@ -17,18 +17,18 @@ export const ScannerHardwareInput: React.FC<ScannerHardwareInputProps> = ({
   onSubmit,
 }) => {
   return (
-    <div className="bg-purple-50/60 border border-purple-200 rounded-2xl p-2.5 sm:p-3.5 shadow-2xs">
-      <form onSubmit={onSubmit} className="flex items-center gap-2">
-        <div className="relative flex-1">
-          <Barcode className="w-4 h-4 text-purple-600 absolute left-3 top-1/2 -translate-y-1/2" />
+    <div className="bg-purple-50/60 border border-purple-200 rounded-2xl p-2 sm:p-3.5 shadow-2xs">
+      <form onSubmit={onSubmit} className="flex items-center gap-1.5 sm:gap-2">
+        <div className="relative flex-1 min-w-0">
+          <Barcode className="w-4 h-4 text-purple-600 absolute left-2.5 sm:left-3 top-1/2 -translate-y-1/2" />
           <input
             ref={inputRef}
             type="text"
             value={inputCode}
             onChange={(e) => setInputCode(e.target.value)}
-            placeholder="ยิงปืนบาร์โค้ด หรือพิมพ์รหัส (เช่น T307, 6501...)..."
+            placeholder="พิมพ์รหัส / ยิงบาร์โค้ด (เช่น T307, 6501...)"
             disabled={isSubmitting}
-            className="w-full pl-9 pr-3 py-2 bg-white rounded-xl border border-purple-300 font-mono text-xs sm:text-sm font-bold text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-purple-600"
+            className="w-full pl-8 sm:pl-9 pr-2.5 sm:pr-3 py-2 bg-white rounded-xl border border-purple-300 font-mono text-xs sm:text-sm font-bold text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-purple-600"
           />
         </div>
         <button

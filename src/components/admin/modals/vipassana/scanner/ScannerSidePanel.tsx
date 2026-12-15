@@ -12,6 +12,7 @@ import type { EventRegistration } from '@/types/event';
 import type { PeriodKey, ScannerRecentItem } from './types';
 
 interface ScannerSidePanelProps {
+  mobileVisible?: boolean;
   rightPanelTab: 'SCANS' | 'CHECKLIST';
   setRightPanelTab: (tab: 'SCANS' | 'CHECKLIST') => void;
   recentScans: ScannerRecentItem[];
@@ -27,6 +28,7 @@ interface ScannerSidePanelProps {
 }
 
 export const ScannerSidePanel: React.FC<ScannerSidePanelProps> = ({
+  mobileVisible = true,
   rightPanelTab,
   setRightPanelTab,
   recentScans,
@@ -41,9 +43,39 @@ export const ScannerSidePanel: React.FC<ScannerSidePanelProps> = ({
   isSubmitting,
 }) => {
   return (
-    <div className="lg:col-span-5 flex flex-col space-y-3">
-      {/* Right Column Header: Tabs */}
-      <div className="flex items-center justify-between pb-1 border-b border-slate-200 text-xs">
+    <div
+      className={`${
+        mobileVisible ? 'flex' : 'hidden'
+      } lg:flex lg:col-span-5 flex-col space-y-2.5 sm:space-y-3 min-h-0`}
+    >
+      {/* Mobile Section Title (Bottom bar handles tab switching on mobile) */}
+      <div className="flex lg:hidden items-center justify-between pb-1 border-b border-slate-200 text-xs">
+        <div className="font-extrabold text-slate-800 flex items-center gap-1.5">
+          {rightPanelTab === 'SCANS' ? (
+            <>
+              <Clock className="w-3.5 h-3.5 text-purple-600" />
+              <span>ประวัติการสแกนล่าสุด ({recentScans.length})</span>
+            </>
+          ) : (
+            <>
+              <UserCheck className="w-3.5 h-3.5 text-emerald-600" />
+              <span>รายชื่อนิสิตในกลุ่ม ({groupRegistrations.length})</span>
+            </>
+          )}
+        </div>
+        {rightPanelTab === 'SCANS' && recentScans.length > 0 && (
+          <button
+            type="button"
+            onClick={onClearRecentScans}
+            className="text-[11px] font-bold text-slate-500 hover:text-rose-600 cursor-pointer"
+          >
+            ล้างประวัติ
+          </button>
+        )}
+      </div>
+
+      {/* Desktop Right Column Header: Tabs */}
+      <div className="hidden lg:flex items-center justify-between pb-1 border-b border-slate-200 text-xs">
         <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-xl font-bold">
           <button
             type="button"
@@ -98,7 +130,7 @@ export const ScannerSidePanel: React.FC<ScannerSidePanelProps> = ({
           </div>
 
           {/* Students list */}
-          <div className="border border-slate-200 rounded-2xl flex-1 max-h-[440px] overflow-y-auto bg-slate-50/50 p-2 space-y-1.5 shadow-2xs">
+          <div className="border border-slate-200 rounded-2xl flex-1 lg:max-h-[440px] overflow-y-auto bg-slate-50/50 p-2 space-y-1.5 shadow-2xs">
             {groupRegistrations.length === 0 ? (
               <div className="p-8 text-center text-slate-400 text-xs">
                 ไม่พบนิสิตในกลุ่มที่เลือก หรือไม่มีรายการลงทะเบียน
@@ -189,7 +221,7 @@ export const ScannerSidePanel: React.FC<ScannerSidePanelProps> = ({
         </div>
       ) : (
         /* TAB 2: RECENT SCANS LOG */
-        <div className="border border-slate-200 rounded-2xl flex-1 max-h-[460px] overflow-y-auto bg-slate-50/50 p-2 space-y-1.5 shadow-2xs">
+        <div className="border border-slate-200 rounded-2xl flex-1 lg:max-h-[460px] overflow-y-auto bg-slate-50/50 p-2 space-y-1.5 shadow-2xs">
           {recentScans.length === 0 ? (
             <div className="p-8 text-center text-slate-400 text-xs">
               ยังไม่มีรายการสแกนในรอบนี้<br />
@@ -258,8 +290,8 @@ export const ScannerSidePanel: React.FC<ScannerSidePanelProps> = ({
         </div>
       )}
 
-      {/* Quick tips */}
-      <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-200/80 text-[11px] text-amber-900 space-y-1">
+      {/* Quick tips (Desktop only so mobile list views have maximum vertical space) */}
+      <div className="hidden lg:block p-3 rounded-xl bg-amber-50/70 border border-amber-200/80 text-[11px] text-amber-900 space-y-1">
         <div className="font-bold flex items-center gap-1">
           <Sparkles className="w-3.5 h-3.5 text-amber-600" />
           <span>คำแนะนำการใช้งานจุดสแกน:</span>
