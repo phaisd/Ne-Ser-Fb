@@ -116,15 +116,28 @@ export function VipassanaAttendanceSheetModal({
     }
   }, [event.location]);
 
-  // 3. Local working copy of attendance for current day
+  // 3. Local working copy of attendance STRICTLY isolated per dayKey (prevents Day 1 edits from leaking into Day 2..10)
   const dayKey = `day_${selectedDayNumber}`;
-  const [attendanceState, setAttendanceState] = useState<Record<string, {
-    p1: PeriodStatus;
-    p2: PeriodStatus;
-    p3: PeriodStatus;
-    p4: PeriodStatus;
-    remark?: string;
-  }>>({});
+  type DayAttendanceMap = Record<
+    string,
+    {
+      p1: PeriodStatus;
+      p2: PeriodStatus;
+      p3: PeriodStatus;
+      p4: PeriodStatus;
+      remark?: string;
+    }
+  >;
+  type DayTimeMap = Record<
+    string,
+    {
+      p1?: string;
+      p2?: string;
+      p3?: string;
+      p4?: string;
+    }
+  >;
+  const [attendanceStateByDay, setAttendanceStateByDay] = useState<Record<string, DayAttendanceMap>>({});
   const [isSaving, setIsSaving] = useState(false);
   const [saveSuccessMsg, setSaveSuccessMsg] = useState<string | null>(null);
 
@@ -138,14 +151,18 @@ export function VipassanaAttendanceSheetModal({
   // Scanner Staff Officer Name (สำหรับแบบฟอร์มพิมพ์ A4 กรณีสแกน QR Code)
   const [scannerStaff, setScannerStaff] = useState<string>('');
 
-  // Editable check-in times state & late threshold
-  const [timeState, setTimeState] = useState<Record<string, {
-    p1?: string;
-    p2?: string;
-    p3?: string;
-    p4?: string;
-  }>>({});
+  // Editable check-in times state STRICTLY isolated per dayKey & late threshold
+  const [timeStateByDay, setTimeStateByDay] = useState<Record<string, DayTimeMap>>({});
   const [lateGraceMinutes, setLateGraceMinutes] = useState<number>(15);
+
+  const attendanceState = useMemo<DayAttendanceMap>(
+    () => attendanceStateByDay[dayKey] || {},
+    [attendanceStateByDay, dayKey]
+  );
+  const timeState = useMemo<DayTimeMap>(
+    () => timeStateByDay[dayKey] || {},
+    [timeStateByDay, dayKey]
+  );
 
   // Editable Period Configurations (04.00-04.30, 08.00-08.30, etc.)
   const [periodSettings, setPeriodSettings] = useState<MeditationPeriodConfig[]>(() => {
@@ -331,79 +348,91 @@ export function VipassanaAttendanceSheetModal({
         remark,
       };
     });
-  }, [groupRegistrations, dayKey, attendanceState]);
+  }, [groupRegistrations, dayKey, attendanceState, timeState]);
 
-  // Handler to toggle / set a period status (clicking the same active status toggles back to UNCHECKED)
+  // Helper to read existing saved statuses for the active dayKey so editing one period never wipes other saved periods
+  const getSavedDayRow = (regId: string): {
+    p1: PeriodStatus;
+    p2: PeriodStatus;
+    p3: PeriodStatus;
+    p4: PeriodStatus;
+    remark?: string;
+  } => {
+    const reg = uniqueRegistrations.find((r) => r.id === regId);
+    const savedForDay = reg?.dailyAttendance?.[dayKey];
+    return {
+      p1: (savedForDay?.p1?.status as PeriodStatus) || 'UNCHECKED',
+      p2: (savedForDay?.p2?.status as PeriodStatus) || 'UNCHECKED',
+      p3: (savedForDay?.p3?.status as PeriodStatus) || 'UNCHECKED',
+      p4: (savedForDay?.p4?.status as PeriodStatus) || 'UNCHECKED',
+      remark: reg?.remarks,
+    };
+  };
+
+  // Handler to toggle / set a period status (scoped strictly to active dayKey; clicking same active status toggles back to UNCHECKED)
   const handleSetPeriodStatus = (regId: string, period: 'p1' | 'p2' | 'p3' | 'p4', status: PeriodStatus) => {
-    setAttendanceState((prev) => {
-      const current = prev[regId] || {
-        p1: 'UNCHECKED',
-        p2: 'UNCHECKED',
-        p3: 'UNCHECKED',
-        p4: 'UNCHECKED',
-      };
+    const baseSaved = getSavedDayRow(regId);
+    setAttendanceStateByDay((prevByDay) => {
+      const dayMap = prevByDay[dayKey] || {};
+      const current = dayMap[regId] || baseSaved;
       const newStatus = current[period] === status ? 'UNCHECKED' : status;
       return {
-        ...prev,
-        [regId]: {
-          ...current,
-          [period]: newStatus,
+        ...prevByDay,
+        [dayKey]: {
+          ...dayMap,
+          [regId]: {
+            ...current,
+            [period]: newStatus,
+          },
         },
       };
     });
   };
 
-  // Handler to set remark
+  // Handler to set remark (scoped strictly to active dayKey)
   const handleSetRemark = (regId: string, remark: string) => {
-    setAttendanceState((prev) => {
-      const current = prev[regId] || {
-        p1: 'UNCHECKED',
-        p2: 'UNCHECKED',
-        p3: 'UNCHECKED',
-        p4: 'UNCHECKED',
-      };
+    const baseSaved = getSavedDayRow(regId);
+    setAttendanceStateByDay((prevByDay) => {
+      const dayMap = prevByDay[dayKey] || {};
+      const current = dayMap[regId] || baseSaved;
       return {
-        ...prev,
-        [regId]: {
-          ...current,
-          remark,
+        ...prevByDay,
+        [dayKey]: {
+          ...dayMap,
+          [regId]: {
+            ...current,
+            remark,
+          },
         },
       };
     });
   };
 
-  // Mark all students present for a specific period
+  // Mark all students present for a specific period (active dayKey only)
   const handleMarkAllPeriodPresent = (period: 'p1' | 'p2' | 'p3' | 'p4') => {
-    setAttendanceState((prev) => {
-      const updated = { ...prev };
+    setAttendanceStateByDay((prevByDay) => {
+      const updatedDay: DayAttendanceMap = { ...(prevByDay[dayKey] || {}) };
       groupRegistrations.forEach((r) => {
-        const current = updated[r.id] || {
-          p1: 'UNCHECKED',
-          p2: 'UNCHECKED',
-          p3: 'UNCHECKED',
-          p4: 'UNCHECKED',
-        };
-        updated[r.id] = {
+        const current = updatedDay[r.id] || getSavedDayRow(r.id);
+        updatedDay[r.id] = {
           ...current,
           [period]: 'PRESENT',
         };
       });
-      return updated;
+      return {
+        ...prevByDay,
+        [dayKey]: updatedDay,
+      };
     });
   };
 
-  // Mark all students present for all 4 periods today
+  // Mark all students present for all 4 periods on active dayKey only
   const handleMarkAllTodayPresent = () => {
-    setAttendanceState((prev) => {
-      const updated = { ...prev };
+    setAttendanceStateByDay((prevByDay) => {
+      const updatedDay: DayAttendanceMap = { ...(prevByDay[dayKey] || {}) };
       groupRegistrations.forEach((r) => {
-        const current = updated[r.id] || {
-          p1: 'UNCHECKED',
-          p2: 'UNCHECKED',
-          p3: 'UNCHECKED',
-          p4: 'UNCHECKED',
-        };
-        updated[r.id] = {
+        const current = updatedDay[r.id] || getSavedDayRow(r.id);
+        updatedDay[r.id] = {
           ...current,
           p1: 'PRESENT',
           p2: 'PRESENT',
@@ -411,22 +440,20 @@ export function VipassanaAttendanceSheetModal({
           p4: 'PRESENT',
         };
       });
-      return updated;
+      return {
+        ...prevByDay,
+        [dayKey]: updatedDay,
+      };
     });
   };
 
-  // Reset all students in group to UNCHECKED (รอเช็ค)
+  // Reset all students in group to UNCHECKED (รอเช็ค) on active dayKey only
   const handleResetAllTodayUnchecked = () => {
-    setAttendanceState((prev) => {
-      const updated = { ...prev };
+    setAttendanceStateByDay((prevByDay) => {
+      const updatedDay: DayAttendanceMap = { ...(prevByDay[dayKey] || {}) };
       groupRegistrations.forEach((r) => {
-        const current = updated[r.id] || {
-          p1: 'UNCHECKED',
-          p2: 'UNCHECKED',
-          p3: 'UNCHECKED',
-          p4: 'UNCHECKED',
-        };
-        updated[r.id] = {
+        const current = updatedDay[r.id] || getSavedDayRow(r.id);
+        updatedDay[r.id] = {
           ...current,
           p1: 'UNCHECKED',
           p2: 'UNCHECKED',
@@ -434,7 +461,10 @@ export function VipassanaAttendanceSheetModal({
           p4: 'UNCHECKED',
         };
       });
-      return updated;
+      return {
+        ...prevByDay,
+        [dayKey]: updatedDay,
+      };
     });
   };
 
@@ -459,28 +489,35 @@ export function VipassanaAttendanceSheetModal({
     return { present, late, sick, absent, unchecked, total: attendanceRows.length * 4 };
   }, [attendanceRows]);
 
-  // Handler to set individual period time
+  // Handler to set individual period time (scoped strictly to active dayKey)
   const handleSetPeriodTime = (regId: string, period: 'p1' | 'p2' | 'p3' | 'p4', timeStr: string) => {
-    setTimeState((prev) => ({
-      ...prev,
-      [regId]: {
-        ...prev[regId],
-        [period]: timeStr,
-      },
-    }));
+    setTimeStateByDay((prevByDay) => {
+      const dayTimeMap = prevByDay[dayKey] || {};
+      return {
+        ...prevByDay,
+        [dayKey]: {
+          ...dayTimeMap,
+          [regId]: {
+            ...dayTimeMap[regId],
+            [period]: timeStr,
+          },
+        },
+      };
+    });
   };
 
-  // Auto-evaluate late status based on check-in times
+  // Auto-evaluate late status based on check-in times (active dayKey only)
   const handleAutoEvaluateLate = () => {
-    setAttendanceState((prev) =>
-      evaluateLateAttendanceState({
-        prev,
+    setAttendanceStateByDay((prevByDay) => ({
+      ...prevByDay,
+      [dayKey]: evaluateLateAttendanceState({
+        prev: prevByDay[dayKey] || {},
         attendanceRows,
-        timeState,
+        timeState: timeStateByDay[dayKey] || {},
         periods: { p1: p1Conf, p2: p2Conf, p3: p3Conf, p4: p4Conf },
         lateGraceMinutes,
-      })
-    );
+      }),
+    }));
 
     setSaveSuccessMsg(`ปรับสถานะ มา/สาย ให้ทุกคนตามเกณฑ์เวลาเกิน ${lateGraceMinutes} นาที เรียบร้อย`);
     setTimeout(() => setSaveSuccessMsg(null), 3500);
@@ -541,6 +578,33 @@ export function VipassanaAttendanceSheetModal({
 
       const data = await res.json();
       if (data.success) {
+        // Reflect confirmed save for THIS dayKey only and clear this day's local draft
+        // (never touches any other dayKey)
+        const savedMap = new Map(records.map((rec) => [rec.registrationId, rec]));
+        registrations.forEach((reg) => {
+          const rec = savedMap.get(reg.id);
+          if (!rec) return;
+          if (!reg.dailyAttendance) reg.dailyAttendance = {};
+          const existingDay = reg.dailyAttendance[dayKey] || {};
+          reg.dailyAttendance[dayKey] = {
+            p1: { ...existingDay.p1, ...rec.p1 },
+            p2: { ...existingDay.p2, ...rec.p2 },
+            p3: { ...existingDay.p3, ...rec.p3 },
+            p4: { ...existingDay.p4, ...rec.p4 },
+          };
+          if (rec.remark !== undefined) reg.remarks = rec.remark;
+        });
+        setAttendanceStateByDay((prev) => {
+          const next = { ...prev };
+          delete next[dayKey];
+          return next;
+        });
+        setTimeStateByDay((prev) => {
+          const next = { ...prev };
+          delete next[dayKey];
+          return next;
+        });
+
         setSaveSuccessMsg(`บันทึกเวลาปฏิบัติธรรมวันที่ ${selectedDayNumber} (${records.length} รูป/คน) สำเร็จเรียบร้อย`);
         setTimeout(() => setSaveSuccessMsg(null), 4000);
         if (onAttendanceSaved) onAttendanceSaved();
@@ -599,16 +663,26 @@ export function VipassanaAttendanceSheetModal({
     }
   };
 
+  const [isFullScreen, setIsFullScreen] = useState<boolean>(true);
+
   if (!isOpen) return null;
 
   return (
     <div
       id="vipassana-attendance-root"
-      className="fixed inset-0 z-50 overflow-hidden sm:overflow-y-auto bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-0 sm:p-4 print:p-0 print:bg-white print:static print:block print:overflow-visible"
+      className={
+        isFullScreen
+          ? 'fixed inset-0 z-50 flex flex-col bg-white overflow-hidden print:p-0 print:bg-white print:static print:block print:overflow-visible animate-in fade-in duration-150'
+          : 'fixed inset-0 z-50 overflow-hidden sm:overflow-y-auto bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-0 sm:p-4 print:p-0 print:bg-white print:static print:block print:overflow-visible'
+      }
     >
-      {/* Container Card */}
+      {/* Container Card / Full-Page Workspace */}
       <div
-        className={`bg-white rounded-none sm:rounded-3xl shadow-2xl border-0 sm:border border-slate-200 w-full max-w-6xl h-[100dvh] sm:h-auto sm:max-h-[94vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200 ${
+        className={`${
+          isFullScreen
+            ? 'bg-white w-full h-[100dvh] flex flex-col overflow-hidden'
+            : 'bg-white rounded-none sm:rounded-3xl shadow-2xl border-0 sm:border border-slate-200 w-full max-w-6xl h-[100dvh] sm:h-auto sm:max-h-[94vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200'
+        } ${
           isBadgesModalOpen ||
           isLiveScannerOpen ||
           isInterviewModalOpen ||
@@ -627,6 +701,8 @@ export function VipassanaAttendanceSheetModal({
           setViewMode={setViewMode}
           isEditingPeriods={isEditingPeriods}
           setIsEditingPeriods={setIsEditingPeriods}
+          isFullScreen={isFullScreen}
+          onToggleFullScreen={() => setIsFullScreen((prev) => !prev)}
           onPrintA4={handlePrintA4}
           onOpenLiveScanner={() => {
             setScannerInitialSpecialSessionId(null);

@@ -13,6 +13,9 @@ import {
   ChevronDown,
   Wrench,
   ClipboardCheck,
+  Maximize2,
+  Minimize2,
+  ArrowLeft,
 } from 'lucide-react';
 import { StudentEvent } from '@/types';
 
@@ -25,6 +28,8 @@ interface VipassanaAttendanceSheetHeaderProps {
   setViewMode: (mode: AttendanceSheetViewMode) => void;
   isEditingPeriods: boolean;
   setIsEditingPeriods: React.Dispatch<React.SetStateAction<boolean>>;
+  isFullScreen?: boolean;
+  onToggleFullScreen?: () => void;
   onPrintA4: () => void;
   onOpenLiveScanner: () => void;
   onOpenBadgesModal: () => void;
@@ -41,6 +46,8 @@ export const VipassanaAttendanceSheetHeader: React.FC<VipassanaAttendanceSheetHe
   setViewMode,
   isEditingPeriods,
   setIsEditingPeriods,
+  isFullScreen = true,
+  onToggleFullScreen,
   onPrintA4,
   onOpenLiveScanner,
   onOpenBadgesModal,
@@ -191,14 +198,37 @@ export const VipassanaAttendanceSheetHeader: React.FC<VipassanaAttendanceSheetHe
             </button>
           </div>
 
-          {/* Desktop Close Button */}
+          {/* Desktop Full-Page / Card Mode Toggle */}
+          {onToggleFullScreen && (
+            <button
+              type="button"
+              onClick={onToggleFullScreen}
+              className="hidden lg:flex px-2 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-600 hover:text-slate-900 transition cursor-pointer shrink-0 items-center gap-1 text-xs font-bold shadow-2xs"
+              title={isFullScreen ? 'ย่อเป็นหน้าต่างการ์ด' : 'ขยายเต็มหน้าจอ (Page)'}
+            >
+              {isFullScreen ? (
+                <Minimize2 className="w-3.5 h-3.5" />
+              ) : (
+                <Maximize2 className="w-3.5 h-3.5" />
+              )}
+            </button>
+          )}
+
+          {/* Desktop Back / Close Button */}
           <button
             type="button"
             onClick={onClose}
-            className="hidden lg:flex p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer shrink-0"
-            title="ปิดหน้าต่าง"
+            className="hidden lg:flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 hover:text-slate-950 font-bold text-xs transition cursor-pointer shrink-0 shadow-2xs"
+            title="กลับหน้าจัดการกิจกรรม"
           >
-            <X className="w-5 h-5" />
+            {isFullScreen ? (
+              <>
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>กลับ</span>
+              </>
+            ) : (
+              <X className="w-4 h-4" />
+            )}
           </button>
         </div>
       </div>

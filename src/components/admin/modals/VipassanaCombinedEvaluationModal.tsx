@@ -22,6 +22,9 @@ import {
   ChevronDown,
   FileSpreadsheet,
   RotateCcw,
+  Maximize2,
+  Minimize2,
+  ArrowLeft,
 } from 'lucide-react';
 import type { StudentEvent, EventRegistration } from '@/types';
 import { toast } from '@/lib/toast';
@@ -82,6 +85,9 @@ export const VipassanaCombinedEvaluationModal: React.FC<VipassanaCombinedEvaluat
 
   // LINE Notification Summary State
   const [copiedLineMsg, setCopiedLineMsg] = useState(false);
+
+  // Full-Page Workspace Mode by default (fills full desktop monitor cleanly like a dedicated page)
+  const [isFullScreen, setIsFullScreen] = useState<boolean>(true);
 
   const totalDays = event.totalDays || (event.eventType === 'MEDITATION' ? 10 : 1);
   const totalPeriodsRequired = totalDays * 4;
@@ -402,37 +408,78 @@ export const VipassanaCombinedEvaluationModal: React.FC<VipassanaCombinedEvaluat
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/75 backdrop-blur-xs animate-in fade-in print:p-0 print:bg-white print:static print:block print:overflow-visible">
-      <div className="bg-white rounded-3xl w-full max-w-7xl max-h-[96vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden print:shadow-none print:border-none print:max-h-none print:h-auto print:w-full print:p-0 print:static print:block print:overflow-visible">
+    <div
+      className={
+        isFullScreen
+          ? 'fixed inset-0 z-50 flex flex-col bg-white overflow-hidden animate-in fade-in duration-150 print:p-0 print:bg-white print:static print:block print:overflow-visible'
+          : 'fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/75 backdrop-blur-xs animate-in fade-in print:p-0 print:bg-white print:static print:block print:overflow-visible'
+      }
+    >
+      <div
+        className={
+          isFullScreen
+            ? 'bg-white w-full h-[100dvh] flex flex-col overflow-hidden print:shadow-none print:border-none print:max-h-none print:h-auto print:w-full print:p-0 print:static print:block print:overflow-visible'
+            : 'bg-white rounded-3xl w-full max-w-7xl max-h-[96vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden print:shadow-none print:border-none print:max-h-none print:h-auto print:w-full print:p-0 print:static print:block print:overflow-visible'
+        }
+      >
         <div className={showExecutiveReport ? 'print:hidden flex flex-col flex-1 min-h-0' : 'flex flex-col flex-1 min-h-0'}>
         {/* Header */}
-        <div className="px-6 py-4 bg-gradient-to-r from-emerald-800 via-teal-900 to-slate-900 text-white flex items-center justify-between shrink-0 shadow-md">
-          <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-white/10 flex items-center justify-center border border-white/20 shadow-inner">
-              <Award className="w-6 h-6 text-emerald-300" />
+        <div className="px-4 sm:px-6 py-3 sm:py-3.5 bg-gradient-to-r from-emerald-800 via-teal-900 to-slate-900 text-white flex items-center justify-between gap-3 shrink-0 shadow-md">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-white/10 flex items-center justify-center border border-white/20 shadow-inner shrink-0">
+              <Award className="w-5 h-5 sm:w-6 sm:h-6 text-emerald-300" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h3 className="text-base sm:text-lg font-black tracking-tight text-white">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h3 className="text-sm sm:text-lg font-black tracking-tight text-white truncate">
                   ระบบประมวลผลผ่านโครงการ (Combined Evaluation)
                 </h3>
-                <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-400 text-emerald-950">
+                <span className="px-2 py-0.5 rounded-full text-[10.5px] sm:text-[11px] font-bold bg-emerald-400 text-emerald-950 whitespace-nowrap">
                   เกณฑ์พิจารณาร่วม 2 มิติ
                 </span>
               </div>
-              <p className="text-xs text-emerald-200/90 truncate max-w-2xl">
+              <p className="text-[11px] sm:text-xs text-emerald-200/90 truncate max-w-3xl">
                 {event.title} • บูรณาการเวลาปฏิบัติ 4 รอบ/วัน ร่วมกับผลสอบอารมณ์สติปัฏฐาน 4
               </p>
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-2 rounded-full hover:bg-white/20 text-white/80 hover:text-white transition cursor-pointer"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setIsFullScreen((prev) => !prev)}
+              className="hidden sm:flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white/90 hover:text-white border border-white/15 text-xs font-bold transition cursor-pointer"
+              title={isFullScreen ? 'ย่อเป็นหน้าต่างการ์ด' : 'ขยายเต็มหน้าจอ (Page)'}
+            >
+              {isFullScreen ? (
+                <>
+                  <Minimize2 className="w-3.5 h-3.5" />
+                  <span className="hidden lg:inline">ย่อการ์ด</span>
+                </>
+              ) : (
+                <>
+                  <Maximize2 className="w-3.5 h-3.5" />
+                  <span className="hidden lg:inline">เต็มจอ</span>
+                </>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={onClose}
+              className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/20 text-xs font-bold transition cursor-pointer"
+              title="กลับหน้าจัดการกิจกรรม"
+            >
+              {isFullScreen ? (
+                <>
+                  <ArrowLeft className="w-4 h-4" />
+                  <span>กลับ</span>
+                </>
+              ) : (
+                <X className="w-5 h-5" />
+              )}
+            </button>
+          </div>
         </div>
 
         {/* KPI Stats Ribbon */}
