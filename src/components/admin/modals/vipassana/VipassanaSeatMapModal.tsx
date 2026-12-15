@@ -160,6 +160,8 @@ export const VipassanaSeatMapModal: React.FC<VipassanaSeatMapModalProps> = ({
     }
   };
 
+  const eventStartDate = event.startDate;
+
   if (!isOpen) return null;
 
   return (
@@ -222,6 +224,7 @@ export const VipassanaSeatMapModal: React.FC<VipassanaSeatMapModalProps> = ({
           inspectionDay={inspectionDay}
           setInspectionDay={handleChangeInspectionDay}
           totalDays={totalDays}
+          eventStartDate={eventStartDate}
           inspectionPeriod={inspectionPeriod}
           setInspectionPeriod={setInspectionPeriod}
           onMarkAllScannedOccupied={handleMarkAllScannedOccupied}
@@ -268,6 +271,7 @@ export const VipassanaSeatMapModal: React.FC<VipassanaSeatMapModalProps> = ({
             disabledSet={disabledSet}
             selectedOccupant={selectedOccupant}
             inspectionDay={inspectionDay}
+            eventStartDate={eventStartDate}
             inspectionPeriod={inspectionPeriod}
             isSavingInspection={isSavingInspection}
             syncAttendanceMode={syncAttendanceMode}
@@ -367,6 +371,7 @@ export const VipassanaSeatMapModal: React.FC<VipassanaSeatMapModalProps> = ({
           onClose={() => setIsAbsentReportOpen(false)}
           dailyStats={dailyStats}
           inspectionDay={inspectionDay}
+          eventStartDate={eventStartDate}
           inspectionPeriod={inspectionPeriod}
           onSaveSeatInspection={handleSaveSeatInspection}
         />

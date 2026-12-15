@@ -6,6 +6,7 @@ import {
   type ConfirmedSeatInspectionOverride,
   type PendingSeatInspectionItem,
 } from './useSeatInspectionQueue';
+import { formatEventDayShortDate } from './types';
 
 describe('useSeatInspectionQueue helpers', () => {
   const baseRegs: EventRegistration[] = [
@@ -130,5 +131,12 @@ describe('useSeatInspectionQueue helpers', () => {
     const mergedAbsent = applyInspectionOverrides(baseRegs, {}, pendingAbsent);
     expect(mergedAbsent[1].dailyAttendance?.day_4?.p1?.status).toBe('ABSENT');
     expect(mergedAbsent[1].dailyAttendance?.day_4?.p1?.seatOccupied).toBe(false);
+  });
+
+  it('formats event day numbers into Thai short date labels e.g. 12 ธ.ค.', () => {
+    expect(formatEventDayShortDate('2026-12-12', 1)).toBe('12 ธ.ค.');
+    expect(formatEventDayShortDate('2026-12-12', 4)).toBe('15 ธ.ค.');
+    expect(formatEventDayShortDate('2026-12-12', 10)).toBe('21 ธ.ค.');
+    expect(formatEventDayShortDate('2026-12-12', 'ALL')).toBe('');
   });
 });

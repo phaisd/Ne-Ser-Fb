@@ -12,7 +12,7 @@ import {
   STATUS_THEMES,
   type ParticipantStatusCategory,
 } from '@/services/events/seatingUtils';
-import { INSPECTION_PERIODS, parseSeatCode } from './index';
+import { INSPECTION_PERIODS, formatEventDayShortDate, parseSeatCode } from './index';
 
 export interface SeatDetailSidebarProps {
   selectedSeat: string | null;
@@ -21,6 +21,7 @@ export interface SeatDetailSidebarProps {
   disabledSet: Set<string>;
   selectedOccupant: EventRegistration | null | undefined;
   inspectionDay: number | 'ALL' | string;
+  eventStartDate?: string;
   inspectionPeriod: string;
   isSavingInspection: boolean;
   syncAttendanceMode?: boolean;
@@ -58,6 +59,7 @@ export const SeatDetailSidebar: React.FC<SeatDetailSidebarProps> = ({
   disabledSet,
   selectedOccupant,
   inspectionDay,
+  eventStartDate,
   inspectionPeriod,
   isSavingInspection,
   syncAttendanceMode = false,
@@ -171,7 +173,11 @@ export const SeatDetailSidebar: React.FC<SeatDetailSidebarProps> = ({
                   {INSPECTION_PERIODS.find((p) => p.id === inspectionPeriod)?.icon}
                 </span>
                 <span>
-                  ตรวจที่นั่ง วันที่ {inspectionDay} • {INSPECTION_PERIODS.find((p) => p.id === inspectionPeriod)?.nameTh}
+                  ตรวจที่นั่ง วันที่ {inspectionDay}
+                  {formatEventDayShortDate(eventStartDate, inspectionDay)
+                    ? ` (${formatEventDayShortDate(eventStartDate, inspectionDay)})`
+                    : ''}{' '}
+                  • {INSPECTION_PERIODS.find((p) => p.id === inspectionPeriod)?.nameTh}
                 </span>
               </div>
               <span className="text-[10px] text-indigo-600 font-mono font-bold bg-white px-2 py-0.5 rounded-full border border-indigo-200">

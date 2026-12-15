@@ -1,5 +1,6 @@
 import type { StudentEvent, EventRegistration, EventSeatingConfig, SeatZone } from '@/types/event';
 import type { ParticipantStatusCategory } from '@/services/events/seatingUtils';
+import { computeEventDayDateInfo, parseEventDateLocal } from '../attendanceEvalHelpers';
 
 export const INSPECTION_PERIODS = [
   { id: 'p1', nameTh: 'ภาคเช้ามืด', time: '04.00 - 04.30 น.', icon: '🌅' },
@@ -51,6 +52,37 @@ export function computeCurrentEventDayNumber(
   if (diffDays < 1) return 1;
   if (diffDays > maxDays) return maxDays;
   return diffDays;
+}
+
+/**
+ * Formats Day N (1-based) of an event into Thai short date e.g. "12 ธ.ค."
+ */
+export function formatEventDayShortDate(
+  startDate: string | undefined,
+  dayNumber: number | string
+): string {
+  const num = typeof dayNumber === 'number' ? dayNumber : parseInt(String(dayNumber), 10);
+  if (!Number.isFinite(num) || num < 1) return '';
+  const info = computeEventDayDateInfo(startDate, num);
+  return `${info.dayOfMonth} ${info.monthShortTh}`;
+}
+
+/**
+ * Returns true if Day N (1-based) matches today's local calendar date.
+ */
+export function isEventDayToday(
+  startDate: string | undefined,
+  dayNumber: number
+): boolean {
+  const base = parseEventDateLocal(startDate);
+  if (!base || !Number.isFinite(dayNumber) || dayNumber < 1) return false;
+  const target = new Date(base.getFullYear(), base.getMonth(), base.getDate() + (dayNumber - 1));
+  const now = new Date();
+  return (
+    target.getFullYear() === now.getFullYear() &&
+    target.getMonth() === now.getMonth() &&
+    target.getDate() === now.getDate()
+  );
 }
 
 export interface SeatMapStudentInfo {

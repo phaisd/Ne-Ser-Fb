@@ -11,7 +11,12 @@ import {
   Palette,
   HelpCircle,
 } from 'lucide-react';
-import { INSPECTION_PERIODS, type InspectionPeriodKey } from './types';
+import {
+  INSPECTION_PERIODS,
+  formatEventDayShortDate,
+  isEventDayToday,
+  type InspectionPeriodKey,
+} from './types';
 
 export interface SeatingStatsData {
   totalParticipants: number;
@@ -46,6 +51,7 @@ export interface SeatMapStatsBarProps {
   inspectionDay: number | 'ALL' | string;
   setInspectionDay: (day: number | 'ALL') => void;
   totalDays: number;
+  eventStartDate?: string;
   inspectionPeriod: string;
   setInspectionPeriod: (period: InspectionPeriodKey) => void;
   onMarkAllScannedOccupied: () => void;
@@ -65,6 +71,7 @@ export const SeatMapStatsBar: React.FC<SeatMapStatsBarProps> = ({
   inspectionDay,
   setInspectionDay,
   totalDays,
+  eventStartDate,
   inspectionPeriod,
   setInspectionPeriod,
   onMarkAllScannedOccupied,
@@ -116,6 +123,8 @@ export const SeatMapStatsBar: React.FC<SeatMapStatsBarProps> = ({
                 </option>
                 {Array.from({ length: totalDays }, (_, idx) => {
                   const dNum = idx + 1;
+                  const shortDate = formatEventDayShortDate(eventStartDate, dNum);
+                  const isToday = isEventDayToday(eventStartDate, dNum);
                   return (
                     <option
                       key={dNum}
@@ -123,7 +132,7 @@ export const SeatMapStatsBar: React.FC<SeatMapStatsBarProps> = ({
                       className="bg-slate-900 text-white font-semibold"
                       style={{ backgroundColor: '#0f172a', color: '#ffffff' }}
                     >
-                      📅 วันที่ {dNum}
+                      📅 วันที่ {dNum}{shortDate ? ` (${shortDate})` : ''}{isToday ? ' • วันนี้' : ''}
                     </option>
                   );
                 })}
@@ -271,18 +280,32 @@ export const SeatMapStatsBar: React.FC<SeatMapStatsBarProps> = ({
           {Array.from({ length: totalDays }, (_, idx) => {
             const dNum = idx + 1;
             const isSelected = inspectionDay === dNum;
+            const shortDate = formatEventDayShortDate(eventStartDate, dNum);
+            const isToday = isEventDayToday(eventStartDate, dNum);
             return (
               <button
                 key={dNum}
                 type="button"
                 onClick={() => setInspectionDay(dNum)}
-                className={`px-2.5 py-1 text-xs font-bold rounded-lg transition whitespace-nowrap cursor-pointer ${
+                className={`px-2.5 py-1 text-xs font-bold rounded-lg transition whitespace-nowrap cursor-pointer inline-flex items-center gap-1 ${
                   isSelected
                     ? 'bg-indigo-500 text-white shadow-xs ring-2 ring-indigo-300'
+                    : isToday
+                    ? 'bg-amber-400/20 hover:bg-amber-400/30 text-amber-200 ring-1 ring-amber-400/50'
                     : 'bg-white/10 hover:bg-white/20 text-slate-300'
                 }`}
+                title={`วันที่ ${dNum}${shortDate ? ` (${shortDate})` : ''}${isToday ? ' — วันนี้' : ''}`}
               >
-                วัน {dNum}
+                <span>วัน {dNum}</span>
+                {shortDate && (
+                  <span
+                    className={`text-[10.5px] font-semibold ${
+                      isSelected ? 'text-indigo-100' : isToday ? 'text-amber-300' : 'text-slate-400'
+                    }`}
+                  >
+                    ({shortDate})
+                  </span>
+                )}
               </button>
             );
           })}
@@ -468,7 +491,11 @@ export const SeatMapStatsBar: React.FC<SeatMapStatsBarProps> = ({
                 <span className="flex items-center gap-1 font-extrabold text-indigo-950 bg-indigo-50 px-2 py-0.5 rounded-md border border-indigo-200">
                   <span>{INSPECTION_PERIODS.find((p) => p.id === inspectionPeriod)?.icon}</span>
                   <span>
-                    ตรวจวันที่ {inspectionDay} •{' '}
+                    ตรวจวันที่ {inspectionDay}
+                    {formatEventDayShortDate(eventStartDate, inspectionDay)
+                      ? ` (${formatEventDayShortDate(eventStartDate, inspectionDay)})`
+                      : ''}{' '}
+                    •{' '}
                     {INSPECTION_PERIODS.find((p) => p.id === inspectionPeriod)?.nameTh}
                   </span>
                 </span>

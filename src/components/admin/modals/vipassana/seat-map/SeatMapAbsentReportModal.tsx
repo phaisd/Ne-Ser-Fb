@@ -1,7 +1,7 @@
 import React from 'react';
 import { AlertOctagon, X } from 'lucide-react';
 import type { EventRegistration } from '@/types/event';
-import { INSPECTION_PERIODS } from './types';
+import { INSPECTION_PERIODS, formatEventDayShortDate } from './types';
 
 export interface AbsentReportItem {
   reg: EventRegistration;
@@ -15,6 +15,7 @@ export interface SeatMapAbsentReportModalProps {
   onClose: () => void;
   dailyStats: { absentList: AbsentReportItem[] } | null;
   inspectionDay: number | 'ALL' | string;
+  eventStartDate?: string;
   inspectionPeriod: string;
   onSaveSeatInspection: (
     target: { registrationId: string; studentCode: string; seatNumber: string },
@@ -27,12 +28,14 @@ export const SeatMapAbsentReportModal: React.FC<SeatMapAbsentReportModalProps> =
   onClose,
   dailyStats,
   inspectionDay,
+  eventStartDate,
   inspectionPeriod,
   onSaveSeatInspection,
 }) => {
   if (!isOpen || !dailyStats) return null;
 
   const currentPeriod = INSPECTION_PERIODS.find((p) => p.id === inspectionPeriod);
+  const shortDate = formatEventDayShortDate(eventStartDate, inspectionDay);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/80 backdrop-blur-xs">
@@ -45,7 +48,8 @@ export const SeatMapAbsentReportModal: React.FC<SeatMapAbsentReportModalProps> =
                 รายงานผู้ขาด / ตรวจพบว่าที่นั่งว่าง ({dailyStats.absentList.length} ท่าน)
               </h4>
               <p className="text-[11px] text-rose-200">
-                วันที่ {inspectionDay} • {currentPeriod?.nameTh}
+                วันที่ {inspectionDay}
+                {shortDate ? ` (${shortDate})` : ''} • {currentPeriod?.nameTh}
               </p>
             </div>
           </div>

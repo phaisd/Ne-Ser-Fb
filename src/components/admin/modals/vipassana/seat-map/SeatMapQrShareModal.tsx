@@ -13,7 +13,7 @@ import {
   Calendar,
 } from 'lucide-react';
 import type { StudentEvent } from '@/types/event';
-import { computeCurrentEventDayNumber } from './types';
+import { computeCurrentEventDayNumber, formatEventDayShortDate } from './types';
 
 interface SeatMapQrShareModalProps {
   isOpen: boolean;
@@ -52,7 +52,9 @@ export const SeatMapQrShareModal: React.FC<SeatMapQrShareModalProps> = ({
 }) => {
   if (!isOpen) return null;
 
-  const todayDayNum = computeCurrentEventDayNumber(event.startDate, event.totalDays || 10);
+  const eventStartDate = event.startDate;
+  const todayDayNum = computeCurrentEventDayNumber(eventStartDate, event.totalDays || 10);
+  const todayShortDate = formatEventDayShortDate(eventStartDate, todayDayNum);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-xs">
@@ -111,7 +113,8 @@ export const SeatMapQrShareModal: React.FC<SeatMapQrShareModalProps> = ({
                     </div>
                   )}
                   <span className="text-[10px] font-bold text-indigo-800 mt-1">
-                    สแกนเข้าหน้าตรวจรายวัน (วันที่ {todayDayNum})
+                    สแกนเข้าหน้าตรวจรายวัน (วันที่ {todayDayNum}
+                    {todayShortDate ? ` • ${todayShortDate}` : ''})
                   </span>
                 </div>
 
@@ -144,7 +147,10 @@ export const SeatMapQrShareModal: React.FC<SeatMapQrShareModalProps> = ({
                       className="w-full py-1.5 px-3 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-900 font-bold text-[11px] flex items-center justify-center gap-1 transition cursor-pointer border border-indigo-200"
                     >
                       <Calendar className="w-3.5 h-3.5 text-indigo-600" />
-                      <span>เปิดตรวจวันที่ {todayDayNum} บนเครื่องนี้</span>
+                      <span>
+                        เปิดตรวจวันที่ {todayDayNum}
+                        {todayShortDate ? ` (${todayShortDate})` : ''} บนเครื่องนี้
+                      </span>
                     </button>
                   )}
                 </div>
