@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { Pencil } from 'lucide-react';
 import {
   MeditationPeriodConfig,
@@ -33,8 +33,210 @@ export const VipassanaAttendanceTable: React.FC<VipassanaAttendanceTableProps> =
   handleSetTime,
   handleSetRemark,
 }) => {
+  const [mobileFocusPeriod, setMobileFocusPeriod] = useState<'ALL' | 'p1' | 'p2' | 'p3' | 'p4'>('ALL');
+
+  const periodConfigs: Array<{
+    key: 'p1' | 'p2' | 'p3' | 'p4';
+    conf: MeditationPeriodConfig;
+    icon: string;
+    chipClass: string;
+    rowBgClass: string;
+  }> = [
+    {
+      key: 'p1',
+      conf: p1Conf,
+      icon: '🌅',
+      chipClass: 'bg-amber-100 text-amber-900 border-amber-300',
+      rowBgClass: 'bg-amber-50/50 border-amber-200/70',
+    },
+    {
+      key: 'p2',
+      conf: p2Conf,
+      icon: '☀️',
+      chipClass: 'bg-blue-100 text-blue-900 border-blue-300',
+      rowBgClass: 'bg-blue-50/50 border-blue-200/70',
+    },
+    {
+      key: 'p3',
+      conf: p3Conf,
+      icon: '🌤️',
+      chipClass: 'bg-emerald-100 text-emerald-900 border-emerald-300',
+      rowBgClass: 'bg-emerald-50/50 border-emerald-200/70',
+    },
+    {
+      key: 'p4',
+      conf: p4Conf,
+      icon: '🌙',
+      chipClass: 'bg-purple-100 text-purple-900 border-purple-300',
+      rowBgClass: 'bg-purple-50/50 border-purple-200/70',
+    },
+  ];
+
+  const visibleMobilePeriods =
+    mobileFocusPeriod === 'ALL'
+      ? periodConfigs
+      : periodConfigs.filter((p) => p.key === mobileFocusPeriod);
+
   return (
-    <div className="border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
+    <>
+      {/* MOBILE CARD VIEW (< md): Full student names + thumb-friendly 4-period buttons, zero horizontal clipping */}
+      <div className="md:hidden space-y-2">
+        {/* Quick Mobile Period Focus Filter */}
+        <div className="flex items-center gap-1 overflow-x-auto no-scrollbar pb-0.5 text-[11px]">
+          <button
+            type="button"
+            onClick={() => setMobileFocusPeriod('ALL')}
+            className={`px-2.5 py-1 rounded-xl font-bold whitespace-nowrap shrink-0 border transition cursor-pointer ${
+              mobileFocusPeriod === 'ALL'
+                ? 'bg-slate-900 text-white border-slate-900 shadow-2xs'
+                : 'bg-white text-slate-600 border-slate-300'
+            }`}
+          >
+            ทุกรอบ (4)
+          </button>
+          {periodConfigs.map((p) => (
+            <button
+              key={p.key}
+              type="button"
+              onClick={() => setMobileFocusPeriod(p.key)}
+              className={`px-2.5 py-1 rounded-xl font-bold whitespace-nowrap shrink-0 border transition cursor-pointer flex items-center gap-1 ${
+                mobileFocusPeriod === p.key
+                  ? 'bg-purple-700 text-white border-purple-700 shadow-2xs'
+                  : 'bg-white text-slate-700 border-slate-300'
+              }`}
+            >
+              <span>{p.icon}</span>
+              <span>{p.conf.nameTh}</span>
+            </button>
+          ))}
+        </div>
+
+        {attendanceRows.length === 0 ? (
+          <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center text-slate-400 text-xs">
+            ไม่พบนิสิตในกลุ่มนี้ หรือยังไม่มีการลงทะเบียน
+          </div>
+        ) : (
+          attendanceRows.map((row, idx) => (
+            <div
+              key={row.registrationId}
+              className="bg-white rounded-2xl border border-slate-200 p-2.5 shadow-2xs space-y-2"
+            >
+              {/* Student Header */}
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5 flex-wrap text-[11px]">
+                    <span className="font-mono font-bold text-slate-400">#{idx + 1}</span>
+                    {row.groupSpecificCode && (
+                      <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 font-mono font-black text-[10.5px]">
+                        {row.groupSpecificCode}
+                      </span>
+                    )}
+                    <span className="font-mono font-bold text-slate-700">{row.studentCode}</span>
+                  </div>
+                  <div className="font-extrabold text-slate-900 text-sm leading-snug mt-0.5">
+                    {row.studentName}
+                  </div>
+                  <div className="text-[10.5px] text-slate-500 truncate">
+                    {row.major ? `สาขา${row.major}` : ''}
+                    {row.yearLevel ? ` ปี ${row.yearLevel}` : ''}
+                    {row.vasa ? ` • ${row.vasa} พรรษา` : ''}
+                  </div>
+                </div>
+                <span className="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-700 font-bold text-[10.5px] shrink-0">
+                  กลุ่ม {row.groupNumber || (selectedGroup !== 'ALL' ? selectedGroup : '-')}
+                </span>
+              </div>
+
+              {/* Period Buttons */}
+              <div className="space-y-1.5">
+                {visibleMobilePeriods.map(({ key, conf, icon, rowBgClass }) => {
+                  const val = row[key];
+                  const timeVal = row[`${key}Time` as keyof StudentAttendanceRow];
+                  return (
+                    <div
+                      key={key}
+                      className={`rounded-xl border px-2 py-1.5 flex items-center justify-between gap-1.5 ${rowBgClass}`}
+                    >
+                      <div className="min-w-0 shrink-0">
+                        <div className="text-[11px] font-extrabold text-slate-800 flex items-center gap-1 leading-tight">
+                          <span>{icon}</span>
+                          <span>{conf.nameTh}</span>
+                        </div>
+                        <input
+                          type="text"
+                          placeholder="--:--"
+                          value={timeVal ? String(timeVal) : ''}
+                          onChange={(e) => handleSetTime(row.registrationId, key, e.target.value)}
+                          className="mt-0.5 w-14 text-center text-[10px] font-mono border border-slate-300/80 rounded bg-white/90 text-slate-800 px-1 py-0.5 focus:outline-none focus:ring-1 focus:ring-purple-500"
+                        />
+                      </div>
+
+                      <div className="grid grid-cols-4 gap-1 flex-1 max-w-[215px]">
+                        <button
+                          type="button"
+                          onClick={() => handleSetPeriodStatus(row.registrationId, key, 'PRESENT')}
+                          className={`py-1.5 rounded-lg text-[11px] font-black transition cursor-pointer ${
+                            val === 'PRESENT'
+                              ? 'bg-emerald-600 text-white shadow-xs ring-1 ring-emerald-700'
+                              : 'bg-white text-slate-600 border border-slate-300/80'
+                          }`}
+                        >
+                          มา
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleSetPeriodStatus(row.registrationId, key, 'LATE')}
+                          className={`py-1.5 rounded-lg text-[11px] font-black transition cursor-pointer ${
+                            val === 'LATE'
+                              ? 'bg-amber-500 text-white shadow-xs ring-1 ring-amber-600'
+                              : 'bg-white text-slate-600 border border-slate-300/80'
+                          }`}
+                        >
+                          สาย
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleSetPeriodStatus(row.registrationId, key, 'SICK')}
+                          className={`py-1.5 rounded-lg text-[11px] font-black transition cursor-pointer ${
+                            val === 'SICK'
+                              ? 'bg-blue-600 text-white shadow-xs ring-1 ring-blue-700'
+                              : 'bg-white text-slate-600 border border-slate-300/80'
+                          }`}
+                        >
+                          ป่วย
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleSetPeriodStatus(row.registrationId, key, 'ABSENT')}
+                          className={`py-1.5 rounded-lg text-[11px] font-black transition cursor-pointer ${
+                            val === 'ABSENT'
+                              ? 'bg-rose-600 text-white shadow-xs ring-1 ring-rose-700'
+                              : 'bg-white text-slate-600 border border-slate-300/80'
+                          }`}
+                        >
+                          ขาด
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Compact Remark Input */}
+              <input
+                type="text"
+                placeholder="หมายเหตุ..."
+                value={row.remark || ''}
+                onChange={(e) => handleSetRemark(row.registrationId, e.target.value)}
+                className="w-full px-2.5 py-1 text-[11px] rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white focus:outline-none focus:ring-1 focus:ring-purple-400"
+              />
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* DESKTOP TABLE VIEW (md+) */}
+      <div className="hidden md:block border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
       <div className="overflow-x-auto">
         <table className="w-full text-left text-xs border-collapse min-w-[850px]">
           <thead>
@@ -224,5 +426,6 @@ export const VipassanaAttendanceTable: React.FC<VipassanaAttendanceTableProps> =
         </table>
       </div>
     </div>
+    </>
   );
 };

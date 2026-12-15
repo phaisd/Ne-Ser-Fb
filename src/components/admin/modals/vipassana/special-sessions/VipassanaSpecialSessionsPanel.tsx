@@ -17,6 +17,9 @@ import {
   RotateCcw,
   Users,
   ArrowLeft,
+  ChevronDown,
+  ChevronUp,
+  Barcode,
 } from 'lucide-react';
 import type {
   EventRegistration,
@@ -126,6 +129,8 @@ export const VipassanaSpecialSessionsPanel: React.FC<VipassanaSpecialSessionsPan
 
   const [filterMode, setFilterMode] = useState<SpecialSessionFilterMode>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
+  const [quickCodeInput, setQuickCodeInput] = useState('');
+  const [isMobileDetailsOpen, setIsMobileDetailsOpen] = useState(false);
   const [savingRowIds, setSavingRowIds] = useState<Set<string>>(new Set());
   const [isBatchSaving, setIsBatchSaving] = useState(false);
 
@@ -367,17 +372,51 @@ export const VipassanaSpecialSessionsPanel: React.FC<VipassanaSpecialSessionsPan
     await persistRecords(records, msg);
   };
 
+  // Direct inline check-in by typing studentCode / groupSpecificCode / seatNumber
+  const handleQuickCodeSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!activeSession) return;
+    const raw = quickCodeInput.trim();
+    if (!raw) return;
+
+    const cleanLower = raw.toLowerCase();
+    const matched = registrations.find(
+      (r) =>
+        (r.groupSpecificCode && r.groupSpecificCode.trim().toLowerCase() === cleanLower) ||
+        (r.studentCode && r.studentCode.trim().toLowerCase() === cleanLower) ||
+        (r.seatNumber && r.seatNumber.trim().toLowerCase() === cleanLower) ||
+        (r.id && r.id.trim().toLowerCase() === cleanLower)
+    );
+
+    if (!matched) {
+      toast.error(`ไม่พบนิสิตรหัส "${raw}" ในโครงการนี้`);
+      return;
+    }
+
+    setQuickCodeInput('');
+    await persistRecords(
+      [
+        {
+          registrationId: matched.id,
+          checkedIn: true,
+          ...(activeSession.trackBadgePickup ? { badgeReceived: true } : {}),
+        },
+      ],
+      `✓ เช็ค${activeSession.trackBadgePickup ? 'รับบัตร+เข้าร่วม' : 'เข้าร่วม'}สำเร็จ: ${matched.studentName} (${matched.groupSpecificCode || matched.studentCode})`
+    );
+  };
+
   if (!activeSession) return null;
 
   const activeMeta = SPECIAL_SESSION_TYPE_META[activeSession.type] || SPECIAL_SESSION_TYPE_META.CUSTOM;
 
   return (
-    <div className="flex-1 flex flex-col overflow-hidden bg-slate-50/70">
-      {/* Top Session Selector & Metadata Strip (Hidden in Print) */}
-      <div className="px-3 sm:px-4 py-2.5 bg-white border-b border-slate-200 space-y-2.5 shrink-0 print:hidden">
-        {/* Row 1: Session Tabs + Add / Edit */}
-        <div className="flex items-center justify-between gap-2 flex-wrap">
-          <div className="flex items-center gap-1.5 flex-wrap">
+    <div className="flex-1 min-h-0 flex flex-col overflow-y-auto md:overflow-hidden bg-slate-50/70">
+      {/* Top Session Selector & Metadata Strip (Scrolls naturally on mobile so student list is NEVER blocked) */}
+      <div className="px-2.5 sm:px-4 py-2 sm:py-2.5 bg-white border-b border-slate-200 space-y-2 md:shrink-0 print:hidden">
+        {/* Row 1: Session Selector + Action Buttons */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 sm:pb-0 sm:flex-wrap">
             {sessions.map((s) => {
               const meta = SPECIAL_SESSION_TYPE_META[s.type] || SPECIAL_SESSION_TYPE_META.CUSTOM;
               const isSelected = s.id === activeSession.id;
@@ -389,16 +428,16 @@ export const VipassanaSpecialSessionsPanel: React.FC<VipassanaSpecialSessionsPan
                     setActiveSessionId(s.id);
                     setFilterMode('ALL');
                   }}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5 border ${
+                  className={`px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold transition cursor-pointer flex items-center gap-1.5 border shrink-0 ${
                     isSelected
                       ? 'bg-indigo-700 text-white border-indigo-700 shadow-xs'
                       : 'bg-slate-50 hover:bg-indigo-50 text-slate-700 border-slate-200'
                   }`}
                 >
                   <span>{meta.icon}</span>
-                  <span className="max-w-[200px] sm:max-w-[260px] truncate">{s.title}</span>
+                  <span className="max-w-[155px] sm:max-w-[260px] truncate">{s.title}</span>
                   <span
-                    className={`text-[10px] font-mono px-1.5 py-0.2 rounded ${
+                    className={`text-[10px] font-mono px-1.5 py-0.2 rounded whitespace-nowrap ${
                       isSelected ? 'bg-white/20 text-white' : 'bg-slate-200/80 text-slate-600'
                     }`}
                   >
@@ -414,38 +453,39 @@ export const VipassanaSpecialSessionsPanel: React.FC<VipassanaSpecialSessionsPan
                 setIsNewSessionModal(true);
                 setConfigModalSession(createNewLectureTemplate(event, 'SPECIAL_LECTURE'));
               }}
-              className="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 transition flex items-center gap-1 cursor-pointer shadow-2xs"
+              className="px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 transition flex items-center gap-1 cursor-pointer shadow-2xs shrink-0 whitespace-nowrap"
               title="เพิ่มกิจกรรมบรรยายพิเศษโดยผู้บริหาร หรือกิจกรรมพิเศษวันอื่น ๆ"
             >
               <Plus className="w-3.5 h-3.5 text-amber-700" />
-              <span>เพิ่มบรรยายพิเศษ</span>
+              <span className="sm:hidden">เพิ่มรอบ</span>
+              <span className="hidden sm:inline">เพิ่มบรรยายพิเศษ</span>
             </button>
           </div>
 
-          {/* Right: Edit session & Toggle Print */}
-          <div className="flex items-center gap-1.5 shrink-0">
+          {/* Right: Scanner, Edit, Print (Always fits mobile width) */}
+          <div className="flex items-center gap-1.5 shrink-0 flex-wrap">
+            <button
+              type="button"
+              onClick={() => onOpenScannerForSession(activeSession.id)}
+              className="flex-1 sm:flex-initial justify-center px-2.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition flex items-center gap-1 cursor-pointer shadow-xs whitespace-nowrap"
+              title="เปิดกล้องสแกน QR ป้ายชื่อหรือพิมพ์รหัสสำหรับกิจกรรมพิเศษนี้โดยตรง"
+            >
+              <Camera className="w-3.5 h-3.5" />
+              <span>สแกน QR รอบนี้</span>
+            </button>
+
             <button
               type="button"
               onClick={() => {
                 setIsNewSessionModal(false);
                 setConfigModalSession(activeSession);
               }}
-              className="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 transition flex items-center gap-1 cursor-pointer shadow-2xs"
+              className="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 transition flex items-center gap-1 cursor-pointer shadow-2xs whitespace-nowrap"
               title="แก้ไขชื่อหัวข้อ วิทยากร วันที่ เวลา หรือสถานที่ของกิจกรรมนี้"
             >
               <Edit3 className="w-3.5 h-3.5 text-indigo-600" />
-              <span>แก้ชื่อ/วันที่/สถานที่</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => onOpenScannerForSession(activeSession.id)}
-              className="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition flex items-center gap-1 cursor-pointer shadow-xs"
-              title="เปิดกล้องสแกน QR ป้ายชื่อสำหรับกิจกรรมพิเศษนี้โดยตรง"
-            >
-              <Camera className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">สแกน QR รอบนี้</span>
-              <span className="sm:hidden">สแกน</span>
+              <span className="hidden sm:inline">แก้ชื่อ/วันที่/สถานที่</span>
+              <span className="sm:hidden">แก้ไข</span>
             </button>
 
             <button
@@ -457,7 +497,7 @@ export const VipassanaSpecialSessionsPanel: React.FC<VipassanaSpecialSessionsPan
                   setIsPrintMode(true);
                 }
               }}
-              className={`px-2.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1 cursor-pointer shadow-xs ${
+              className={`px-2.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1 cursor-pointer shadow-xs whitespace-nowrap ${
                 isPrintMode
                   ? 'bg-purple-700 hover:bg-purple-800 text-white'
                   : 'bg-blue-600 hover:bg-blue-700 text-white'
@@ -465,74 +505,111 @@ export const VipassanaSpecialSessionsPanel: React.FC<VipassanaSpecialSessionsPan
               title="เปิดใบเซ็นชื่อ A4 ของกิจกรรมนี้เพื่อสั่งพิมพ์"
             >
               <Printer className="w-3.5 h-3.5" />
-              <span>{isPrintMode ? 'พิมพ์ A4 ทันที' : 'ใบเซ็นชื่อ A4'}</span>
+              <span className="hidden sm:inline">{isPrintMode ? 'พิมพ์ A4 ทันที' : 'ใบเซ็นชื่อ A4'}</span>
+              <span className="sm:hidden">{isPrintMode ? 'พิมพ์' : 'ใบ A4'}</span>
             </button>
           </div>
         </div>
 
-        {/* Row 2: Active Session Details Banner */}
-        <div className="p-2.5 sm:p-3 rounded-xl bg-gradient-to-r from-indigo-50/90 via-purple-50/70 to-amber-50/60 border border-indigo-200/80 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div className="space-y-1 min-w-0">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span
-                className={`px-2 py-0.5 rounded-full text-[10.5px] font-extrabold border ${activeMeta.badgeClass}`}
-              >
-                {activeMeta.icon} {activeMeta.labelTh}
+        {/* Row 2: Compact Live Summary on Mobile (expandable) + Full Details Banner on Desktop */}
+        <div className="rounded-xl bg-gradient-to-r from-indigo-50/90 via-purple-50/70 to-amber-50/60 border border-indigo-200/80 text-xs">
+          {/* Mobile Slim Summary Toggle Strip */}
+          <div className="flex md:hidden items-center justify-between gap-2 px-2.5 py-1.5">
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap text-[11px] font-bold">
+              <span className="px-2 py-0.5 rounded-md bg-emerald-100 border border-emerald-300 text-emerald-950">
+                ✓ เข้า {stats.checkedInCount}/{stats.total}
               </span>
-              <h4 className="font-black text-slate-900 text-xs sm:text-sm truncate">
-                {activeSession.title}
-              </h4>
-            </div>
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-600">
-              {activeSession.speaker && (
-                <span className="flex items-center gap-1 font-bold text-indigo-900">
-                  <Mic className="w-3 h-3 text-indigo-600" />
-                  <span>{activeSession.speaker}</span>
+              {activeSession.trackBadgePickup && (
+                <span className="px-2 py-0.5 rounded-md bg-amber-100 border border-amber-300 text-amber-950">
+                  🪪 บัตร {stats.badgeReceivedCount}/{stats.total}
                 </span>
               )}
-              <span className="flex items-center gap-1">
-                <Calendar className="w-3 h-3 text-amber-600" />
-                <span>{formatThaiDateDisplay(activeSession.date, { useThaiNumerals })}</span>
+              <span className="text-slate-600 font-medium">
+                {formatThaiDateDisplay(activeSession.date, { shortMonth: true, useThaiNumerals })}
               </span>
-              {activeSession.timeRange && (
-                <span className="flex items-center gap-1 font-mono">
-                  <Clock className="w-3 h-3 text-purple-600" />
-                  <span>{activeSession.timeRange}</span>
-                </span>
-              )}
-              {activeSession.location && (
-                <span className="flex items-center gap-1">
-                  <MapPin className="w-3 h-3 text-rose-500" />
-                  <span>{activeSession.location}</span>
-                </span>
-              )}
             </div>
+            <button
+              type="button"
+              onClick={() => setIsMobileDetailsOpen((v) => !v)}
+              className="px-2 py-0.5 rounded-lg bg-white/80 border border-indigo-200 text-indigo-800 font-bold text-[10.5px] flex items-center gap-0.5 shrink-0 cursor-pointer"
+            >
+              <span>{isMobileDetailsOpen ? 'ซ่อน' : 'รายละเอียด'}</span>
+              {isMobileDetailsOpen ? (
+                <ChevronUp className="w-3 h-3" />
+              ) : (
+                <ChevronDown className="w-3 h-3" />
+              )}
+            </button>
           </div>
 
-          {/* Live Counters */}
-          <div className="flex items-center gap-1.5 flex-wrap text-[11px] font-bold shrink-0">
-            <span className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 flex items-center gap-1">
-              <Users className="w-3.5 h-3.5 text-slate-500" />
-              <span>ทั้งหมด {stats.total}</span>
-            </span>
-            {activeSession.trackBadgePickup && (
-              <>
-                <span className="px-2.5 py-1 rounded-lg bg-amber-100 border border-amber-300 text-amber-950">
-                  🪪 รับบัตร {stats.badgeReceivedCount}/{stats.total}
+          {/* Full Banner: Always shown on desktop (md+), collapsible on mobile */}
+          <div
+            className={`${
+              isMobileDetailsOpen ? 'flex border-t border-indigo-200/60' : 'hidden'
+            } md:flex p-2.5 sm:p-3 flex-wrap items-center justify-between gap-2`}
+          >
+            <div className="space-y-1 min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span
+                  className={`px-2 py-0.5 rounded-full text-[10.5px] font-extrabold border ${activeMeta.badgeClass}`}
+                >
+                  {activeMeta.icon} {activeMeta.labelTh}
                 </span>
-                <span className="px-2.5 py-1 rounded-lg bg-rose-50 border border-rose-200 text-rose-800">
-                  รอรับบัตร {stats.badgePendingCount}
+                <h4 className="font-black text-slate-900 text-xs sm:text-sm truncate">
+                  {activeSession.title}
+                </h4>
+              </div>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-600">
+                {activeSession.speaker && (
+                  <span className="flex items-center gap-1 font-bold text-indigo-900">
+                    <Mic className="w-3 h-3 text-indigo-600" />
+                    <span>{activeSession.speaker}</span>
+                  </span>
+                )}
+                <span className="flex items-center gap-1">
+                  <Calendar className="w-3 h-3 text-amber-600" />
+                  <span>{formatThaiDateDisplay(activeSession.date, { useThaiNumerals })}</span>
                 </span>
-              </>
-            )}
-            <span className="px-2.5 py-1 rounded-lg bg-emerald-100 border border-emerald-300 text-emerald-950">
-              ✓ เข้าร่วม {stats.checkedInCount}/{stats.total} (
-              {stats.total > 0 ? Math.round((stats.checkedInCount / stats.total) * 100) : 0}%)
-            </span>
+                {activeSession.timeRange && (
+                  <span className="flex items-center gap-1 font-mono">
+                    <Clock className="w-3 h-3 text-purple-600" />
+                    <span>{activeSession.timeRange}</span>
+                  </span>
+                )}
+                {activeSession.location && (
+                  <span className="flex items-center gap-1">
+                    <MapPin className="w-3 h-3 text-rose-500" />
+                    <span>{activeSession.location}</span>
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {/* Live Counters (Desktop) */}
+            <div className="hidden md:flex items-center gap-1.5 flex-wrap text-[11px] font-bold shrink-0">
+              <span className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 flex items-center gap-1">
+                <Users className="w-3.5 h-3.5 text-slate-500" />
+                <span>ทั้งหมด {stats.total}</span>
+              </span>
+              {activeSession.trackBadgePickup && (
+                <>
+                  <span className="px-2.5 py-1 rounded-lg bg-amber-100 border border-amber-300 text-amber-950">
+                    🪪 รับบัตร {stats.badgeReceivedCount}/{stats.total}
+                  </span>
+                  <span className="px-2.5 py-1 rounded-lg bg-rose-50 border border-rose-200 text-rose-800">
+                    รอรับบัตร {stats.badgePendingCount}
+                  </span>
+                </>
+              )}
+              <span className="px-2.5 py-1 rounded-lg bg-emerald-100 border border-emerald-300 text-emerald-950">
+                ✓ เข้าร่วม {stats.checkedInCount}/{stats.total} (
+                {stats.total > 0 ? Math.round((stats.checkedInCount / stats.total) * 100) : 0}%)
+              </span>
+            </div>
           </div>
         </div>
 
-        {/* Row 3: Interactive Filters OR Print Preview Controls */}
+        {/* Row 3: Quick Code Check-In + Filters OR Print Preview Controls */}
         {isPrintMode ? (
           <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
             <div className="flex items-center gap-2 flex-wrap">
@@ -577,124 +654,148 @@ export const VipassanaSpecialSessionsPanel: React.FC<VipassanaSpecialSessionsPan
             </div>
           </div>
         ) : (
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-xs">
-            <div className="flex items-center gap-1.5 flex-wrap">
-              <div className="relative">
+          <div className="space-y-2 pt-0.5 text-xs">
+            {/* Inline Quick Code Check-In + Search Row */}
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-1.5">
+              <form
+                onSubmit={handleQuickCodeSubmit}
+                className="flex items-center gap-1.5 flex-1 sm:max-w-sm"
+              >
+                <div className="relative flex-1 min-w-0">
+                  <Barcode className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-emerald-600" />
+                  <input
+                    type="text"
+                    value={quickCodeInput}
+                    onChange={(e) => setQuickCodeInput(e.target.value)}
+                    placeholder="พิมพ์รหัสเช็คเข้าทันที (เช่น B03T04, 6801...)"
+                    className="w-full pl-8 pr-2.5 py-1.5 rounded-xl border border-emerald-300 bg-emerald-50/40 text-xs font-mono font-bold text-slate-900 placeholder:font-sans placeholder:font-normal focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={!quickCodeInput.trim() || isBatchSaving}
+                  className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-45 text-white font-bold text-xs cursor-pointer shrink-0 transition shadow-2xs"
+                >
+                  เช็คเข้า
+                </button>
+              </form>
+
+              <div className="relative sm:w-48">
                 <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="ค้นหาชื่อ / รหัส / ที่นั่ง..."
-                  className="pl-8 pr-2.5 py-1 rounded-xl border border-slate-300 bg-white text-xs w-44 sm:w-56 focus:outline-none focus:ring-2 focus:ring-indigo-400"
+                  placeholder="กรองชื่อ / รหัส / ที่นั่ง..."
+                  className="w-full pl-8 pr-2.5 py-1.5 rounded-xl border border-slate-300 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-indigo-400"
                 />
               </div>
 
-              {/* Filter Pills */}
-              <div className="flex items-center gap-1 flex-wrap">
-                <button
-                  type="button"
-                  onClick={() => setFilterMode('ALL')}
-                  className={`px-2 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer ${
-                    filterMode === 'ALL'
-                      ? 'bg-slate-800 text-white'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                  }`}
-                >
-                  ทั้งหมด ({stats.total})
-                </button>
-                {activeSession.trackBadgePickup && (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => setFilterMode('PENDING_BADGE')}
-                      className={`px-2 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer ${
-                        filterMode === 'PENDING_BADGE'
-                          ? 'bg-rose-600 text-white'
-                          : 'bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200'
-                      }`}
-                    >
-                      ยังไม่รับบัตร ({stats.badgePendingCount})
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setFilterMode('RECEIVED_BADGE')}
-                      className={`px-2 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer ${
-                        filterMode === 'RECEIVED_BADGE'
-                          ? 'bg-amber-600 text-white'
-                          : 'bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-200'
-                      }`}
-                    >
-                      รับบัตรแล้ว ({stats.badgeReceivedCount})
-                    </button>
-                  </>
+              {/* Batch actions */}
+              <div className="flex items-center gap-1.5 sm:ml-auto">
+                {activeSession.trackBadgePickup ? (
+                  <button
+                    type="button"
+                    disabled={isBatchSaving || visibleRegistrations.length === 0}
+                    onClick={() => handleBatchAction('BOTH')}
+                    className="flex-1 sm:flex-initial justify-center px-2.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white font-bold text-[11px] flex items-center gap-1 transition cursor-pointer shadow-2xs whitespace-nowrap"
+                  >
+                    <Zap className="w-3 h-3 shrink-0" />
+                    <span>รับบัตร+เข้าทั้งหมด ({visibleRegistrations.length})</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={isBatchSaving || visibleRegistrations.length === 0}
+                    onClick={() => handleBatchAction('CHECKIN')}
+                    className="flex-1 sm:flex-initial justify-center px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold text-[11px] flex items-center gap-1 transition cursor-pointer shadow-2xs whitespace-nowrap"
+                  >
+                    <CheckCircle2 className="w-3 h-3 shrink-0" />
+                    <span>เช็คเข้าร่วมทั้งหมด ({visibleRegistrations.length})</span>
+                  </button>
                 )}
+
                 <button
                   type="button"
-                  onClick={() => setFilterMode('NOT_CHECKED_IN')}
-                  className={`px-2 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer ${
-                    filterMode === 'NOT_CHECKED_IN'
-                      ? 'bg-slate-700 text-white'
-                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                  }`}
+                  disabled={isBatchSaving || visibleRegistrations.length === 0}
+                  onClick={() => handleBatchAction('RESET')}
+                  className="px-2 py-1.5 rounded-xl bg-white hover:bg-slate-100 disabled:opacity-50 text-slate-600 border border-slate-300 font-bold text-[11px] flex items-center gap-1 transition cursor-pointer shrink-0"
+                  title="ล้างสถานะของรายชื่อที่แสดงอยู่"
                 >
-                  ยังไม่เช็คเข้า ({stats.notCheckedInCount})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setFilterMode('CHECKED_IN')}
-                  className={`px-2 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer ${
-                    filterMode === 'CHECKED_IN'
-                      ? 'bg-emerald-600 text-white'
-                      : 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100 border border-emerald-200'
-                  }`}
-                >
-                  เช็คเข้าแล้ว ({stats.checkedInCount})
+                  <RotateCcw className="w-3 h-3" />
+                  <span>รีเซ็ต</span>
                 </button>
               </div>
             </div>
 
-            {/* Batch actions */}
-            <div className="flex items-center gap-1.5 flex-wrap">
-              {activeSession.trackBadgePickup ? (
-                <button
-                  type="button"
-                  disabled={isBatchSaving || visibleRegistrations.length === 0}
-                  onClick={() => handleBatchAction('BOTH')}
-                  className="px-2.5 py-1 rounded-xl bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white font-bold text-[11px] flex items-center gap-1 transition cursor-pointer shadow-2xs"
-                >
-                  <Zap className="w-3 h-3" />
-                  <span>รับบัตร+เข้าร่วมทั้งหมด ({visibleRegistrations.length})</span>
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  disabled={isBatchSaving || visibleRegistrations.length === 0}
-                  onClick={() => handleBatchAction('CHECKIN')}
-                  className="px-2.5 py-1 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold text-[11px] flex items-center gap-1 transition cursor-pointer shadow-2xs"
-                >
-                  <CheckCircle2 className="w-3 h-3" />
-                  <span>เช็คเข้าร่วมทั้งหมด ({visibleRegistrations.length})</span>
-                </button>
-              )}
-
+            {/* Single-row horizontal scrollable filter pills */}
+            <div className="flex items-center gap-1 overflow-x-auto no-scrollbar pb-0.5">
               <button
                 type="button"
-                disabled={isBatchSaving || visibleRegistrations.length === 0}
-                onClick={() => handleBatchAction('RESET')}
-                className="px-2 py-1 rounded-xl bg-white hover:bg-slate-100 disabled:opacity-50 text-slate-600 border border-slate-300 font-bold text-[11px] flex items-center gap-1 transition cursor-pointer"
-                title="ล้างสถานะของรายชื่อที่แสดงอยู่"
+                onClick={() => setFilterMode('ALL')}
+                className={`px-2 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer whitespace-nowrap shrink-0 ${
+                  filterMode === 'ALL'
+                    ? 'bg-slate-800 text-white'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }`}
               >
-                <RotateCcw className="w-3 h-3" />
-                <span>รีเซ็ต</span>
+                ทั้งหมด ({stats.total})
+              </button>
+              {activeSession.trackBadgePickup && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setFilterMode('PENDING_BADGE')}
+                    className={`px-2 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer whitespace-nowrap shrink-0 ${
+                      filterMode === 'PENDING_BADGE'
+                        ? 'bg-rose-600 text-white'
+                        : 'bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200'
+                    }`}
+                  >
+                    ยังไม่รับบัตร ({stats.badgePendingCount})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setFilterMode('RECEIVED_BADGE')}
+                    className={`px-2 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer whitespace-nowrap shrink-0 ${
+                      filterMode === 'RECEIVED_BADGE'
+                        ? 'bg-amber-600 text-white'
+                        : 'bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-200'
+                    }`}
+                  >
+                    รับบัตรแล้ว ({stats.badgeReceivedCount})
+                  </button>
+                </>
+              )}
+              <button
+                type="button"
+                onClick={() => setFilterMode('NOT_CHECKED_IN')}
+                className={`px-2 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer whitespace-nowrap shrink-0 ${
+                  filterMode === 'NOT_CHECKED_IN'
+                    ? 'bg-slate-700 text-white'
+                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                }`}
+              >
+                ยังไม่เช็ค ({stats.notCheckedInCount})
+              </button>
+              <button
+                type="button"
+                onClick={() => setFilterMode('CHECKED_IN')}
+                className={`px-2 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer whitespace-nowrap shrink-0 ${
+                  filterMode === 'CHECKED_IN'
+                    ? 'bg-emerald-600 text-white'
+                    : 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100 border border-emerald-200'
+                }`}
+              >
+                เช็คแล้ว ({stats.checkedInCount})
               </button>
             </div>
           </div>
         )}
       </div>
 
-      {/* Main Content: Either Interactive Table OR A4 Print Sheet */}
-      <div className="flex-1 overflow-y-auto p-3 sm:p-4 print:p-0 print:overflow-visible">
+      {/* Main Content: Either Interactive Mobile Cards + Desktop Table OR A4 Print Sheet */}
+      <div className="md:flex-1 md:overflow-y-auto p-2.5 sm:p-4 print:p-0 print:overflow-visible">
         {isPrintMode ? (
           <SpecialSessionPrintSheet
             event={event}
@@ -709,11 +810,150 @@ export const VipassanaSpecialSessionsPanel: React.FC<VipassanaSpecialSessionsPan
             advisors={advisors}
           />
         ) : visibleRegistrations.length === 0 ? (
-          <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center text-slate-500 text-xs">
+          <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center text-slate-500 text-xs">
             ไม่พบรายชื่อผู้เข้าร่วมที่ตรงกับเงื่อนไขการค้นหาหรือตัวกรองนี้
           </div>
         ) : (
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+          <>
+            {/* MOBILE CARD VIEW (< md): Full readability & easy thumb tapping, zero horizontal scrolling */}
+            <div className="md:hidden space-y-2 pb-4">
+              {visibleRegistrations.map((reg, idx) => {
+                const entry = getEntryForSession(reg, activeSession.id, currentOverrides);
+                const isRowSaving = savingRowIds.has(reg.id) || isBatchSaving;
+                const isBadge = Boolean(entry.badgeReceived);
+                const isChecked = Boolean(entry.checkedIn);
+                const isBoth = isBadge && isChecked;
+
+                return (
+                  <div
+                    key={reg.id}
+                    className={`rounded-2xl border p-3 shadow-2xs space-y-2.5 transition ${
+                      isChecked && (!activeSession.trackBadgePickup || isBadge)
+                        ? 'bg-emerald-50/70 border-emerald-300'
+                        : 'bg-white border-slate-200'
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1.5 flex-wrap text-[11px]">
+                          <span className="font-mono font-bold text-slate-400">#{idx + 1}</span>
+                          {reg.groupSpecificCode && (
+                            <span className="px-1.5 py-0.5 rounded bg-purple-100 text-purple-800 font-mono font-black text-[10.5px]">
+                              {reg.groupSpecificCode}
+                            </span>
+                          )}
+                          <span className="font-mono font-bold text-slate-700">
+                            {reg.studentCode}
+                          </span>
+                          <span className="text-slate-500">• กลุ่ม {reg.groupNumber || '-'}</span>
+                        </div>
+                        <div className="font-extrabold text-slate-900 text-sm leading-snug mt-0.5">
+                          {reg.studentName}
+                        </div>
+                        {(reg.major || reg.vasa) && (
+                          <div className="text-[11px] text-slate-500 truncate">
+                            {reg.major || '-'}
+                            {reg.vasa ? ` • ${reg.vasa} พรรษา` : ''}
+                          </div>
+                        )}
+                      </div>
+
+                      {reg.seatNumber && (
+                        <span className="px-2 py-0.5 rounded-lg bg-indigo-50 text-indigo-800 border border-indigo-200 font-mono font-black text-xs shrink-0">
+                          {reg.seatNumber}
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Action Buttons Row */}
+                    <div
+                      className={`grid gap-1.5 ${
+                        activeSession.trackBadgePickup ? 'grid-cols-3' : 'grid-cols-1'
+                      }`}
+                    >
+                      {activeSession.trackBadgePickup && (
+                        <button
+                          type="button"
+                          disabled={isRowSaving}
+                          onClick={() =>
+                            persistRecords([
+                              { registrationId: reg.id, badgeReceived: !isBadge },
+                            ])
+                          }
+                          className={`py-2 px-2 rounded-xl font-bold text-[11px] transition cursor-pointer flex flex-col items-center justify-center border ${
+                            isBadge
+                              ? 'bg-amber-500 hover:bg-amber-600 text-white border-amber-600 shadow-2xs'
+                              : 'bg-slate-50 hover:bg-amber-50 text-slate-700 border-slate-300'
+                          }`}
+                        >
+                          <span className="flex items-center gap-1">
+                            <CreditCard className="w-3.5 h-3.5 shrink-0" />
+                            <span>{isBadge ? 'รับบัตรแล้ว' : 'รับบัตร'}</span>
+                          </span>
+                          {isBadge && entry.badgeReceivedAt && (
+                            <span className="text-[9.5px] opacity-90 font-mono">
+                              {entry.badgeReceivedAt.substring(0, 5)} น.
+                            </span>
+                          )}
+                        </button>
+                      )}
+
+                      <button
+                        type="button"
+                        disabled={isRowSaving}
+                        onClick={() =>
+                          persistRecords([
+                            { registrationId: reg.id, checkedIn: !isChecked },
+                          ])
+                        }
+                        className={`py-2 px-2 rounded-xl font-bold text-[11px] transition cursor-pointer flex flex-col items-center justify-center border ${
+                          isChecked
+                            ? 'bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-700 shadow-2xs'
+                            : 'bg-slate-50 hover:bg-emerald-50 text-slate-700 border-slate-300'
+                        }`}
+                      >
+                        <span className="flex items-center gap-1">
+                          <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                          <span>{isChecked ? 'เข้าร่วมแล้ว' : 'เช็คเข้าร่วม'}</span>
+                        </span>
+                        {isChecked && entry.checkedInAt && (
+                          <span className="text-[9.5px] opacity-90 font-mono">
+                            {entry.checkedInAt.substring(0, 5)} น.
+                          </span>
+                        )}
+                      </button>
+
+                      {activeSession.trackBadgePickup && (
+                        <button
+                          type="button"
+                          disabled={isRowSaving || isBoth}
+                          onClick={() =>
+                            persistRecords([
+                              {
+                                registrationId: reg.id,
+                                badgeReceived: true,
+                                checkedIn: true,
+                              },
+                            ])
+                          }
+                          className={`py-2 px-2 rounded-xl font-bold text-[11px] transition cursor-pointer flex items-center justify-center gap-1 ${
+                            isBoth
+                              ? 'bg-emerald-100 text-emerald-700 border border-emerald-300 cursor-default'
+                              : 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-2xs'
+                          }`}
+                        >
+                          <Zap className="w-3.5 h-3.5 shrink-0" />
+                          <span>{isBoth ? 'ครบแล้ว' : 'ทั้งคู่'}</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* DESKTOP TABLE VIEW (md+) */}
+            <div className="hidden md:block bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead className="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
@@ -870,6 +1110,7 @@ export const VipassanaSpecialSessionsPanel: React.FC<VipassanaSpecialSessionsPan
               </table>
             </div>
           </div>
+          </>
         )}
       </div>
 

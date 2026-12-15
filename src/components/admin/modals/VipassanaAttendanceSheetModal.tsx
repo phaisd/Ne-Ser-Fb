@@ -604,11 +604,11 @@ export function VipassanaAttendanceSheetModal({
   return (
     <div
       id="vipassana-attendance-root"
-      className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 print:p-0 print:bg-white print:static print:block print:overflow-visible"
+      className="fixed inset-0 z-50 overflow-hidden sm:overflow-y-auto bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-0 sm:p-4 print:p-0 print:bg-white print:static print:block print:overflow-visible"
     >
       {/* Container Card */}
       <div
-        className={`bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-6xl max-h-[94vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200 ${
+        className={`bg-white rounded-none sm:rounded-3xl shadow-2xl border-0 sm:border border-slate-200 w-full max-w-6xl h-[100dvh] sm:h-auto sm:max-h-[94vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200 ${
           isBadgesModalOpen ||
           isLiveScannerOpen ||
           isInterviewModalOpen ||
@@ -640,21 +640,21 @@ export function VipassanaAttendanceSheetModal({
         />
 
         {/* CONTROLS TOOLBAR (Hidden in Print) */}
-        <div className="px-3 sm:px-4 py-2 sm:py-2.5 bg-slate-50 border-b border-slate-200 flex flex-col gap-2 text-xs shrink-0 print:hidden">
-          {/* Primary Row: Group, Day, Toggle Options & Collapse/Expand */}
-          <div className="flex items-center justify-between gap-2 flex-wrap">
-            <div className="flex items-center gap-2 flex-wrap">
+        <div className="px-2.5 sm:px-4 py-1.5 sm:py-2.5 bg-slate-50 border-b border-slate-200 flex flex-col gap-1.5 sm:gap-2 text-xs shrink-0 print:hidden">
+          {/* Primary Row: Compact single-row Group + Day on mobile, full controls on desktop */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-2">
+            <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap w-full sm:w-auto">
               {/* Group Selector */}
-              <div className="flex items-center gap-1 bg-white px-2.5 py-1 rounded-xl border border-slate-300 shadow-2xs">
+              <div className="flex items-center gap-1 bg-white px-2 sm:px-2.5 py-1 rounded-xl border border-slate-300 shadow-2xs flex-1 sm:flex-initial min-w-0">
                 <Users className="w-3.5 h-3.5 text-purple-600 shrink-0" />
-                <span className="font-bold text-slate-700">กลุ่ม:</span>
+                <span className="font-bold text-slate-700 hidden sm:inline">กลุ่ม:</span>
                 <select
                   value={selectedGroup}
                   onChange={(e) => {
                     const val = e.target.value === 'ALL' ? 'ALL' : parseInt(e.target.value, 10);
                     setSelectedGroup(val);
                   }}
-                  className="bg-transparent font-bold text-purple-950 outline-none cursor-pointer"
+                  className="bg-transparent font-bold text-purple-950 outline-none cursor-pointer w-full sm:w-auto truncate text-[11.5px] sm:text-xs"
                 >
                   {availableGroups.map((g) => (
                     <option key={g} value={g}>
@@ -667,9 +667,9 @@ export function VipassanaAttendanceSheetModal({
 
               {/* Day Selector (Only for 4-Period mode & 4-Period Print) */}
               {viewMode !== 'SPECIAL_SESSIONS' && (
-                <div className="flex items-center gap-1 bg-white px-2.5 py-1 rounded-xl border border-slate-300 shadow-2xs">
+                <div className="flex items-center gap-1 bg-white px-2 sm:px-2.5 py-1 rounded-xl border border-slate-300 shadow-2xs flex-1 sm:flex-initial min-w-0">
                   <Calendar className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-                  <span className="font-bold text-slate-700">วันที่:</span>
+                  <span className="font-bold text-slate-700 hidden sm:inline">วันที่:</span>
                   <select
                     value={showPrintDate ? String(selectedDayNumber) : 'BLANK'}
                     onChange={(e) => {
@@ -681,7 +681,7 @@ export function VipassanaAttendanceSheetModal({
                         setShowPrintDate(true);
                       }
                     }}
-                    className="bg-transparent font-bold text-amber-950 outline-none cursor-pointer"
+                    className="bg-transparent font-bold text-amber-950 outline-none cursor-pointer w-full sm:w-auto truncate text-[11.5px] sm:text-xs"
                   >
                     <option value="BLANK">....... (เว้นว่างให้กรอกวันที่เอง)</option>
                     {Array.from(
@@ -705,9 +705,28 @@ export function VipassanaAttendanceSheetModal({
                 </div>
               )}
 
-              {/* Thai / Arabic Numeral Toggle for Official Document */}
+              {/* Compact Mobile Options/Expand Trigger on the SAME row (only when not SPECIAL_SESSIONS) */}
+              {viewMode !== 'SPECIAL_SESSIONS' && (
+                <button
+                  type="button"
+                  onClick={() => setIsToolbarCollapsed((v) => !v)}
+                  className="sm:hidden px-2 py-1 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-900 font-bold text-[11px] flex items-center gap-0.5 transition cursor-pointer shadow-2xs shrink-0"
+                  title={isToolbarCollapsed ? 'คลี่แถบค้นหาและปุ่มเครื่องมือออก' : 'หุบแถบเครื่องมือ'}
+                >
+                  <SlidersHorizontal className="w-3 h-3 text-purple-700" />
+                  {isToolbarCollapsed ? (
+                    <ChevronDown className="w-3.5 h-3.5 text-purple-700" />
+                  ) : (
+                    <ChevronUp className="w-3.5 h-3.5 text-purple-700" />
+                  )}
+                </button>
+              )}
+
+              {/* Thai / Arabic Numeral Toggle for Official Document (Shown on desktop, or mobile Print mode / expanded) */}
               <div
-                className="flex items-center gap-1 bg-white px-2 py-0.5 rounded-xl border border-slate-300 shadow-2xs"
+                className={`${
+                  viewMode === 'PRINT_PREVIEW' ? 'flex' : 'hidden md:flex'
+                } items-center gap-1 bg-white px-2 py-0.5 rounded-xl border border-slate-300 shadow-2xs`}
                 title="เลือกรูปแบบตัวเลขบนเอกสารทางการ (เลขอารบิก 0-9 หรือ เลขไทย ๐-๙)"
               >
                 <span className="font-bold text-slate-600 text-[11px] px-0.5">ตัวเลข:</span>
@@ -738,48 +757,50 @@ export function VipassanaAttendanceSheetModal({
               </div>
             </div>
 
-            {/* Right Controls: Options & Collapse/Expand */}
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => {
-                  if (isToolbarCollapsed) {
-                    setIsToolbarCollapsed(false);
-                    setShowAdvancedControls(true);
-                  } else {
-                    setShowAdvancedControls((v) => !v);
-                  }
-                }}
-                className={`px-2 py-1 rounded-xl border text-[11px] font-bold flex items-center gap-1 transition cursor-pointer ${
-                  showAdvancedControls && !isToolbarCollapsed
-                    ? 'bg-purple-700 text-white border-purple-700 shadow-2xs'
-                    : 'bg-white border-slate-300 text-slate-800 hover:bg-slate-100'
-                }`}
-                title="แสดง/ซ่อนตัวเลือกเพิ่มเติม (แบบฟอร์ม, จัดการกลุ่ม, พิมพ์ A4/PDF)"
-              >
-                <SlidersHorizontal className="w-3.5 h-3.5" />
-                <span>ตัวเลือก</span>
-              </button>
+            {/* Right Controls (Desktop): Options & Collapse/Expand */}
+            {viewMode !== 'SPECIAL_SESSIONS' && (
+              <div className="hidden sm:flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (isToolbarCollapsed) {
+                      setIsToolbarCollapsed(false);
+                      setShowAdvancedControls(true);
+                    } else {
+                      setShowAdvancedControls((v) => !v);
+                    }
+                  }}
+                  className={`px-2 py-1 rounded-xl border text-[11px] font-bold flex items-center gap-1 transition cursor-pointer ${
+                    showAdvancedControls && !isToolbarCollapsed
+                      ? 'bg-purple-700 text-white border-purple-700 shadow-2xs'
+                      : 'bg-white border-slate-300 text-slate-800 hover:bg-slate-100'
+                  }`}
+                  title="แสดง/ซ่อนตัวเลือกเพิ่มเติม (แบบฟอร์ม, จัดการกลุ่ม, พิมพ์ A4/PDF)"
+                >
+                  <SlidersHorizontal className="w-3.5 h-3.5" />
+                  <span>ตัวเลือก</span>
+                </button>
 
-              <button
-                type="button"
-                onClick={() => setIsToolbarCollapsed((v) => !v)}
-                className="px-2 py-1 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-900 font-bold text-[11px] flex items-center gap-0.5 transition cursor-pointer shadow-2xs"
-                title={isToolbarCollapsed ? 'คลี่แถบค้นหาและปุ่มเครื่องมือออก' : 'หุบแถบเครื่องมือเพื่อขยายพื้นที่ดูรายชื่อผู้ปฏิบัติ'}
-              >
-                {isToolbarCollapsed ? (
-                  <>
-                    <span>คลี่ออก</span>
-                    <ChevronDown className="w-3.5 h-3.5 text-purple-700" />
-                  </>
-                ) : (
-                  <>
-                    <span>หุบเข้า</span>
-                    <ChevronUp className="w-3.5 h-3.5 text-purple-700" />
-                  </>
-                )}
-              </button>
-            </div>
+                <button
+                  type="button"
+                  onClick={() => setIsToolbarCollapsed((v) => !v)}
+                  className="px-2 py-1 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-900 font-bold text-[11px] flex items-center gap-0.5 transition cursor-pointer shadow-2xs"
+                  title={isToolbarCollapsed ? 'คลี่แถบค้นหาและปุ่มเครื่องมือออก' : 'หุบแถบเครื่องมือเพื่อขยายพื้นที่ดูรายชื่อผู้ปฏิบัติ'}
+                >
+                  {isToolbarCollapsed ? (
+                    <>
+                      <span>คลี่ออก</span>
+                      <ChevronDown className="w-3.5 h-3.5 text-purple-700" />
+                    </>
+                  ) : (
+                    <>
+                      <span>หุบเข้า</span>
+                      <ChevronUp className="w-3.5 h-3.5 text-purple-700" />
+                    </>
+                  )}
+                </button>
+              </div>
+            )}
           </div>
 
           {/* Collapsible Section: Search & Quick Actions (Hidden in SPECIAL_SESSIONS mode which has its own toolbar) */}
@@ -1222,33 +1243,43 @@ export function VipassanaAttendanceSheetModal({
         )}
 
         {/* MODAL FOOTER */}
-        <div className="p-3 sm:p-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs shrink-0 print:hidden">
-          <div className="text-slate-500">
+        <div className="px-3 py-2 sm:p-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2 text-xs shrink-0 print:hidden">
+          <div className="text-slate-500 min-w-0 truncate text-[11px] sm:text-xs">
             {viewMode === 'SPECIAL_SESSIONS' ? (
-              <span>โหมดกิจกรรมพิเศษ (พิธีเปิด / รับบัตร / บรรยายพิเศษ) • บันทึกอัตโนมัติทันทีเมื่อกดติ๊กหรือสแกน</span>
+              <>
+                <span className="sm:hidden">บันทึกอัตโนมัติทันทีเมื่อติ๊ก/สแกน</span>
+                <span className="hidden sm:inline">
+                  โหมดกิจกรรมพิเศษ (พิธีเปิด / รับบัตร / บรรยายพิเศษ) • บันทึกอัตโนมัติทันทีเมื่อกดติ๊กหรือสแกน
+                </span>
+              </>
             ) : (
               <>
-                แสดงนิสิตทั้งหมด <strong>{attendanceRows.length}</strong> รายการ • วันที่ {selectedDayNumber} ({dayKey})
+                <span className="sm:hidden">
+                  <strong>{attendanceRows.length}</strong> คน • วันที่ {selectedDayNumber}
+                </span>
+                <span className="hidden sm:inline">
+                  แสดงนิสิตทั้งหมด <strong>{attendanceRows.length}</strong> รายการ • วันที่ {selectedDayNumber} ({dayKey})
+                </span>
               </>
             )}
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold cursor-pointer transition"
+              className="px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold cursor-pointer transition whitespace-nowrap"
             >
-              ปิดหน้าต่าง
+              ปิด
             </button>
             {viewMode === 'INTERACTIVE' && (
               <button
                 type="button"
                 disabled={isSaving}
                 onClick={handleSaveAttendance}
-                className="px-5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold cursor-pointer transition shadow-sm disabled:opacity-50 flex items-center gap-1.5"
+                className="px-3.5 sm:px-5 py-1.5 sm:py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold cursor-pointer transition shadow-sm disabled:opacity-50 flex items-center gap-1.5 whitespace-nowrap"
               >
-                <Save className="w-4 h-4" />
-                <span>{isSaving ? 'กำลังบันทึก...' : 'บันทึกเวลาปฏิบัติ'}</span>
+                <Save className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+                <span>{isSaving ? 'กำลังบันทึก...' : 'บันทึก'}</span>
               </button>
             )}
           </div>
