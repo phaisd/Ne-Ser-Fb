@@ -24,6 +24,7 @@ export interface SeatMapCanvasProps {
   searchQuery: string;
   inspectionDay: number | 'ALL' | string;
   inspectionPeriod: string;
+  pendingSeatSet?: Set<string>;
   onSeatClick: (seatCode: string, e: React.MouseEvent, zone: SeatZone) => void;
   onToggleColAisle: (zone: SeatZone, colNum: number) => void;
 }
@@ -44,6 +45,7 @@ export const SeatMapCanvas: React.FC<SeatMapCanvasProps> = ({
   searchQuery,
   inspectionDay,
   inspectionPeriod,
+  pendingSeatSet,
   onSeatClick,
   onToggleColAisle,
 }) => {
@@ -192,6 +194,11 @@ export const SeatMapCanvas: React.FC<SeatMapCanvasProps> = ({
           dailyBorderClass = 'border-amber-600 ring-2 ring-amber-400';
           dailyTextClass = 'text-slate-950 font-black';
           dailyBadge = { text: '⚠️ ไม่สแกน', bg: 'bg-amber-800 text-amber-100' };
+        } else if (!isScanned && isSeatOccupied === false) {
+          dailyBgClass = 'bg-rose-100';
+          dailyBorderClass = 'border-rose-400 ring-2 ring-rose-300';
+          dailyTextClass = 'text-rose-900 font-bold';
+          dailyBadge = { text: '🪑 ว่าง', bg: 'bg-rose-600 text-white' };
         } else {
           isDimmed = true;
           dailyBgClass = 'bg-slate-100';
@@ -199,6 +206,8 @@ export const SeatMapCanvas: React.FC<SeatMapCanvasProps> = ({
           dailyTextClass = 'text-slate-400';
         }
       }
+
+      const isPendingSync = Boolean(isDaily && pendingSeatSet?.has(seatCode.toUpperCase()));
 
       return (
         <button
@@ -229,13 +238,21 @@ export const SeatMapCanvas: React.FC<SeatMapCanvasProps> = ({
                     ? '🔵 สแกนแล้ว (ยังไม่ตรวจที่นั่ง)'
                     : !isScanned && isSeatOccupied === true
                     ? '🟡 นั่งอยู่ แต่ยังไม่ได้สแกน'
+                    : !isScanned && isSeatOccupied === false
+                    ? '🪑 ตรวจพบว่าที่นั่งว่าง (และยังไม่สแกน)'
                     : '⚪ ยังไม่สแกนในรอบนี้'
-                }\nเวลาสแกน: ${att?.checkInTime || '-'}`
+                }${isPendingSync ? ' [รอบันทึกอัตโนมัติ]' : ''}\nเวลาสแกน: ${att?.checkInTime || '-'}`
               : `[${theme.label}${isCheckedIn ? ' • เช็คอินแล้ว' : ''}] ${seatCode}: ${
                   occupant.studentName
                 }${occupant.vasa ? ` (${occupant.vasa} พรรษา)` : ''} (${occupant.studentCode})`
           }
         >
+          {isPendingSync && (
+            <span
+              className="absolute -top-1 -left-1 w-2.5 h-2.5 rounded-full bg-amber-400 ring-2 ring-white animate-pulse z-20"
+              title="รอบันทึกอัตโนมัติ"
+            />
+          )}
           <span className="text-[10px] leading-none">{seatCode}</span>
           <span className="text-[8px] font-medium truncate max-w-[34px] opacity-95">
             {occupant.groupSpecificCode ||
@@ -416,7 +433,11 @@ export const SeatMapCanvas: React.FC<SeatMapCanvasProps> = ({
   };
 
   return (
-    <div className="flex-1 flex flex-col overflow-auto p-2 sm:p-6 items-start sm:items-center">
+    <div
+      className={`flex-1 flex flex-col overflow-auto p-2 sm:p-6 items-start sm:items-center ${
+        inspectionDay !== 'ALL' ? 'pb-32 sm:pb-28' : ''
+      }`}
+    >
       {/* Front Stage Graphic */}
       <div className="w-full max-w-3xl mb-2 sm:mb-4 flex flex-col items-center shrink-0">
         <div className="w-full flex items-center justify-between gap-2">

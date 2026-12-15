@@ -15,6 +15,7 @@ import {
   SeatMapStatsBar,
   SeatMapCanvas,
   SeatMapUsageGuideModal,
+  SeatInspectionQuickBar,
 } from './seat-map';
 
 export const VipassanaSeatMapModal: React.FC<VipassanaSeatMapModalProps> = ({
@@ -23,6 +24,7 @@ export const VipassanaSeatMapModal: React.FC<VipassanaSeatMapModalProps> = ({
   event,
   registrations: rawRegistrations,
   onRefresh,
+  onPatchRegistrations,
   initialInspectionDay = 'ALL',
   onOpenSeatScanner,
   onOpenEventQr,
@@ -79,6 +81,19 @@ export const VipassanaSeatMapModal: React.FC<VipassanaSeatMapModalProps> = ({
     isSavingInspection,
     isAbsentReportOpen,
     setIsAbsentReportOpen,
+    quickBrush,
+    setQuickBrush,
+    syncAttendanceMode,
+    setSyncAttendanceMode,
+    pendingInspectionCount,
+    pendingSeatSet,
+    isSyncingInspection,
+    inspectionSyncError,
+    lastSavedInspectionSummary,
+    autoSaveCountdownSec,
+    flushInspectionQueueNow,
+    discardPendingInspectionQueue,
+    handleCloseWithFlush,
     isDeduplicating,
     disabledSet,
     filteredZones,
@@ -124,6 +139,7 @@ export const VipassanaSeatMapModal: React.FC<VipassanaSeatMapModalProps> = ({
     rawRegistrations,
     initialInspectionDay,
     onRefresh,
+    onPatchRegistrations,
     onClose,
   });
 
@@ -165,7 +181,7 @@ export const VipassanaSeatMapModal: React.FC<VipassanaSeatMapModalProps> = ({
         <SeatMapHeaderToolbar
           event={event}
           config={config}
-          onClose={onClose}
+          onClose={handleCloseWithFlush}
           onOpenSeatScanner={onOpenSeatScanner}
           onOpenMobileQr={() => setIsMobileQrOpen(true)}
           onOpenUsageGuide={() => setIsUsageGuideOpen(true)}
@@ -209,6 +225,7 @@ export const VipassanaSeatMapModal: React.FC<VipassanaSeatMapModalProps> = ({
           inspectionPeriod={inspectionPeriod}
           setInspectionPeriod={setInspectionPeriod}
           onMarkAllScannedOccupied={handleMarkAllScannedOccupied}
+          syncAttendanceMode={syncAttendanceMode}
           isSavingInspection={isSavingInspection}
           dailyStats={dailyStats}
           onOpenAbsentReport={() => setIsAbsentReportOpen(true)}
@@ -238,6 +255,7 @@ export const VipassanaSeatMapModal: React.FC<VipassanaSeatMapModalProps> = ({
             searchQuery={searchQuery}
             inspectionDay={inspectionDay}
             inspectionPeriod={inspectionPeriod}
+            pendingSeatSet={pendingSeatSet}
             onSeatClick={handleSeatClick}
             onToggleColAisle={handleToggleColAisle}
           />
@@ -252,6 +270,12 @@ export const VipassanaSeatMapModal: React.FC<VipassanaSeatMapModalProps> = ({
             inspectionDay={inspectionDay}
             inspectionPeriod={inspectionPeriod}
             isSavingInspection={isSavingInspection}
+            syncAttendanceMode={syncAttendanceMode}
+            isSeatPendingSync={Boolean(selectedSeat && pendingSeatSet.has(selectedSeat.toUpperCase()))}
+            isSyncingInspection={isSyncingInspection}
+            onFlushInspectionNow={() => {
+              void flushInspectionQueueNow();
+            }}
             onSaveSeatInspection={handleSaveSeatInspection}
             onAssignSeatManually={handleAssignSeatManually}
             onToggleDisableSeat={handleToggleDisableSeat}
@@ -397,6 +421,24 @@ export const VipassanaSeatMapModal: React.FC<VipassanaSeatMapModalProps> = ({
           onBatchEnable={handleBatchEnableSeats}
           onBatchDesignateStatus={handleBatchDesignateStatus}
           isSaving={isSaving}
+        />
+
+        {/* Quick-Tap Inspection Brush + Background Auto-Save & Save Now Floating Bar */}
+        <SeatInspectionQuickBar
+          visible={inspectionDay !== 'ALL' && !isBatchMode}
+          quickBrush={quickBrush}
+          onChangeBrush={setQuickBrush}
+          syncAttendanceMode={syncAttendanceMode}
+          onToggleSyncAttendanceMode={setSyncAttendanceMode}
+          pendingCount={pendingInspectionCount}
+          isSyncing={isSyncingInspection}
+          syncError={inspectionSyncError}
+          lastSavedSummary={lastSavedInspectionSummary}
+          autoSaveCountdownSec={autoSaveCountdownSec}
+          onFlushNow={() => {
+            void flushInspectionQueueNow();
+          }}
+          onDiscardPending={discardPendingInspectionQueue}
         />
       </div>
     </div>

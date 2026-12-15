@@ -19,6 +19,11 @@ import {
 } from './seatImportParser';
 import { useSeatMapLayoutActions } from './useSeatMapLayoutActions';
 import {
+  useSeatInspectionQueue,
+  applyInspectionOverrides,
+  type QuickInspectBrush,
+} from './useSeatInspectionQueue';
+import {
   INSPECTION_PERIODS,
   type InspectionPeriodKey,
   ZONE_COLORS,
@@ -35,6 +40,7 @@ export interface UseVipassanaSeatMapOptions {
   rawRegistrations?: EventRegistration[];
   initialInspectionDay?: number | 'ALL';
   onRefresh: () => void;
+  onPatchRegistrations?: (updatedRegs: EventRegistration[]) => void;
   onClose: () => void;
 }
 
@@ -43,10 +49,30 @@ export function useVipassanaSeatMap({
   rawRegistrations,
   initialInspectionDay = 'ALL',
   onRefresh,
+  onPatchRegistrations,
   onClose,
 }: UseVipassanaSeatMapOptions) {
-  // Strictly deduplicate registrations by eventId + studentCode
-  const registrations: EventRegistration[] = useMemo(() => {
+  const {
+    pendingMap,
+    confirmedMap,
+    pendingCount: pendingInspectionCount,
+    isSyncing: isSyncingInspection,
+    syncError: inspectionSyncError,
+    lastSavedSummary: lastSavedInspectionSummary,
+    autoSaveCountdownSec,
+    enqueueInspection,
+    flushQueueNow: flushInspectionQueueNow,
+    discardPendingQueue: discardPendingInspectionQueue,
+    recordConfirmedBatch,
+    getPendingSeatsForPeriod,
+  } = useSeatInspectionQueue({
+    eventId: event.id,
+    onPatchRegistrations,
+  });
+
+  // Strictly deduplicate registrations by eventId + studentCode,
+  // then overlay optimistic confirmed + pending seat inspections for 0ms UI feedback.
+  const baseRegistrations: EventRegistration[] = useMemo(() => {
     const seen = new Set<string>();
     return (rawRegistrations || []).filter((r: EventRegistration) => {
       if (event?.id && r.eventId && r.eventId !== event.id) return false;
@@ -57,6 +83,11 @@ export function useVipassanaSeatMap({
       return true;
     });
   }, [rawRegistrations, event?.id]);
+
+  const registrations: EventRegistration[] = useMemo(
+    () => applyInspectionOverrides(baseRegistrations, confirmedMap, pendingMap),
+    [baseRegistrations, confirmedMap, pendingMap]
+  );
   // Current Seating Config
   const [config, setConfig] = useState<EventSeatingConfig>(() => {
     if (event.seatingConfig && event.seatingConfig.zones && event.seatingConfig.zones.length > 0) {
@@ -141,6 +172,27 @@ export function useVipassanaSeatMap({
   });
   const [isSavingInspection, setIsSavingInspection] = useState(false);
   const [isAbsentReportOpen, setIsAbsentReportOpen] = useState(false);
+  const [quickBrush, setQuickBrush] = useState<QuickInspectBrush>('INSPECT_DETAIL');
+  const [syncAttendanceMode, setSyncAttendanceModeState] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return true;
+    try {
+      const saved = window.localStorage.getItem('vipassana_seat_sync_attendance_mode');
+      return saved === null ? true : saved === 'true';
+    } catch {
+      return true;
+    }
+  });
+
+  const setSyncAttendanceMode = (enabled: boolean) => {
+    setSyncAttendanceModeState(enabled);
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage.setItem('vipassana_seat_sync_attendance_mode', String(enabled));
+      } catch {
+        // ignore storage errors
+      }
+    }
+  };
 
   // Mobile QR Code Modal State
   const [isMobileQrOpen, setIsMobileQrOpen] = useState(false);
@@ -297,11 +349,13 @@ export function useVipassanaSeatMap({
       reg: EventRegistration;
       seatNumber: string;
       scanTime?: string;
+      type: 'SCANNED_ABSENT' | 'EMPTY_SEAT';
     }> = [];
 
     let scannedTotal = 0;
     let presentInSeat = 0;
     let absentFromSeat = 0;
+    let emptySeatUnscanned = 0;
     let unscannedPresent = 0;
     let notScanned = 0;
 
@@ -319,6 +373,7 @@ export function useVipassanaSeatMap({
             reg: r,
             seatNumber: r.seatNumber,
             scanTime: att?.checkInTime,
+            type: 'SCANNED_ABSENT',
           });
         } else if (occ === true) {
           presentInSeat++;
@@ -326,6 +381,14 @@ export function useVipassanaSeatMap({
       } else {
         if (occ === true) {
           unscannedPresent++;
+        } else if (occ === false) {
+          emptySeatUnscanned++;
+          absentList.push({
+            reg: r,
+            seatNumber: r.seatNumber,
+            scanTime: undefined,
+            type: 'EMPTY_SEAT',
+          });
         } else {
           notScanned++;
         }
@@ -337,79 +400,71 @@ export function useVipassanaSeatMap({
       scannedTotal,
       presentInSeat,
       absentFromSeat,
+      emptySeatUnscanned,
+      totalAbsentCount: absentFromSeat + emptySeatUnscanned,
       unscannedPresent,
       notScanned,
       absentList,
     };
   }, [registrations, inspectionDay, inspectionPeriod]);
 
-  // Handle Save Seat Inspection for a single seat
-  const handleSaveSeatInspection = async (
+  // Handle Save Seat Inspection for a single seat (0ms Optimistic UI + Background Auto-Save Batch Queue)
+  const handleSaveSeatInspection = (
     target: { registrationId?: string; studentCode?: string; seatNumber?: string },
     seatOccupied: boolean | null
   ) => {
     if (inspectionDay === 'ALL') return;
-    setIsSavingInspection(true);
-    try {
-      const dayKey = `day_${inspectionDay}`;
-      const res = await fetch('/api/events', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          action: 'record_daily_seat_inspection',
-          eventId: event.id,
-          dayKey,
-          periodKey: inspectionPeriod,
-          records: [{ ...target, seatOccupied }],
-        }),
-      });
-      const data = await res.json();
-      if (!data.success) throw new Error(data.error || 'บันทึกไม่สำเร็จ');
-      setMessage({
-        text:
-          seatOccupied === false
-            ? '🚨 บันทึกที่นั่งว่าง (ไม่อยู่ที่นั่ง) เรียบร้อย'
-            : seatOccupied === true
-            ? '✓ บันทึกว่าอยู่ที่นั่งปกติ เรียบร้อย'
-            : 'ล้างสถานะการตรวจรอบนี้เรียบร้อย',
-        type: 'success',
-      });
-      onRefresh();
-    } catch (err: unknown) {
-      setMessage({ text: getErrorMessage(err) || 'เกิดข้อผิดพลาดในการบันทึก', type: 'error' });
-    } finally {
-      setIsSavingInspection(false);
-      setTimeout(() => setMessage(null), 3000);
-    }
+    const dayKey = `day_${inspectionDay}`;
+    enqueueInspection(target, dayKey, inspectionPeriod, seatOccupied, syncAttendanceMode);
   };
 
-  // Handle Batch Mark All Scanned Students as Occupied
+  // Handle Batch Mark All Scanned (or All Assigned Seats in Check-in Mode) as Occupied
   const handleMarkAllScannedOccupied = async () => {
     if (inspectionDay === 'ALL') return;
     const dayKey = `day_${inspectionDay}`;
 
-    const scannedInRegs = registrations.filter((r) => {
-      if (!r.seatNumber) return false;
+    const assignedRegs = registrations.filter((r) => Boolean(r.seatNumber));
+    const scannedInRegs = assignedRegs.filter((r) => {
       const att = r.dailyAttendance?.[dayKey]?.[inspectionPeriod];
       return Boolean(att && (att.status === 'PRESENT' || att.status === 'LATE' || att.checkInTime));
     });
 
-    if (scannedInRegs.length === 0) {
+    // In Mode B (syncAttendanceMode ON), if nobody scanned QR yet (or admin uses seat map directly for attendance),
+    // mark ALL assigned seats as PRESENT + Occupied so admin only taps empty cushions!
+    const useAllAssigned = syncAttendanceMode;
+    const targetRegs = useAllAssigned ? assignedRegs : scannedInRegs;
+
+    if (targetRegs.length === 0) {
       alert(
-        `ยังไม่พบข้อมูลผู้สแกนเข้าในรอบนี้ (วันที่ ${inspectionDay} • ${
-          INSPECTION_PERIODS.find((p) => p.id === inspectionPeriod)?.nameTh
-        })`
+        useAllAssigned
+          ? 'ยังไม่มีนิสิตที่ถูกจัดลงผังที่นั่งในโครงการนี้'
+          : `ยังไม่พบข้อมูลผู้สแกนเข้าในรอบนี้ (วันที่ ${inspectionDay} • ${
+              INSPECTION_PERIODS.find((p) => p.id === inspectionPeriod)?.nameTh
+            })\n\n💡 หากไม่ได้สแกน QR ในรอบนี้ ให้เปิดสวิตช์ "เช็คชื่อแทน QR" ที่แถบด้านล่าง`
       );
       return;
     }
 
-    if (
-      !confirm(
-        `ยืนยันตั้งค่าผู้สแกนเข้าทั้งหมด ${scannedInRegs.length} ท่านว่า "อยู่ที่นั่งครบ"?\n\nหลังจากกดแล้ว ท่านสามารถดูผังและแตะเฉพาะเก้าอี้/เบาะที่ว่างได้ทันที`
-      )
-    ) {
+    const confirmText = useAllAssigned
+      ? `ยืนยันเช็คชื่อผู้มีที่นั่งทั้งหมด ${targetRegs.length} ท่านว่า "มาปฏิบัติและอยู่ที่นั่งครบ" (PRESENT)?\n\nหลังจากกดแล้ว ระบบจะเปิดโหมด "แตะ=ไม่อยู่" ให้ทันที เพื่อให้ท่านเดินแตะเฉพาะเบาะที่ว่างได้เลย`
+      : `ยืนยันตั้งค่าผู้สแกนเข้าทั้งหมด ${targetRegs.length} ท่านว่า "อยู่ที่นั่งครบ"?\n\nหลังจากกดแล้ว ท่านสามารถดูผังและแตะเฉพาะเก้าอี้/เบาะที่ว่างได้ทันที`;
+
+    if (!confirm(confirmText)) {
       return;
     }
+
+    // Apply optimistic update immediately so map turns green right away
+    recordConfirmedBatch(
+      targetRegs.map((r) => ({
+        dayKey,
+        periodKey: inspectionPeriod,
+        registrationId: r.id,
+        studentCode: r.studentCode,
+        seatNumber: r.seatNumber,
+        seatOccupied: true,
+        syncAttendance: useAllAssigned,
+      }))
+    );
 
     setIsSavingInspection(true);
     try {
@@ -421,21 +476,34 @@ export function useVipassanaSeatMap({
           eventId: event.id,
           dayKey,
           periodKey: inspectionPeriod,
-          records: scannedInRegs.map((r) => ({
+          syncAttendance: useAllAssigned,
+          records: targetRegs.map((r) => ({
             registrationId: r.id,
             studentCode: r.studentCode,
             seatNumber: r.seatNumber,
             seatOccupied: true,
+            syncAttendance: useAllAssigned,
           })),
         }),
       });
       const data = await res.json();
       if (!data.success) throw new Error(data.error || 'บันทึกไม่สำเร็จ');
+
+      const updatedRegs = data?.data?.updatedRegistrations;
+      if (Array.isArray(updatedRegs) && updatedRegs.length > 0 && onPatchRegistrations) {
+        onPatchRegistrations(updatedRegs);
+      } else {
+        onRefresh();
+      }
+
+      // Switch to quick "Mark Empty" brush automatically for fastest walk-through inspection
+      setQuickBrush('MARK_EMPTY');
       setMessage({
-        text: `✓ ตั้งค่าผู้สแกนแล้ว ${scannedInRegs.length} ท่านว่า "อยู่ที่นั่ง" เรียบร้อย ท่านสามารถแตะเฉพาะที่นั่งว่างได้เลย`,
+        text: useAllAssigned
+          ? `✓ เช็คชื่อมาครบทั้งหมด ${targetRegs.length} ท่านเรียบร้อย เปิดโหมด "แตะ=ไม่อยู่" ให้แล้ว แตะเบาะว่างบนผังได้เลย`
+          : `✓ ตั้งค่าผู้สแกนแล้ว ${targetRegs.length} ท่านว่า "อยู่ที่นั่ง" เรียบร้อย เปิดโหมด "แตะ=ไม่อยู่" ให้แล้ว แตะเบาะว่างบนผังได้เลย`,
         type: 'success',
       });
-      onRefresh();
     } catch (err: unknown) {
       setMessage({ text: getErrorMessage(err) || 'เกิดข้อผิดพลาด', type: 'error' });
     } finally {
@@ -753,7 +821,7 @@ export function useVipassanaSeatMap({
     handleDesignateRowStatus,
     handleDesignateColStatus,
     handleToggleColAisle,
-    handleSeatClick,
+    handleSeatClick: layoutHandleSeatClick,
     handleBatchDisableSeats,
     handleBatchEnableSeats,
     handleBatchDesignateStatus,
@@ -778,12 +846,73 @@ export function useVipassanaSeatMap({
     onRefresh,
   });
 
-
-
   const disabledSet = useMemo(
     () => new Set((config.disabledSeats || []).map((s) => s.trim().toUpperCase())),
     [config.disabledSeats]
   );
+
+  // Quick-Tap Inspection click handler:
+  // When in daily inspection mode with a quick brush active (not INSPECT_DETAIL and not layout batch mode),
+  // a single tap on an occupied seat updates status in 0ms and queues background auto-save without opening modal.
+  const handleSeatClick = (seatCode: string, e: React.MouseEvent, zone: SeatZone) => {
+    const upperCode = seatCode.toUpperCase();
+    if (
+      inspectionDay !== 'ALL' &&
+      !isBatchMode &&
+      !e.shiftKey &&
+      quickBrush !== 'INSPECT_DETAIL'
+    ) {
+      if (disabledSet.has(upperCode)) return;
+      const occupant = seatOccupantMap.get(upperCode);
+      if (!occupant) return;
+
+      const dayKey = `day_${inspectionDay}`;
+      const currentVal = occupant.dailyAttendance?.[dayKey]?.[inspectionPeriod]?.seatOccupied;
+      let nextVal: boolean | null = null;
+      if (quickBrush === 'MARK_EMPTY') {
+        nextVal = currentVal === false ? null : false;
+      } else if (quickBrush === 'MARK_PRESENT') {
+        nextVal = currentVal === true ? null : true;
+      } else if (quickBrush === 'CLEAR') {
+        nextVal = null;
+      }
+
+      enqueueInspection(
+        {
+          registrationId: occupant.id,
+          studentCode: occupant.studentCode,
+          seatNumber: upperCode,
+        },
+        dayKey,
+        inspectionPeriod,
+        nextVal,
+        syncAttendanceMode
+      );
+      return;
+    }
+
+    layoutHandleSeatClick(seatCode, e, zone);
+  };
+
+  const handleChangeQuickBrush = (brush: QuickInspectBrush) => {
+    setQuickBrush(brush);
+    if (brush !== 'INSPECT_DETAIL') {
+      if (isBatchMode) setIsBatchMode(false);
+      setSelectedSeat(null);
+    }
+  };
+
+  const handleCloseWithFlush = () => {
+    if (pendingInspectionCount > 0) {
+      void flushInspectionQueueNow({ keepalive: true });
+    }
+    onClose();
+  };
+
+  const pendingSeatSet = useMemo(() => {
+    if (inspectionDay === 'ALL') return new Set<string>();
+    return getPendingSeatsForPeriod(`day_${inspectionDay}`, inspectionPeriod);
+  }, [getPendingSeatsForPeriod, inspectionDay, inspectionPeriod]);
 
   const filteredZones = useMemo(
     () => (activeZoneId === 'ALL' ? config.zones : config.zones.filter((z) => z.id === activeZoneId)),
@@ -844,6 +973,19 @@ export function useVipassanaSeatMap({
     isSavingInspection,
     isAbsentReportOpen,
     setIsAbsentReportOpen,
+    quickBrush,
+    setQuickBrush: handleChangeQuickBrush,
+    syncAttendanceMode,
+    setSyncAttendanceMode,
+    pendingInspectionCount,
+    pendingSeatSet,
+    isSyncingInspection,
+    inspectionSyncError,
+    lastSavedInspectionSummary,
+    autoSaveCountdownSec,
+    flushInspectionQueueNow,
+    discardPendingInspectionQueue,
+    handleCloseWithFlush,
     isDeduplicating,
     disabledSet,
     filteredZones,

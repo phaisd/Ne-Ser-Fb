@@ -23,6 +23,10 @@ export interface SeatDetailSidebarProps {
   inspectionDay: number | 'ALL' | string;
   inspectionPeriod: string;
   isSavingInspection: boolean;
+  syncAttendanceMode?: boolean;
+  isSeatPendingSync?: boolean;
+  isSyncingInspection?: boolean;
+  onFlushInspectionNow?: () => void;
   onSaveSeatInspection: (
     target: { registrationId: string; studentCode: string; seatNumber: string },
     isOccupied: boolean | null
@@ -56,6 +60,10 @@ export const SeatDetailSidebar: React.FC<SeatDetailSidebarProps> = ({
   inspectionDay,
   inspectionPeriod,
   isSavingInspection,
+  syncAttendanceMode = false,
+  isSeatPendingSync = false,
+  isSyncingInspection = false,
+  onFlushInspectionNow,
   onSaveSeatInspection,
   onAssignSeatManually,
   onToggleDisableSeat,
@@ -210,6 +218,15 @@ export const SeatDetailSidebar: React.FC<SeatDetailSidebarProps> = ({
                     </div>
                   </div>
 
+                  {syncAttendanceMode && (
+                    <div className="px-2.5 py-1.5 rounded-xl bg-teal-50 border border-teal-200 text-teal-900 text-[10.5px] font-bold flex items-center gap-1.5">
+                      <span>📋</span>
+                      <span>
+                        โหมดเช็คชื่อแทน QR เปิดอยู่: กด &quot;นั่งอยู่ปกติ&quot; = เช็คชื่อมาปฏิบัติทันที • กด &quot;ไม่อยู่&quot; = ขาด
+                      </span>
+                    </div>
+                  )}
+
                   {/* Inspection Buttons */}
                   <div className="grid grid-cols-2 gap-2 pt-1">
                     <button
@@ -258,6 +275,28 @@ export const SeatDetailSidebar: React.FC<SeatDetailSidebarProps> = ({
                       <span>นั่งอยู่ปกติ</span>
                     </button>
                   </div>
+
+                  {isSeatPendingSync && (
+                    <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-[11px]">
+                      <span className="flex items-center gap-1.5 font-bold">
+                        <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse shrink-0" />
+                        <span>
+                          {isSyncingInspection
+                            ? 'กำลังบันทึกในพื้นหลัง...'
+                            : 'แสดงผลแล้ว • รอบันทึกอัตโนมัติในพื้นหลัง'}
+                        </span>
+                      </span>
+                      {onFlushInspectionNow && !isSyncingInspection && (
+                        <button
+                          type="button"
+                          onClick={onFlushInspectionNow}
+                          className="px-2 py-0.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-black text-[10.5px] cursor-pointer shrink-0 transition"
+                        >
+                          บันทึกทันที
+                        </button>
+                      )}
+                    </div>
+                  )}
 
                   {isOccupied !== undefined && (
                     <button

@@ -966,7 +966,16 @@ export default function AdminConsolePage() {
                       setEventRegistrationsList(d.registrations || []);
                     }
                   });
-                loadData();
+              }}
+              onPatchRegistrations={(updatedRegs) => {
+                if (!Array.isArray(updatedRegs) || updatedRegs.length === 0) return;
+                const byId = new Map(updatedRegs.map((r) => [r.id, r]));
+                setEventRegistrationsList((prev) =>
+                  prev.map((item) => {
+                    const updated = byId.get(item.id);
+                    return updated ? { ...item, ...updated } : item;
+                  })
+                );
               }}
               settings={adminSettings.settings}
             />

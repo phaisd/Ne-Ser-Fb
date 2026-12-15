@@ -19,36 +19,103 @@ export async function loadAndHydrateRegistrations(): Promise<EventRegistration[]
   return readLocalJson<EventRegistration[]>('event_registrations.json', []);
 }
 
-export async function syncUpdatedRegistrationsToSheets(updatedRegs: EventRegistration[]): Promise<void> {
+const ROW_INDEX_CACHE_TTL_MS = 60_000;
+let regRowIndexCache: {
+  idToRowIndex: Map<string, number>;
+  eventCodeToRowIndex: Map<string, number>;
+  codeToRowIndex: Map<string, number>;
+  expiresAt: number;
+} | null = null;
+
+function isTestEnv(): boolean {
+  return Boolean(process.env.VITEST || process.env.NODE_ENV === 'test');
+}
+
+export function invalidateRegistrationRowIndexCache(): void {
+  regRowIndexCache = null;
+}
+
+async function getRegistrationRowIndexMaps(
+  gClient: NonNullable<ReturnType<typeof getSheetsClient>>,
+  forceRefresh = false
+): Promise<{
+  idToRowIndex: Map<string, number>;
+  eventCodeToRowIndex: Map<string, number>;
+  codeToRowIndex: Map<string, number>;
+} | null> {
+  if (!forceRefresh && !isTestEnv() && regRowIndexCache && regRowIndexCache.expiresAt > Date.now()) {
+    return regRowIndexCache;
+  }
+
+  const rows = await gClient.getValues('EventRegistrations!A2:C');
+  if (!rows || rows.length === 0) return null;
+
+  const idToRowIndex = new Map<string, number>();
+  const eventCodeToRowIndex = new Map<string, number>();
+  const codeToRowIndex = new Map<string, number>();
+  rows.forEach((r, idx) => {
+    const rowNum = idx + 2;
+    const id = String(r[0] || '').trim();
+    const evId = String(r[1] || '').trim();
+    const code = String(r[2] || '').trim().toLowerCase();
+    if (id) idToRowIndex.set(id, rowNum);
+    if (evId && code) eventCodeToRowIndex.set(`${evId}::${code}`, rowNum);
+    if (code && !codeToRowIndex.has(code)) codeToRowIndex.set(code, rowNum);
+  });
+
+  if (!isTestEnv()) {
+    regRowIndexCache = {
+      idToRowIndex,
+      eventCodeToRowIndex,
+      codeToRowIndex,
+      expiresAt: Date.now() + ROW_INDEX_CACHE_TTL_MS,
+    };
+  }
+
+  return { idToRowIndex, eventCodeToRowIndex, codeToRowIndex };
+}
+
+export async function syncUpdatedRegistrationsToSheets(
+  updatedRegs: EventRegistration[],
+  options?: { columnsOnly?: 'ATTENDANCE_AND_META' }
+): Promise<void> {
   if (!updatedRegs || updatedRegs.length === 0) return;
   const gClient = getSheetsClient();
   if (!gClient) return;
 
   try {
-    const rows = await gClient.getValues('EventRegistrations!A2:C');
-    if (!rows || rows.length === 0) return;
+    let maps = await getRegistrationRowIndexMaps(gClient, false);
+    if (!maps) return;
 
-    const idToRowIndex = new Map<string, number>();
-    const eventCodeToRowIndex = new Map<string, number>();
-    const codeToRowIndex = new Map<string, number>();
-    rows.forEach((r, idx) => {
-      const rowNum = idx + 2;
-      const id = String(r[0] || '').trim();
-      const evId = String(r[1] || '').trim();
-      const code = String(r[2] || '').trim().toLowerCase();
-      if (id) idToRowIndex.set(id, rowNum);
-      if (evId && code) eventCodeToRowIndex.set(`${evId}::${code}`, rowNum);
-      if (code && !codeToRowIndex.has(code)) codeToRowIndex.set(code, rowNum);
-    });
+    const resolveRowNum = (
+      reg: EventRegistration,
+      m: {
+        idToRowIndex: Map<string, number>;
+        eventCodeToRowIndex: Map<string, number>;
+        codeToRowIndex: Map<string, number>;
+      }
+    ) => {
+      const cleanCode = reg.studentCode ? reg.studentCode.trim().toLowerCase() : '';
+      return (
+        m.idToRowIndex.get(reg.id) ||
+        (reg.eventId && cleanCode
+          ? m.eventCodeToRowIndex.get(`${String(reg.eventId).trim()}::${cleanCode}`)
+          : undefined) ||
+        (cleanCode ? m.codeToRowIndex.get(cleanCode) : undefined)
+      );
+    };
+
+    // If any target row missed the cached index, refresh row index once from Sheets
+    const hasMissing = updatedRegs.some((reg) => !resolveRowNum(reg, maps!));
+    if (hasMissing && regRowIndexCache) {
+      const refreshed = await getRegistrationRowIndexMaps(gClient, true);
+      if (refreshed) maps = refreshed;
+    }
 
     const updateBatches: Array<{ range: string; values: unknown[][] }> = [];
 
     for (const reg of updatedRegs) {
-      const cleanCode = reg.studentCode ? reg.studentCode.trim().toLowerCase() : '';
-      const rowNum =
-        idToRowIndex.get(reg.id) ||
-        (reg.eventId && cleanCode ? eventCodeToRowIndex.get(`${String(reg.eventId).trim()}::${cleanCode}`) : undefined) ||
-        (cleanCode ? codeToRowIndex.get(cleanCode) : undefined);
+      const rowNum = resolveRowNum(reg, maps);
       if (!rowNum) continue;
 
       const extraMeta: Record<string, unknown> = {};
@@ -68,32 +135,49 @@ export async function syncUpdatedRegistrationsToSheets(updatedRegs: EventRegistr
       }
       if (reg.updatedAt) extraMeta.updatedAt = reg.updatedAt;
 
-      updateBatches.push({
-        range: `EventRegistrations!E${rowNum}:U${rowNum}`,
-        values: [[
-          reg.status || 'REGISTERED',
-          reg.role || 'STUDENT',
-          reg.major || '',
-          reg.yearLevel || 1,
-          reg.department || '',
-          reg.groupName || '',
-          reg.createdAt || '',
-          reg.groupNumber !== undefined ? String(reg.groupNumber) : '',
-          reg.groupSpecificCode || '',
-          reg.degreeLevel || '',
-          reg.programType || 'THAI',
-          reg.remarks || '',
-          reg.attendedAt || '',
-          JSON.stringify(reg.dailyAttendance || {}),
-          JSON.stringify(reg.vipassanaInterviews || {}),
-          JSON.stringify(reg.attendedDays || []),
-          JSON.stringify(extraMeta),
-        ]],
-      });
+      if (options?.columnsOnly === 'ATTENDANCE_AND_META') {
+        updateBatches.push(
+          {
+            range: `EventRegistrations!E${rowNum}`,
+            values: [[reg.status || 'REGISTERED']],
+          },
+          {
+            range: `EventRegistrations!Q${rowNum}:R${rowNum}`,
+            values: [[reg.attendedAt || '', JSON.stringify(reg.dailyAttendance || {})]],
+          },
+          {
+            range: `EventRegistrations!T${rowNum}:U${rowNum}`,
+            values: [[JSON.stringify(reg.attendedDays || []), JSON.stringify(extraMeta)]],
+          }
+        );
+      } else {
+        updateBatches.push({
+          range: `EventRegistrations!E${rowNum}:U${rowNum}`,
+          values: [[
+            reg.status || 'REGISTERED',
+            reg.role || 'STUDENT',
+            reg.major || '',
+            reg.yearLevel || 1,
+            reg.department || '',
+            reg.groupName || '',
+            reg.createdAt || '',
+            reg.groupNumber !== undefined ? String(reg.groupNumber) : '',
+            reg.groupSpecificCode || '',
+            reg.degreeLevel || '',
+            reg.programType || 'THAI',
+            reg.remarks || '',
+            reg.attendedAt || '',
+            JSON.stringify(reg.dailyAttendance || {}),
+            JSON.stringify(reg.vipassanaInterviews || {}),
+            JSON.stringify(reg.attendedDays || []),
+            JSON.stringify(extraMeta),
+          ]],
+        });
+      }
     }
 
     // Send in chunks using batchUpdateValues to stay fast and avoid Google Sheets 60 writes/min quota
-    const CHUNK_SIZE = 100;
+    const CHUNK_SIZE = options?.columnsOnly === 'ATTENDANCE_AND_META' ? 300 : 100;
     for (let i = 0; i < updateBatches.length; i += CHUNK_SIZE) {
       await gClient.batchUpdateValues(updateBatches.slice(i, i + CHUNK_SIZE));
     }

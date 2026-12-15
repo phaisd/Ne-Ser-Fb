@@ -26,6 +26,7 @@ export interface VipassanaSeatMapModalProps {
   event: StudentEvent;
   registrations: EventRegistration[];
   onRefresh: () => void;
+  onPatchRegistrations?: (updatedRegs: EventRegistration[]) => void;
   initialInspectionDay?: number | 'ALL';
   onOpenSeatScanner?: (event: StudentEvent) => void;
   onOpenEventQr?: (event: StudentEvent) => void;

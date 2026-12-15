@@ -36,6 +36,8 @@ export interface SeatingDailyStatsData {
   scannedTotal: number;
   presentInSeat: number;
   absentFromSeat: number;
+  emptySeatUnscanned?: number;
+  totalAbsentCount?: number;
   notScanned: number;
   unscannedPresent: number;
 }
@@ -47,6 +49,7 @@ export interface SeatMapStatsBarProps {
   inspectionPeriod: string;
   setInspectionPeriod: (period: InspectionPeriodKey) => void;
   onMarkAllScannedOccupied: () => void;
+  syncAttendanceMode?: boolean;
   isSavingInspection: boolean;
   dailyStats: SeatingDailyStatsData | null;
   onOpenAbsentReport: () => void;
@@ -65,6 +68,7 @@ export const SeatMapStatsBar: React.FC<SeatMapStatsBarProps> = ({
   inspectionPeriod,
   setInspectionPeriod,
   onMarkAllScannedOccupied,
+  syncAttendanceMode = false,
   isSavingInspection,
   dailyStats,
   onOpenAbsentReport,
@@ -190,14 +194,17 @@ export const SeatMapStatsBar: React.FC<SeatMapStatsBarProps> = ({
                 </span>
                 <button
                   type="button"
-                  onClick={() => (dailyStats?.absentFromSeat || 0) > 0 && onOpenAbsentReport()}
+                  onClick={() =>
+                    (dailyStats?.totalAbsentCount ?? dailyStats?.absentFromSeat ?? 0) > 0 &&
+                    onOpenAbsentReport()
+                  }
                   className={`px-1.5 py-0.5 rounded font-black ${
-                    (dailyStats?.absentFromSeat || 0) > 0
+                    (dailyStats?.totalAbsentCount ?? dailyStats?.absentFromSeat ?? 0) > 0
                       ? 'bg-rose-600 text-white animate-pulse cursor-pointer'
                       : 'bg-white/10 text-slate-300'
                   }`}
                 >
-                  🚨 ว่าง {dailyStats?.absentFromSeat || 0}
+                  🚨 ขาด/ว่าง {dailyStats?.totalAbsentCount ?? dailyStats?.absentFromSeat ?? 0}
                 </button>
               </div>
 
@@ -209,7 +216,7 @@ export const SeatMapStatsBar: React.FC<SeatMapStatsBarProps> = ({
                   className="px-2 py-0.5 text-[10.5px] font-bold bg-emerald-600 hover:bg-emerald-500 text-white rounded-md flex items-center gap-1 cursor-pointer disabled:opacity-50"
                 >
                   <CheckCheck className="w-3 h-3" />
-                  <span>อยู่ครบ</span>
+                  <span>{syncAttendanceMode ? 'มาครบทุกคน' : 'อยู่ครบ'}</span>
                 </button>
                 {onOpenUsageGuide && (
                   <button
@@ -331,21 +338,27 @@ export const SeatMapStatsBar: React.FC<SeatMapStatsBarProps> = ({
               onClick={onMarkAllScannedOccupied}
               disabled={isSavingInspection}
               className="ml-1 px-2.5 py-1 text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg transition shadow-xs flex items-center gap-1 cursor-pointer shrink-0 disabled:opacity-50"
-              title="ตั้งค่าให้นิสิตทุกคนที่สแกนแล้ว อยู่ที่นั่งครบทั้งหมด แล้วท่านค่อยแตะเฉพาะคนที่ไม่อยู่"
+              title={
+                syncAttendanceMode
+                  ? 'เช็คชื่อผู้มีที่นั่งทั้งหมดว่ามาปฏิบัติและอยู่ที่นั่งครบ แล้วค่อยแตะเฉพาะเบาะที่ว่าง'
+                  : 'ตั้งค่าให้นิสิตทุกคนที่สแกนแล้ว อยู่ที่นั่งครบทั้งหมด แล้วท่านค่อยแตะเฉพาะคนที่ไม่อยู่'
+              }
             >
               <CheckCheck className="w-3.5 h-3.5" />
-              <span>ถือว่าสแกนแล้วอยู่ครบ</span>
+              <span>{syncAttendanceMode ? 'เช็คมาครบทุกที่นั่ง' : 'ถือว่าสแกนแล้วอยู่ครบ'}</span>
             </button>
 
-            {dailyStats && dailyStats.absentFromSeat > 0 && (
+            {dailyStats && (dailyStats.totalAbsentCount ?? dailyStats.absentFromSeat) > 0 && (
               <button
                 type="button"
                 onClick={onOpenAbsentReport}
                 className="px-2.5 py-1 text-xs font-black bg-rose-600 hover:bg-rose-500 text-white rounded-lg transition shadow-xs flex items-center gap-1 cursor-pointer shrink-0 animate-bounce"
-                title="คลิกดูรายชื่อนิสิตที่สแกนเข้าแต่ตรวจพบว่าที่นั่งว่าง"
+                title="คลิกดูรายชื่อนิสิตที่ตรวจพบว่าที่นั่งว่าง/ขาด"
               >
                 <AlertOctagon className="w-3.5 h-3.5" />
-                <span>🚨 สแกนแต่ไม่อยู่ {dailyStats.absentFromSeat} คน</span>
+                <span>
+                  🚨 ขาด/ไม่อยู่ {dailyStats.totalAbsentCount ?? dailyStats.absentFromSeat} คน
+                </span>
               </button>
             )}
 
@@ -472,13 +485,19 @@ export const SeatMapStatsBar: React.FC<SeatMapStatsBarProps> = ({
                 </span>
                 <span
                   className={`flex items-center gap-1 px-2 py-0.5 rounded-md font-black ${
-                    (dailyStats?.absentFromSeat || 0) > 0
+                    (dailyStats?.totalAbsentCount ?? dailyStats?.absentFromSeat ?? 0) > 0
                       ? 'bg-rose-600 text-white border border-rose-300 animate-pulse shadow-xs cursor-pointer'
                       : 'bg-slate-100 text-slate-600 border border-slate-200'
                   }`}
-                  onClick={() => (dailyStats?.absentFromSeat || 0) > 0 && onOpenAbsentReport()}
+                  onClick={() =>
+                    (dailyStats?.totalAbsentCount ?? dailyStats?.absentFromSeat ?? 0) > 0 &&
+                    onOpenAbsentReport()
+                  }
                 >
-                  <span>🚨 สแกนแต่ที่นั่งว่าง: {dailyStats?.absentFromSeat || 0} คน</span>
+                  <span>
+                    🚨 ขาด/ที่นั่งว่าง: {dailyStats?.totalAbsentCount ?? dailyStats?.absentFromSeat ?? 0}{' '}
+                    คน
+                  </span>
                 </span>
                 <span className="flex items-center gap-1 bg-slate-100 text-slate-600 px-2 py-0.5 rounded-md border border-slate-200">
                   ยังไม่สแกน: <b>{dailyStats?.notScanned || 0}</b> คน

@@ -59,6 +59,7 @@ interface AdminEventsTabProps {
   registrationsList: EventRegistration[];
   onToggleStatus: (registrationId: string, currentStatus: string) => Promise<void>;
   onRefresh: () => void;
+  onPatchRegistrations?: (updatedRegs: EventRegistration[]) => void;
   settings?: SystemSettings;
   currentUser?: any;
 }
@@ -68,6 +69,7 @@ export const AdminEventsTab: React.FC<AdminEventsTabProps> = ({
   registrationsList: rawRegistrationsList,
   onToggleStatus,
   onRefresh,
+  onPatchRegistrations,
   settings,
   currentUser,
 }) => {
@@ -728,6 +730,7 @@ export const AdminEventsTab: React.FC<AdminEventsTabProps> = ({
           registrations={registrationsList.filter((r) => r.eventId === vipassanaSeatingEvent.id)}
           initialInspectionDay={vipassanaSeatingInitialDay}
           onRefresh={onRefresh}
+          onPatchRegistrations={onPatchRegistrations}
           onOpenSeatScanner={(e: StudentEvent) => setVipassanaSeatScannerEvent(e)}
           onOpenEventQr={(e: StudentEvent) => setVipassanaQrEvent(e)}
         />

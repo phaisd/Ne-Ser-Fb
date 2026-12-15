@@ -165,7 +165,7 @@ export async function handleSeatingAction(
     const staffAuth = requireStaffOrInstructor(request);
     if (staffAuth.response) return staffAuth.response;
 
-    const { eventId, dayKey, periodKey, records } = body;
+    const { eventId, dayKey, periodKey, records, syncAttendance } = body;
     if (!eventId || !dayKey || !periodKey || !Array.isArray(records)) {
       return NextResponse.json(
         { success: false, error: 'ข้อมูลไม่ครบถ้วน (ต้องการ eventId, dayKey, periodKey, records)' },
@@ -177,6 +177,7 @@ export async function handleSeatingAction(
       eventId,
       dayKey,
       periodKey,
+      syncAttendance: Boolean(syncAttendance),
       records,
       recordedBy: staffAuth.user?.name || staffAuth.user?.email || 'STAFF_INSPECTOR',
     });

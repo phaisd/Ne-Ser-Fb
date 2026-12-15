@@ -7,6 +7,7 @@ export interface AbsentReportItem {
   reg: EventRegistration;
   seatNumber: string;
   scanTime?: string;
+  type?: 'SCANNED_ABSENT' | 'EMPTY_SEAT';
 }
 
 export interface SeatMapAbsentReportModalProps {
@@ -41,7 +42,7 @@ export const SeatMapAbsentReportModal: React.FC<SeatMapAbsentReportModalProps> =
             <AlertOctagon className="w-5 h-5 text-rose-200" />
             <div>
               <h4 className="font-black text-sm sm:text-base leading-tight">
-                รายงานผู้สแกนเข้า แต่ตรวจพบว่าที่นั่งว่าง ({dailyStats.absentList.length} ท่าน)
+                รายงานผู้ขาด / ตรวจพบว่าที่นั่งว่าง ({dailyStats.absentList.length} ท่าน)
               </h4>
               <p className="text-[11px] text-rose-200">
                 วันที่ {inspectionDay} • {currentPeriod?.nameTh}
@@ -59,7 +60,7 @@ export const SeatMapAbsentReportModal: React.FC<SeatMapAbsentReportModalProps> =
 
         <div className="p-4 flex-1 overflow-y-auto space-y-3 text-xs">
           <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-900 text-[11px] leading-relaxed">
-            💡 รายชื่อด้านล่างนี้คือผู้ที่มีการสแกนเข้ารอบปฏิบัติธรรม แต่เจ้าหน้าที่ตรวจพบว่าไม่อยู่ที่นั่ง (ที่นั่งว่าง) ใช้สำหรับดูสถิติและรายงานคณะกรรมการดำเนินงาน
+            💡 รายชื่อด้านล่างนี้คือผู้ที่ตรวจพบว่าไม่อยู่ที่นั่ง (ทั้งกรณีสแกนเข้าแต่ไม่อยู่ และกรณีเช็คขาดจากผังที่นั่ง) สามารถกดปุ่มเปลี่ยนเป็นอยู่ได้ทันที
           </div>
 
           <div className="border border-slate-200 rounded-xl overflow-hidden">
@@ -71,7 +72,7 @@ export const SeatMapAbsentReportModal: React.FC<SeatMapAbsentReportModalProps> =
                   <th className="p-2.5 w-24">รหัส</th>
                   <th className="p-2.5">ชื่อ-สกุล</th>
                   <th className="p-2.5 w-20 text-center">กลุ่ม</th>
-                  <th className="p-2.5 w-24 text-center">เวลาสแกน</th>
+                  <th className="p-2.5 w-28 text-center">สถานะ / สแกน</th>
                   <th className="p-2.5 w-24 text-center">การจัดการ</th>
                 </tr>
               </thead>
@@ -83,7 +84,17 @@ export const SeatMapAbsentReportModal: React.FC<SeatMapAbsentReportModalProps> =
                     <td className="p-2 font-mono text-slate-800">{item.reg.studentCode}</td>
                     <td className="p-2 font-bold text-slate-900">{item.reg.studentName}</td>
                     <td className="p-2 text-center text-slate-600">{item.reg.groupNumber || '-'}</td>
-                    <td className="p-2 text-center font-mono text-slate-500">{item.scanTime || '-'}</td>
+                    <td className="p-2 text-center">
+                      {item.type === 'EMPTY_SEAT' ? (
+                        <span className="inline-block px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 font-bold text-[10px]">
+                          🪑 ขาด/ว่าง
+                        </span>
+                      ) : (
+                        <span className="inline-block px-1.5 py-0.5 rounded bg-rose-600 text-white font-bold text-[10px]">
+                          🚨 สแกน {item.scanTime || ''}
+                        </span>
+                      )}
+                    </td>
                     <td className="p-2 text-center">
                       <button
                         type="button"

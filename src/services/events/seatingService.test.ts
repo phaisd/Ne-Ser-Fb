@@ -42,6 +42,7 @@ import {
   clearEventSeats,
   getPublicSeatingData,
   recordSeatCheckin,
+  recordDailySeatInspection,
 } from './seatingService';
 
 describe('seatingService', () => {
@@ -222,5 +223,94 @@ describe('seatingService', () => {
     });
     expect(third.success).toBe(true);
     expect(third.isAlreadyCheckedIn).toBe(true);
+  });
+
+  it('recordDailySeatInspection batches updates, supports per-record day/period, and returns updatedRegistrations', async () => {
+    mockRegs[0].seatNumber = 'VC-05';
+    mockRegs[1].seatNumber = 'VC-06';
+
+    const result = await recordDailySeatInspection({
+      eventId: 'ev-1',
+      dayKey: 'day_4',
+      periodKey: 'p1',
+      records: [
+        { registrationId: 'r-lay', seatNumber: 'VC-05', seatOccupied: false },
+        {
+          registrationId: 'r-monk-junior',
+          seatNumber: 'VC-06',
+          dayKey: 'day_4',
+          periodKey: 'p2',
+          seatOccupied: true,
+        },
+      ],
+      recordedBy: 'Inspector 1',
+    });
+
+    expect(result.success).toBe(true);
+    expect(result.updatedCount).toBe(2);
+    expect(result.emptySeatCount).toBe(1);
+    expect(result.updatedRegistrations?.length).toBe(2);
+
+    const updatedLay = mockRegs.find((r) => r.id === 'r-lay');
+    const updatedMonk = mockRegs.find((r) => r.id === 'r-monk-junior');
+    expect(updatedLay?.dailyAttendance?.day_4?.p1?.seatOccupied).toBe(false);
+    expect(updatedMonk?.dailyAttendance?.day_4?.p2?.seatOccupied).toBe(true);
+
+    // Clear seatOccupied with null
+    const cleared = await recordDailySeatInspection({
+      eventId: 'ev-1',
+      dayKey: 'day_4',
+      periodKey: 'p1',
+      records: [{ registrationId: 'r-lay', seatOccupied: null }],
+    });
+    expect(cleared.updatedCount).toBe(1);
+    expect(mockRegs.find((r) => r.id === 'r-lay')?.dailyAttendance?.day_4?.p1?.seatOccupied).toBeUndefined();
+  });
+
+  it('recordDailySeatInspection with syncAttendance marks PRESENT/ABSENT and updates attendedDays while preserving QR scans', async () => {
+    mockRegs[0].seatNumber = 'VC-05';
+    mockRegs[0].dailyAttendance = {
+      day_4: {
+        p1: { status: 'PRESENT', checkInTime: '04:05', recordedBy: 'LIVE_SCANNER' },
+        p2: { status: 'PRESENT', checkInTime: '08:05', recordedBy: 'LIVE_SCANNER' },
+      },
+    };
+    mockRegs[1].seatNumber = 'VC-06';
+
+    // Mark r-lay present on p3 via seat map (now 3 periods -> attendedDays includes 4),
+    // and mark r-monk-junior absent on p1 via seat map (no QR scan -> ABSENT)
+    const res = await recordDailySeatInspection({
+      eventId: 'ev-1',
+      dayKey: 'day_4',
+      periodKey: 'p3',
+      syncAttendance: true,
+      records: [
+        { registrationId: 'r-lay', seatOccupied: true },
+        { registrationId: 'r-monk-junior', dayKey: 'day_4', periodKey: 'p1', seatOccupied: false },
+      ],
+      recordedBy: 'Ajarn A',
+    });
+
+    expect(res.success).toBe(true);
+    const lay = mockRegs.find((r) => r.id === 'r-lay');
+    const monk = mockRegs.find((r) => r.id === 'r-monk-junior');
+    expect(lay?.dailyAttendance?.day_4?.p3?.status).toBe('PRESENT');
+    expect(lay?.dailyAttendance?.day_4?.p3?.recordedBy).toBe('SEAT_MAP:Ajarn A');
+    expect(lay?.attendedDays).toEqual([4]);
+    expect(monk?.dailyAttendance?.day_4?.p1?.status).toBe('ABSENT');
+    expect(monk?.dailyAttendance?.day_4?.p1?.seatOccupied).toBe(false);
+
+    // Marking a genuine QR-scanned period as empty preserves QR checkInTime so "สแกนแต่ไม่อยู่" still works
+    await recordDailySeatInspection({
+      eventId: 'ev-1',
+      dayKey: 'day_4',
+      periodKey: 'p1',
+      syncAttendance: true,
+      records: [{ registrationId: 'r-lay', seatOccupied: false }],
+    });
+    const layAfter = mockRegs.find((r) => r.id === 'r-lay');
+    expect(layAfter?.dailyAttendance?.day_4?.p1?.status).toBe('PRESENT');
+    expect(layAfter?.dailyAttendance?.day_4?.p1?.checkInTime).toBe('04:05');
+    expect(layAfter?.dailyAttendance?.day_4?.p1?.seatOccupied).toBe(false);
   });
 });

@@ -821,10 +821,14 @@ export async function recordDailySeatInspection(params: {
   eventId: string;
   dayKey: string; // e.g. 'day_1'
   periodKey: 'p1' | 'p2' | 'p3' | 'p4';
+  syncAttendance?: boolean; // true = โหมดเช็คชื่อแทน QR (นั่งอยู่ -> PRESENT, ที่นั่งว่าง -> ABSENT)
   records: Array<{
     registrationId?: string;
     studentCode?: string;
     seatNumber?: string;
+    dayKey?: string;
+    periodKey?: 'p1' | 'p2' | 'p3' | 'p4';
+    syncAttendance?: boolean;
     seatOccupied: boolean | null; // true = อยู่ที่นั่ง, false = ที่นั่งว่าง (สแกนแต่ไม่อยู่), null = ล้างค่า
   }>;
   recordedBy?: string;
@@ -832,71 +836,160 @@ export async function recordDailySeatInspection(params: {
   success: boolean;
   updatedCount: number;
   emptySeatCount: number;
+  updatedRegistrations?: EventRegistration[];
   error?: string;
 }> {
-  const { eventId, dayKey, periodKey, records, recordedBy } = params;
+  const { eventId, dayKey, periodKey, syncAttendance = false, records, recordedBy } = params;
   if (!eventId || !dayKey || !periodKey || !Array.isArray(records)) {
     throw new Error('ข้อมูลไม่ครบถ้วน (ต้องการ eventId, dayKey, periodKey, records)');
   }
 
-  const localList: EventRegistration[] = await loadAndHydrateRegistrations();
-  const eventRegs = localList.filter((r) => r.eventId === eventId);
-  if (eventRegs.length === 0) {
-    return { success: true, updatedCount: 0, emptySeatCount: 0 };
+  const buildLookupMaps = (list: EventRegistration[]) => {
+    const evRegs = list.filter((r) => r.eventId === eventId);
+    const idMap = new Map<string, EventRegistration>();
+    const codeMap = new Map<string, EventRegistration>();
+    const seatMap = new Map<string, EventRegistration>();
+
+    evRegs.forEach((r) => {
+      if (r.id) idMap.set(String(r.id).trim().toLowerCase(), r);
+      if (r.studentCode) codeMap.set(String(r.studentCode).trim().toLowerCase(), r);
+      if (r.groupSpecificCode) codeMap.set(String(r.groupSpecificCode).trim().toLowerCase(), r);
+      if (r.seatNumber) seatMap.set(String(r.seatNumber).trim().toUpperCase(), r);
+    });
+    return { evRegs, idMap, codeMap, seatMap };
+  };
+
+  const findTarget = (
+    item: (typeof records)[number],
+    maps: ReturnType<typeof buildLookupMaps>
+  ): EventRegistration | null => {
+    let target = item.registrationId
+      ? maps.idMap.get(item.registrationId.trim().toLowerCase()) || null
+      : null;
+    if (!target && item.studentCode) {
+      target = maps.codeMap.get(item.studentCode.trim().toLowerCase()) || null;
+    }
+    if (!target && item.seatNumber) {
+      target = maps.seatMap.get(item.seatNumber.trim().toUpperCase()) || null;
+    }
+    return target;
+  };
+
+  // Fast path: read local JSON first to avoid 2-4s full Google Sheets hydration on every batch
+  let localList: EventRegistration[] = readLocalJson<EventRegistration[]>('event_registrations.json', []);
+  let lookup = buildLookupMaps(localList);
+
+  const missingInLocal =
+    lookup.evRegs.length === 0 ||
+    (records.length > 0 && records.some((item) => !findTarget(item, lookup)));
+
+  if (missingInLocal) {
+    localList = await loadAndHydrateRegistrations();
+    lookup = buildLookupMaps(localList);
   }
 
-  const idMap = new Map<string, EventRegistration>();
-  const codeMap = new Map<string, EventRegistration>();
-  const seatMap = new Map<string, EventRegistration>();
+  if (lookup.evRegs.length === 0) {
+    return { success: true, updatedCount: 0, emptySeatCount: 0, updatedRegistrations: [] };
+  }
 
-  eventRegs.forEach((r) => {
-    if (r.id) idMap.set(String(r.id).trim().toLowerCase(), r);
-    if (r.studentCode) codeMap.set(String(r.studentCode).trim().toLowerCase(), r);
-    if (r.groupSpecificCode) codeMap.set(String(r.groupSpecificCode).trim().toLowerCase(), r);
-    if (r.seatNumber) seatMap.set(String(r.seatNumber).trim().toUpperCase(), r);
-  });
-
-  const nowIso = new Date().toISOString();
-  const updatedList: EventRegistration[] = [];
+  const now = new Date();
+  const nowIso = now.toISOString();
+  const nowTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+  const inspectorName = recordedBy || 'STAFF_INSPECTION';
+  const updatedById = new Map<string, EventRegistration>();
   let emptySeatCount = 0;
 
   for (const item of records) {
-    let target = item.registrationId ? idMap.get(item.registrationId.trim().toLowerCase()) : null;
-    if (!target && item.studentCode) {
-      target = codeMap.get(item.studentCode.trim().toLowerCase());
-    }
-    if (!target && item.seatNumber) {
-      target = seatMap.get(item.seatNumber.trim().toUpperCase());
-    }
-
+    const target = findTarget(item, lookup);
     if (!target) continue;
 
+    const itemDayKey = item.dayKey || dayKey;
+    const itemPeriodKey = item.periodKey || periodKey;
+    const shouldSyncAttendance = Boolean(item.syncAttendance ?? syncAttendance);
+
     if (!target.dailyAttendance) target.dailyAttendance = {};
-    if (!target.dailyAttendance[dayKey]) target.dailyAttendance[dayKey] = {};
-    const existingPeriod = target.dailyAttendance[dayKey][periodKey] || { status: 'UNCHECKED' };
+    if (!target.dailyAttendance[itemDayKey]) target.dailyAttendance[itemDayKey] = {};
+    const existingPeriod = { ...(target.dailyAttendance[itemDayKey][itemPeriodKey] || { status: 'UNCHECKED' }) };
+    const isSeatMapRecorded = String(existingPeriod.recordedBy || '').startsWith('SEAT_MAP');
+    const hasGenuineQrScan = Boolean(
+      !isSeatMapRecorded &&
+        (existingPeriod.checkInTime ||
+          existingPeriod.status === 'PRESENT' ||
+          existingPeriod.status === 'LATE')
+    );
 
     if (item.seatOccupied === null) {
       delete existingPeriod.seatOccupied;
       delete existingPeriod.seatCheckedAt;
       delete existingPeriod.seatCheckedBy;
+
+      if (shouldSyncAttendance && (isSeatMapRecorded || existingPeriod.status === 'ABSENT')) {
+        existingPeriod.status = 'UNCHECKED';
+        delete existingPeriod.checkInTime;
+        delete existingPeriod.recordedBy;
+      }
     } else {
       existingPeriod.seatOccupied = item.seatOccupied;
       existingPeriod.seatCheckedAt = nowIso;
-      existingPeriod.seatCheckedBy = recordedBy || 'STAFF_INSPECTION';
+      existingPeriod.seatCheckedBy = inspectorName;
       if (item.seatOccupied === false) {
         emptySeatCount++;
       }
+
+      if (shouldSyncAttendance) {
+        if (item.seatOccupied === true) {
+          existingPeriod.status = existingPeriod.status === 'LATE' ? 'LATE' : 'PRESENT';
+          if (!existingPeriod.checkInTime) {
+            existingPeriod.checkInTime = nowTime;
+          }
+          if (!hasGenuineQrScan) {
+            existingPeriod.recordedBy = `SEAT_MAP:${inspectorName}`;
+          }
+          target.status = 'ATTENDED';
+          target.attendedAt = target.attendedAt || nowIso;
+        } else if (item.seatOccupied === false && !hasGenuineQrScan) {
+          // If student never scanned QR at the door, mark ABSENT for this period cleanly
+          existingPeriod.status = 'ABSENT';
+          delete existingPeriod.checkInTime;
+          existingPeriod.recordedBy = `SEAT_MAP:${inspectorName}`;
+        }
+      }
     }
 
-    target.dailyAttendance[dayKey][periodKey] = existingPeriod;
+    target.dailyAttendance[itemDayKey][itemPeriodKey] = existingPeriod;
+
+    // Recalculate attendedDays when syncing attendance from seat map
+    if (shouldSyncAttendance) {
+      const dayNum = parseInt(itemDayKey.replace(/\D/g, ''), 10);
+      if (!isNaN(dayNum) && dayNum > 0) {
+        const dayData = target.dailyAttendance[itemDayKey];
+        const presentPeriods = ['p1', 'p2', 'p3', 'p4'].filter(
+          (p) => dayData[p] && (dayData[p].status === 'PRESENT' || dayData[p].status === 'LATE')
+        ).length;
+        const attendedSet = new Set<number>(
+          Array.isArray(target.attendedDays) ? target.attendedDays : []
+        );
+        if (presentPeriods >= 3) {
+          attendedSet.add(dayNum);
+        } else {
+          attendedSet.delete(dayNum);
+        }
+        target.attendedDays = Array.from(attendedSet).sort((a, b) => a - b);
+      }
+    }
+
     target.updatedAt = nowIso;
-    updatedList.push(target);
+    updatedById.set(target.id, target);
   }
+
+  const updatedList = Array.from(updatedById.values());
 
   if (updatedList.length > 0) {
     writeLocalJson('event_registrations.json', localList);
     try {
-      await syncUpdatedRegistrationsToSheets(updatedList);
+      await syncUpdatedRegistrationsToSheets(updatedList, {
+        columnsOnly: 'ATTENDANCE_AND_META',
+      });
     } catch (e) {
       console.warn('Could not sync seat inspection to sheets:', e);
     }
@@ -907,5 +1000,6 @@ export async function recordDailySeatInspection(params: {
     success: true,
     updatedCount: updatedList.length,
     emptySeatCount,
+    updatedRegistrations: updatedList,
   };
 }
