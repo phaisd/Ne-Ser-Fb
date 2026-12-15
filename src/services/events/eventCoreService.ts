@@ -70,6 +70,8 @@ export async function getEvents(options?: { forceRefresh?: boolean }): Promise<S
               Array.isArray(remoteMed.specialSessions) && remoteMed.specialSessions.length > 0
                 ? remoteMed.specialSessions
                 : localMed.specialSessions,
+            evaluationCriteria:
+              remoteMed.evaluationCriteria ?? localMed.evaluationCriteria,
           };
 
           let seatingConfig = local.seatingConfig || meditationConfig?.seatingConfig;
@@ -387,6 +389,8 @@ export async function updateEvent(id: string, updates: Partial<StudentEvent>): P
                 updates.meditationConfig.groupAssignments ?? liveMedConfig.groupAssignments,
               specialSessions:
                 updates.meditationConfig.specialSessions ?? liveMedConfig.specialSessions,
+              evaluationCriteria:
+                updates.meditationConfig.evaluationCriteria ?? liveMedConfig.evaluationCriteria,
             }
           : liveMedConfig;
 

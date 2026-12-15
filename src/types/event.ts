@@ -122,12 +122,35 @@ export interface SpecialSessionAttendanceEntry {
   remark?: string;
 }
 
+export type EvaluationSickPolicy =
+  | 'EXCLUDE_FROM_ATTENDED'
+  | 'COUNT_AS_ATTENDED'
+  | 'EXCLUDE_FROM_TOTAL';
+
+export type EvaluationLatePolicy =
+  | 'COUNT_AS_PRESENT'
+  | 'HALF_PERIOD'
+  | 'COUNT_AS_ABSENT';
+
+export interface VipassanaEvaluationCriteria {
+  totalDays: number;
+  periodsPerDay: number;
+  minAttendancePercent: number;
+  maxAbsentPeriodsForPass: number;
+  maxAbsentPeriodsBeforeFail: number;
+  sickPolicy: EvaluationSickPolicy;
+  latePolicy: EvaluationLatePolicy;
+  allowPassByAbsentLimit?: boolean;
+  updatedAt?: string;
+}
+
 export interface MeditationConfig {
   isMeditationEvent?: boolean;
   periods?: MeditationPeriodConfig[];
   lateThresholdMinutes?: number;
   totalInterviewSessions?: number;
   minAttendedDaysRequired?: number;
+  evaluationCriteria?: VipassanaEvaluationCriteria;
   groupAssignments?: Record<string, MeditationGroupAssignment>;
   groups?: MeditationLegacyGroup[];
   seatingConfig?: EventSeatingConfig;

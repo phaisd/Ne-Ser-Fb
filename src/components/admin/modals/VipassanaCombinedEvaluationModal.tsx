@@ -25,12 +25,18 @@ import {
   Maximize2,
   Minimize2,
   ArrowLeft,
+  Settings,
 } from 'lucide-react';
-import type { StudentEvent, EventRegistration } from '@/types';
+import type { StudentEvent, EventRegistration, VipassanaEvaluationCriteria } from '@/types';
 import { toast } from '@/lib/toast';
 import { confirmDialog } from '@/lib/confirm';
 import { formatGroupDisplay } from '@/lib/events/groupImport';
-import { VipassanaExecutiveReportModal } from './vipassana';
+import { VipassanaExecutiveReportModal, VipassanaCriteriaSettingsModal } from './vipassana';
+import {
+  computeStudentEvaluationRow,
+  formatCriteriaShortSummary,
+  resolveEvaluationCriteria,
+} from './vipassana/evaluationCriteriaHelpers';
 import {
   buildLineBroadcastText,
   exportEvaluationReport,
@@ -74,6 +80,21 @@ export const VipassanaCombinedEvaluationModal: React.FC<VipassanaCombinedEvaluat
   const [showExportMenu, setShowExportMenu] = useState(false);
   const [showExecutiveReport, setShowExecutiveReport] = useState(false);
 
+  // Evaluation Time Criteria Settings State
+  const [savedCriteriaOverride, setSavedCriteriaOverride] = useState<{
+    eventId: string;
+    criteria: VipassanaEvaluationCriteria;
+  } | null>(null);
+  const [showCriteriaModal, setShowCriteriaModal] = useState(false);
+  const [isSavingCriteria, setIsSavingCriteria] = useState(false);
+
+  const activeCriteria = useMemo<VipassanaEvaluationCriteria>(() => {
+    if (savedCriteriaOverride && savedCriteriaOverride.eventId === event.id) {
+      return savedCriteriaOverride.criteria;
+    }
+    return resolveEvaluationCriteria(event);
+  }, [savedCriteriaOverride, event]);
+
   // Batch Certificate Issuance Form State
   const [showCertDialog, setShowCertDialog] = useState(false);
   const [isIssuingCerts, setIsIssuingCerts] = useState(false);
@@ -89,93 +110,14 @@ export const VipassanaCombinedEvaluationModal: React.FC<VipassanaCombinedEvaluat
   // Full-Page Workspace Mode by default (fills full desktop monitor cleanly like a dedicated page)
   const [isFullScreen, setIsFullScreen] = useState<boolean>(true);
 
-  const totalDays = event.totalDays || (event.eventType === 'MEDITATION' ? 10 : 1);
-  const totalPeriodsRequired = totalDays * 4;
+  const totalPeriodsRequired = activeCriteria.totalDays * activeCriteria.periodsPerDay;
 
-  // Process rows
+  // Process rows using active evaluation criteria
   const evaluationRows: StudentEvaluationRow[] = useMemo(() => {
-    return registrations.map((r) => {
-      // 1. Calculate Attendance
-      let attendedPeriods = 0;
-      let absentPeriods = 0;
-
-      if (r.dailyAttendance) {
-        Object.values(r.dailyAttendance).forEach((day) => {
-          if (day) {
-            ['p1', 'p2', 'p3', 'p4'].forEach((pKey) => {
-              const p = day[pKey];
-              if (p) {
-                if (p.status === 'PRESENT' || p.status === 'LATE') {
-                  attendedPeriods += 1;
-                } else if (p.status === 'ABSENT') {
-                  absentPeriods += 1;
-                }
-              }
-            });
-          }
-        });
-      }
-
-      // If registered but no daily attendance entries yet
-      const attendancePercent =
-        totalPeriodsRequired > 0 ? Math.round((attendedPeriods / totalPeriodsRequired) * 100) : 0;
-      // Rule: missing <= 4 periods is passing (ขาด 4 ช่วงเวลา เท่ากับขาด 1 วัน)
-      const attendancePassed = absentPeriods <= 4 && (attendancePercent >= 80 || attendedPeriods >= totalPeriodsRequired - 4);
-
-      // 2. Calculate Interviews
-      const s1 = r.vipassanaInterviews?.s1?.result;
-      const s2 = r.vipassanaInterviews?.s2?.result;
-      const s3 = r.vipassanaInterviews?.s3?.result;
-
-      // Has passed if at least s1 passed and none failed
-      const anyFail = s1 === 'NOT_PASS' || s2 === 'NOT_PASS' || s3 === 'NOT_PASS';
-      const hasPass = s1 === 'PASS' || s2 === 'PASS' || s3 === 'PASS' || r.passedMeditation === true;
-      const interviewsPassed = hasPass && !anyFail;
-
-      // 3. Combined Decision with Committee Override
-      const override = statusOverrides[r.id];
-      let overallStatus: 'PASSED' | 'REVIEW' | 'FAILED' = 'REVIEW';
-
-      if (override === 'PASS' || (!override && r.finalMeditationResult === 'PASS')) {
-        overallStatus = 'PASSED';
-      } else if (override === 'NOT_PASS' || (!override && r.finalMeditationResult === 'NOT_PASS')) {
-        overallStatus = 'FAILED';
-      } else if (attendancePassed && interviewsPassed) {
-        overallStatus = 'PASSED';
-      } else if (anyFail || absentPeriods > 8) {
-        overallStatus = 'FAILED';
-      } else {
-        overallStatus = 'REVIEW';
-      }
-
-      const gNum = r.groupNumber || (r.groupName ? parseInt(r.groupName.replace(/\D/g, ''), 10) : undefined);
-
-      return {
-        registration: r,
-        id: r.id,
-        studentCode: r.studentCode,
-        groupSpecificCode: r.groupSpecificCode,
-        studentName: r.studentName,
-        groupNumber: gNum,
-        degreeLevel: r.degreeLevel,
-        programType: r.programType,
-        yearLevel: r.yearLevel,
-        vasa: r.vasa,
-        totalPeriodsRequired,
-        attendedPeriods,
-        absentPeriods,
-        attendancePercent,
-        attendancePassed,
-        interviewS1: s1,
-        interviewS2: s2,
-        interviewS3: s3,
-        interviewsPassed,
-        overallStatus,
-        certificateIssued: Boolean(r.certificateIssued || r.certificateDocNo),
-        certificateDocNo: r.certificateDocNo,
-      };
-    });
-  }, [registrations, totalPeriodsRequired, statusOverrides]);
+    return registrations.map((r) =>
+      computeStudentEvaluationRow(r, activeCriteria, statusOverrides[r.id])
+    );
+  }, [registrations, activeCriteria, statusOverrides]);
 
   // Available groups
   const availableGroups = useMemo(() => {
@@ -380,6 +322,50 @@ export const VipassanaCombinedEvaluationModal: React.FC<VipassanaCombinedEvaluat
     }
   };
 
+  // Save Evaluation Time Criteria to Database / Google Sheets
+  const handleSaveCriteria = async (nextCriteria: VipassanaEvaluationCriteria) => {
+    setIsSavingCriteria(true);
+    try {
+      const payloadCriteria: VipassanaEvaluationCriteria = {
+        ...nextCriteria,
+        updatedAt: new Date().toISOString(),
+      };
+      const updatedMeditationConfig = {
+        ...(event.meditationConfig || {}),
+        evaluationCriteria: payloadCriteria,
+      };
+
+      const res = await fetch('/api/events', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'update_event',
+          id: event.id,
+          updates: {
+            meditationConfig: updatedMeditationConfig,
+          },
+        }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        event.meditationConfig = updatedMeditationConfig;
+        setSavedCriteriaOverride({ eventId: event.id, criteria: payloadCriteria });
+        setShowCriteriaModal(false);
+        toast.success('บันทึกเกณฑ์เวลาลงฐานข้อมูล / Google Sheets และคำนวณผลใหม่เรียบร้อยแล้ว');
+        if (onRefresh) onRefresh();
+      } else {
+        toast.error('ไม่สามารถบันทึกเกณฑ์เวลาได้: ' + (data.error || 'Unknown error'));
+      }
+    } catch (err: unknown) {
+      toast.error(
+        'เกิดข้อผิดพลาดในการบันทึกเกณฑ์เวลา: ' +
+          (err instanceof Error ? err.message : String(err))
+      );
+    } finally {
+      setIsSavingCriteria(false);
+    }
+  };
+
   // Export Combined XLSX / CSV (All, Passed Only, Failed Only, Review Only)
   const exportData = (
     mode: 'ALL' | 'PASSED' | 'FAILED' | 'REVIEW',
@@ -391,6 +377,7 @@ export const VipassanaCombinedEvaluationModal: React.FC<VipassanaCombinedEvaluat
       statusOverrides,
       mode,
       format,
+      criteria: activeCriteria,
     });
     if (!result.exported) {
       toast.warning(`ไม่พบข้อมูลนิสิตในกลุ่ม "${result.emptyLabel}" สำหรับการส่งออก`);
@@ -401,7 +388,7 @@ export const VipassanaCombinedEvaluationModal: React.FC<VipassanaCombinedEvaluat
 
   // Copy LINE Broadcast Message
   const handleCopyLineBroadcast = () => {
-    const text = buildLineBroadcastText(event.title, stats);
+    const text = buildLineBroadcastText(event.title, stats, activeCriteria);
     navigator.clipboard.writeText(text);
     setCopiedLineMsg(true);
     setTimeout(() => setCopiedLineMsg(false), 3000);
@@ -439,7 +426,7 @@ export const VipassanaCombinedEvaluationModal: React.FC<VipassanaCombinedEvaluat
                 </span>
               </div>
               <p className="text-[11px] sm:text-xs text-emerald-200/90 truncate max-w-3xl">
-                {event.title} • บูรณาการเวลาปฏิบัติ 4 รอบ/วัน ร่วมกับผลสอบอารมณ์สติปัฏฐาน 4
+                {event.title} • บูรณาการเวลาปฏิบัติ {activeCriteria.periodsPerDay} รอบ/วัน ({activeCriteria.totalDays} วัน = {totalPeriodsRequired} รอบ) ร่วมกับผลสอบอารมณ์สติปัฏฐาน 4
               </p>
             </div>
           </div>
@@ -589,6 +576,16 @@ export const VipassanaCombinedEvaluationModal: React.FC<VipassanaCombinedEvaluat
 
           {/* Action Buttons */}
           <div className="flex items-center gap-2 flex-wrap relative">
+            <button
+              type="button"
+              onClick={() => setShowCriteriaModal(true)}
+              className="px-3 py-1.5 rounded-xl border border-indigo-300 bg-indigo-50 hover:bg-indigo-100 text-indigo-900 font-bold flex items-center gap-1.5 transition cursor-pointer shadow-xs"
+              title="กำหนดเกณฑ์เวลาปฏิบัติ จำนวนวัน รอบ/วัน เปอร์เซ็นต์ผ่าน รอบที่ขาดได้ และนโยบายป่วย/สาย"
+            >
+              <Settings className="w-3.5 h-3.5 text-indigo-700" />
+              <span>ตั้งค่าเกณฑ์เวลา</span>
+            </button>
+
             <button
               type="button"
               onClick={() => setShowExecutiveReport(true)}
@@ -819,9 +816,21 @@ export const VipassanaCombinedEvaluationModal: React.FC<VipassanaCombinedEvaluat
         />
 
         {/* Footer */}
-        <div className="px-6 py-3 bg-white border-t border-slate-200 flex items-center justify-between text-xs shrink-0 print:hidden">
-          <div className="text-slate-500">
-            แสดง {filteredRows.length} รายการ • เกณฑ์เวลา: ขาดไม่เกิน 4 ช่วงเวลา (1 วัน) และสอบอารมณ์ผ่าน
+        <div className="px-6 py-3 bg-white border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs shrink-0 print:hidden">
+          <div className="text-slate-500 flex flex-wrap items-center gap-1.5">
+            <span>แสดง {filteredRows.length} รายการ</span>
+            <span>•</span>
+            <span>
+              เกณฑ์เวลา: <strong className="text-slate-700">{formatCriteriaShortSummary(activeCriteria)}</strong> และสอบอารมณ์ผ่าน
+            </span>
+            <button
+              type="button"
+              onClick={() => setShowCriteriaModal(true)}
+              className="ml-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-[11px] border border-indigo-200 transition cursor-pointer"
+            >
+              <Settings className="w-3 h-3" />
+              <span>แก้ไขเกณฑ์</span>
+            </button>
           </div>
           <button
             type="button"
@@ -832,6 +841,20 @@ export const VipassanaCombinedEvaluationModal: React.FC<VipassanaCombinedEvaluat
           </button>
         </div>
         </div>
+
+        {/* Time Criteria Settings Modal */}
+        {showCriteriaModal && (
+          <VipassanaCriteriaSettingsModal
+            isOpen={showCriteriaModal}
+            onClose={() => setShowCriteriaModal(false)}
+            event={event}
+            registrations={registrations}
+            currentCriteria={activeCriteria}
+            statusOverrides={statusOverrides}
+            isSaving={isSavingCriteria}
+            onSave={handleSaveCriteria}
+          />
+        )}
 
         {/* Batch Certificate Issuance Dialog */}
         <VipassanaBatchCertDialog
@@ -860,6 +883,7 @@ export const VipassanaCombinedEvaluationModal: React.FC<VipassanaCombinedEvaluat
             event={event}
             registrations={registrations}
             evaluationRows={evaluationRows}
+            criteria={activeCriteria}
             stats={stats}
           />
         )}

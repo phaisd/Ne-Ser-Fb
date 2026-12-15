@@ -21,9 +21,14 @@ import {
   AlertCircle,
   Info,
 } from 'lucide-react';
-import type { StudentEvent, EventRegistration } from '@/types/event';
+import type { StudentEvent, EventRegistration, VipassanaEvaluationCriteria } from '@/types/event';
 import type { StudentEvaluationRow } from '../VipassanaCombinedEvaluationModal';
 import { downloadXlsx, type XlsxSheet } from '@/lib/utils/xlsx-export';
+import {
+  formatCriteriaExecutiveBadge,
+  formatCriteriaShortSummary,
+  resolveEvaluationCriteria,
+} from './evaluationCriteriaHelpers';
 
 interface VipassanaExecutiveReportModalProps {
   isOpen: boolean;
@@ -31,6 +36,7 @@ interface VipassanaExecutiveReportModalProps {
   event: StudentEvent;
   registrations: EventRegistration[];
   evaluationRows: StudentEvaluationRow[];
+  criteria?: VipassanaEvaluationCriteria;
   stats: {
     total: number;
     passed: number;
@@ -46,8 +52,13 @@ export const VipassanaExecutiveReportModal: React.FC<VipassanaExecutiveReportMod
   event,
   registrations,
   evaluationRows,
+  criteria,
   stats,
 }) => {
+  const activeCriteria = useMemo(
+    () => criteria || resolveEvaluationCriteria(event),
+    [criteria, event]
+  );
   // Document Parameters (Editable before Print / Export)
   const [memoNo, setMemoNo] = useState('อว ๔๕.๐๓ / พิเศษ ๒๕๖๙');
   const [memoDate, setMemoDate] = useState(() => {
@@ -222,12 +233,13 @@ export const VipassanaExecutiveReportModal: React.FC<VipassanaExecutiveReportMod
       ['ชื่อโครงการ', event.title],
       ['สถานที่จัด', event.location || 'อาคารปฏิบัติธรรมโพธิญาณมหาวิชชาลัย จ.นครปฐม'],
       ['ระยะเวลา', `${event.startDate || '-'} ถึง ${event.endDate || '-'}`],
-      ['เวลากิจกรรม', event.eventTime || 'ปฏิบัติวิปัสสนากัมมัฏฐานต่อเนื่อง ๔ ช่วงเวลาต่อวัน'],
+      ['เวลากิจกรรม', event.eventTime || `ปฏิบัติวิปัสสนากัมมัฏฐานต่อเนื่อง ${activeCriteria.periodsPerDay} ช่วงเวลาต่อวัน`],
+      ['เกณฑ์ประเมินเวลาปฏิบัติ', formatCriteriaShortSummary(activeCriteria)],
       [''],
       ['๒. สรุปสถิติผลการเข้าร่วมและประเมินผลโครงการ (Key Performance Indicators)'],
       ['รายการสถิติ', 'จำนวน (รูป/คน)', 'คิดเป็นร้อยละ (%)'],
       ['นิสิตลงทะเบียนเข้าร่วมทั้งหมด', stats.total, '100.00%'],
-      ['ผู้ผ่านการประเมินตามเกณฑ์สมบูรณ์', stats.passed, `${passPercent}%`],
+      [`ผู้ผ่านการประเมินตามเกณฑ์สมบูรณ์ (${formatCriteriaExecutiveBadge(activeCriteria)})`, stats.passed, `${passPercent}%`],
       ['ผู้ไม่ผ่านเกณฑ์', stats.failed, `${failPercent}%`],
       ['ผู้อยู่ในดุลยพินิจคณะกรรมการ/รอสอบซ่อม', stats.review, `${reviewPercent}%`],
       ['ออกวุฒิบัตรดิจิทัลแล้ว', stats.certIssued, stats.total > 0 ? `${((stats.certIssued / stats.total) * 100).toFixed(2)}%` : '0.00%'],
@@ -434,7 +446,9 @@ export const VipassanaExecutiveReportModal: React.FC<VipassanaExecutiveReportMod
                 {event.academicYear || '๒๕๖๙'} ระหว่างวันที่ {event.startDate || '-'} ถึงวันที่{' '}
                 {event.endDate || '-'} ณ {event.location || 'อาคารปฏิบัติธรรมโพธิญาณมหาวิชชาลัย จ.นครปฐม'}{' '}
                 โดยมีวัตถุประสงค์เพื่อส่งเสริมให้นิสิตได้ฝึกอบรมจิตตภาวนาตามหลักสติปัฏฐาน ๔
-                และบูรณาการการประเมินผล ๒ มิติ ได้แก่ มิติเวลาปฏิบัติธรรม ๔ ช่วงเวลาต่อวัน และมิติการสอบอารมณ์สติปัฏฐาน ๔ นั้น
+                และบูรณาการการประเมินผล ๒ มิติ ได้แก่ มิติเวลาปฏิบัติธรรม {activeCriteria.periodsPerDay} ช่วงเวลาต่อวัน
+                (ฐาน {activeCriteria.totalDays} วัน รวม {activeCriteria.totalDays * activeCriteria.periodsPerDay} รอบ)
+                และมิติการสอบอารมณ์สติปัฏฐาน ๔ นั้น
               </p>
 
               {/* Paragraph 2: Executive Results Summary */}
@@ -465,7 +479,9 @@ export const VipassanaExecutiveReportModal: React.FC<VipassanaExecutiveReportMod
                       <td className="py-1.5 px-2 text-slate-500">-</td>
                     </tr>
                     <tr className="bg-emerald-50/70 print:bg-white font-bold text-emerald-950">
-                      <td className="py-1.5 px-2 text-left">๒. ผู้ผ่านเกณฑ์มาตรฐานสมบูรณ์ (เวลา &gt;= 80% และสอบอารมณ์ผ่าน)</td>
+                      <td className="py-1.5 px-2 text-left">
+                        ๒. ผู้ผ่านเกณฑ์มาตรฐานสมบูรณ์ ({formatCriteriaExecutiveBadge(activeCriteria)})
+                      </td>
                       <td className="py-1.5 px-2 font-black text-emerald-700 print:text-black">{stats.passed}</td>
                       <td className="py-1.5 px-2 font-black text-emerald-700 print:text-black">{passPercent} %</td>
                       <td className="py-1.5 px-2 font-semibold text-emerald-800 print:text-black">พร้อมออกวุฒิบัตรดิจิทัล</td>

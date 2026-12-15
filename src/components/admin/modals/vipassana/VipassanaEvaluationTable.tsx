@@ -117,7 +117,14 @@ export const VipassanaEvaluationTable: React.FC<VipassanaEvaluationTableProps> =
 
                     {/* Attendance Columns */}
                     <td className="p-3 text-center font-mono font-bold text-amber-950 bg-amber-50/40 border-l border-amber-200">
-                      {row.attendedPeriods} / {row.totalPeriodsRequired}
+                      <div>
+                        {row.attendedPeriods} / {row.effectiveTotalPeriods ?? row.totalPeriodsRequired}
+                      </div>
+                      {(row.sickPeriods ?? 0) > 0 && (
+                        <div className="text-[9.5px] font-sans font-medium text-sky-700">
+                          ป่วย {row.sickPeriods} รอบ
+                        </div>
+                      )}
                     </td>
                     <td className="p-3 text-center font-mono text-slate-600 bg-amber-50/40">
                       {row.absentPeriods > 0 ? (

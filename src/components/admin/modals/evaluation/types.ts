@@ -13,8 +13,11 @@ export interface StudentEvaluationRow {
   vasa?: string | number;
   // Dimension 1: Attendance
   totalPeriodsRequired: number;
+  effectiveTotalPeriods?: number;
   attendedPeriods: number;
   absentPeriods: number;
+  sickPeriods?: number;
+  latePeriods?: number;
   attendancePercent: number;
   attendancePassed: boolean;
   // Dimension 2: Meditation Master Interviews

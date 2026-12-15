@@ -1,6 +1,11 @@
-import type { StudentEvent } from '@/types';
+import type { StudentEvent, VipassanaEvaluationCriteria } from '@/types';
 import { downloadCsvFile, downloadXlsx, type XlsxSheet } from '@/lib/utils';
 import type { StudentEvaluationRow } from '../evaluation';
+import {
+  formatCriteriaBroadcastLine,
+  formatCriteriaShortSummary,
+  resolveEvaluationCriteria,
+} from './evaluationCriteriaHelpers';
 
 export type EvaluationExportMode = 'ALL' | 'PASSED' | 'FAILED' | 'REVIEW';
 export type EvaluationExportFormat = 'XLSX' | 'CSV';
@@ -104,8 +109,10 @@ export function exportEvaluationReport(params: {
   statusOverrides: Record<string, 'PASS' | 'NOT_PASS' | 'RESET'>;
   mode: EvaluationExportMode;
   format: EvaluationExportFormat;
+  criteria?: VipassanaEvaluationCriteria;
 }): { exported: boolean; emptyLabel?: string } {
   const { event, evaluationRows, statusOverrides, mode, format } = params;
+  const activeCriteria = params.criteria || resolveEvaluationCriteria(event);
   const targetRows = filterEvaluationRowsByMode(evaluationRows, mode);
 
   if (targetRows.length === 0) {
@@ -142,9 +149,9 @@ export function exportEvaluationReport(params: {
           ? 'ผู้รอพิจารณา'
           : 'ผลการประเมินรวม',
       title: `รายงานผลการประเมินโครงการ: ${event.title}`,
-      subtitle: `ประเภท: ${modeLabel} | ข้อมูล ณ วันที่ ${new Date().toLocaleDateString(
-        'th-TH'
-      )} | จำนวน ${targetRows.length} รายการ`,
+      subtitle: `ประเภท: ${modeLabel} | เกณฑ์เวลา: ${formatCriteriaShortSummary(
+        activeCriteria
+      )} | ข้อมูล ณ วันที่ ${new Date().toLocaleDateString('th-TH')} | จำนวน ${targetRows.length} รายการ`,
       headers: EVALUATION_EXPORT_HEADERS,
       rows: dataRows,
       columnWidths: EVALUATION_EXPORT_COLUMN_WIDTHS,
@@ -164,8 +171,13 @@ export interface EvaluationBroadcastStats {
 
 export function buildLineBroadcastText(
   eventTitle: string,
-  stats: EvaluationBroadcastStats
+  stats: EvaluationBroadcastStats,
+  criteria?: VipassanaEvaluationCriteria
 ): string {
+  const attendanceRuleText = criteria
+    ? formatCriteriaBroadcastLine(criteria)
+    : 'การบันทึกเวลา 4 ช่วงเวลาต่อวัน: ขาดได้ไม่เกิน 4 ช่วงเวลา (คิดเป็น 1 วัน) หรือเวลาปฏิบัติ >= 80%';
+
   return `📢 ประกาศผลการประเมินโครงการปฏิบัติวิปัสสนากัมมัฏฐาน
 คณะพุทธศาสตร์ มหาวิทยาลัยมหาจุฬาลงกรณราชวิทยาลัย
 โครงการ: ${eventTitle}
@@ -177,7 +189,7 @@ export function buildLineBroadcastText(
 • ออกวุฒิบัตรดิจิทัลแล้ว: ${stats.certIssued} ฉบับ
 
 ✅ เกณฑ์การผ่านโครงการ:
-1. การบันทึกเวลา 4 ช่วงเวลาต่อวัน: ขาดได้ไม่เกิน 4 ช่วงเวลา (คิดเป็น 1 วัน) หรือเวลาปฏิบัติ >= 80%
+1. ${attendanceRuleText}
 2. การสอบอารมณ์สติปัฏฐาน 4: ผ่านการประเมินจากพระวิปัสสนาจารย์
 
 🔗 ตรวจสอบรายชื่อและวุฒิบัตรดิจิทัลได้ที่ระบบบริการการศึกษา คณะพุทธศาสตร์`;

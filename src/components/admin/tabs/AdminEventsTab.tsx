@@ -697,7 +697,10 @@ export const AdminEventsTab: React.FC<AdminEventsTabProps> = ({
         <VipassanaCombinedEvaluationModal
           isOpen={!!vipassanaEvaluationEvent}
           onClose={() => setVipassanaEvaluationEvent(null)}
-          event={vipassanaEvaluationEvent}
+          event={
+            eventsList.find((e) => e.id === vipassanaEvaluationEvent.id) ||
+            vipassanaEvaluationEvent
+          }
           registrations={registrationsList.filter((r) => r.eventId === vipassanaEvaluationEvent.id)}
           onRefresh={onRefresh}
         />

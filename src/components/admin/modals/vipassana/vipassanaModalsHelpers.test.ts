@@ -14,9 +14,16 @@ import {
   parseEventDateLocal,
   parseStartMinutes,
 } from './attendanceEvalHelpers';
+import {
+  computeStudentEvaluationRow,
+  formatCriteriaBroadcastLine,
+  formatCriteriaShortSummary,
+  resolveEvaluationCriteria,
+  sanitizeEvaluationCriteria,
+} from './evaluationCriteriaHelpers';
 import type { StudentEvaluationRow } from '../evaluation';
 import type { StudentAttendanceRow } from './attendance-sheet';
-import type { EventRegistration } from '@/types';
+import type { EventRegistration, StudentEvent } from '@/types';
 
 const makeEvalRow = (overrides: Partial<StudentEvaluationRow> = {}): StudentEvaluationRow => ({
   id: 'reg-1',
@@ -226,5 +233,203 @@ describe('attendanceEvalHelpers', () => {
     expect(formatAttendanceNumeral('2569', true)).toBe('๒๕๖๙');
     expect(formatAttendanceNumeral('12', false)).toBe('12');
     expect(formatAttendanceNumeral(3, true)).toBe('๓');
+  });
+});
+
+describe('evaluationCriteriaHelpers', () => {
+  const baseEvent: Pick<StudentEvent, 'totalDays' | 'eventType' | 'meditationConfig'> = {
+    totalDays: 10,
+    eventType: 'MEDITATION',
+    meditationConfig: {},
+  };
+
+  const makeRegWithDaily = (
+    dailyAttendance: EventRegistration['dailyAttendance'],
+    overrides: Partial<EventRegistration> = {}
+  ): EventRegistration =>
+    ({
+      id: 'reg-eval-1',
+      eventId: 'ev-1',
+      studentCode: '6701001',
+      studentName: 'พระทดสอบ วิปัสสนา',
+      status: 'REGISTERED',
+      createdAt: '2026-12-01T00:00:00.000Z',
+      dailyAttendance,
+      vipassanaInterviews: {
+        s1: { sessionNumber: 1, checklist: {}, result: 'PASS' },
+      },
+      ...overrides,
+    }) as EventRegistration;
+
+  it('resolves legacy defaults when evaluationCriteria is unset', () => {
+    const criteria = resolveEvaluationCriteria(baseEvent);
+    expect(criteria).toMatchObject({
+      totalDays: 10,
+      periodsPerDay: 4,
+      minAttendancePercent: 80,
+      maxAbsentPeriodsForPass: 4,
+      maxAbsentPeriodsBeforeFail: 8,
+      sickPolicy: 'EXCLUDE_FROM_ATTENDED',
+      latePolicy: 'COUNT_AS_PRESENT',
+      allowPassByAbsentLimit: true,
+    });
+  });
+
+  it('clamps invalid values and ensures maxAbsentPeriodsBeforeFail >= maxAbsentPeriodsForPass', () => {
+    const sanitized = sanitizeEvaluationCriteria(
+      {
+        totalDays: 0,
+        periodsPerDay: 9,
+        minAttendancePercent: 150,
+        maxAbsentPeriodsForPass: 6,
+        maxAbsentPeriodsBeforeFail: 2,
+      },
+      baseEvent
+    );
+    expect(sanitized.totalDays).toBe(1);
+    expect(sanitized.periodsPerDay).toBe(4);
+    expect(sanitized.maxAbsentPeriodsForPass).toBe(4); // clamped to totalPeriods (1*4=4)
+    expect(sanitized.maxAbsentPeriodsBeforeFail).toBe(4);
+    expect(sanitized.minAttendancePercent).toBe(100);
+  });
+
+  it('applies SICK policies accurately (EXCLUDE_FROM_ATTENDED, COUNT_AS_ATTENDED, EXCLUDE_FROM_TOTAL)', () => {
+    // 2-day event (8 periods): 5 PRESENT, 3 SICK, 0 ABSENT
+    const reg = makeRegWithDaily({
+      day_1: {
+        p1: { status: 'PRESENT' },
+        p2: { status: 'PRESENT' },
+        p3: { status: 'PRESENT' },
+        p4: { status: 'PRESENT' },
+      },
+      day_2: {
+        p1: { status: 'PRESENT' },
+        p2: { status: 'SICK' },
+        p3: { status: 'SICK' },
+        p4: { status: 'SICK' },
+      },
+    });
+
+    const base2Day = sanitizeEvaluationCriteria(
+      {
+        totalDays: 2,
+        periodsPerDay: 4,
+        minAttendancePercent: 80,
+        maxAbsentPeriodsForPass: 1,
+        maxAbsentPeriodsBeforeFail: 2,
+        allowPassByAbsentLimit: false,
+      },
+      baseEvent
+    );
+
+    const excluded = computeStudentEvaluationRow(reg, {
+      ...base2Day,
+      sickPolicy: 'EXCLUDE_FROM_ATTENDED',
+    });
+    expect(excluded.attendedPeriods).toBe(5);
+    expect(excluded.sickPeriods).toBe(3);
+    expect(excluded.attendancePercent).toBe(63);
+    expect(excluded.attendancePassed).toBe(false);
+    expect(excluded.overallStatus).toBe('REVIEW');
+
+    const counted = computeStudentEvaluationRow(reg, {
+      ...base2Day,
+      sickPolicy: 'COUNT_AS_ATTENDED',
+    });
+    expect(counted.attendedPeriods).toBe(8);
+    expect(counted.attendancePercent).toBe(100);
+    expect(counted.attendancePassed).toBe(true);
+    expect(counted.overallStatus).toBe('PASSED');
+
+    const excludedTotal = computeStudentEvaluationRow(reg, {
+      ...base2Day,
+      sickPolicy: 'EXCLUDE_FROM_TOTAL',
+    });
+    expect(excludedTotal.attendedPeriods).toBe(5);
+    expect(excludedTotal.effectiveTotalPeriods).toBe(5);
+    expect(excludedTotal.attendancePercent).toBe(100);
+    expect(excludedTotal.attendancePassed).toBe(true);
+    expect(excludedTotal.overallStatus).toBe('PASSED');
+  });
+
+  it('applies LATE policies accurately (COUNT_AS_PRESENT, HALF_PERIOD, COUNT_AS_ABSENT)', () => {
+    // 1-day event (4 periods): 2 PRESENT, 2 LATE
+    const reg = makeRegWithDaily({
+      day_1: {
+        p1: { status: 'PRESENT' },
+        p2: { status: 'PRESENT' },
+        p3: { status: 'LATE' },
+        p4: { status: 'LATE' },
+      },
+    });
+
+    const base1Day = sanitizeEvaluationCriteria(
+      {
+        totalDays: 1,
+        periodsPerDay: 4,
+        minAttendancePercent: 80,
+        maxAbsentPeriodsForPass: 1,
+        maxAbsentPeriodsBeforeFail: 1,
+        allowPassByAbsentLimit: false,
+      },
+      baseEvent
+    );
+
+    const asPresent = computeStudentEvaluationRow(reg, {
+      ...base1Day,
+      latePolicy: 'COUNT_AS_PRESENT',
+    });
+    expect(asPresent.attendedPeriods).toBe(4);
+    expect(asPresent.attendancePercent).toBe(100);
+    expect(asPresent.attendancePassed).toBe(true);
+
+    const half = computeStudentEvaluationRow(reg, {
+      ...base1Day,
+      latePolicy: 'HALF_PERIOD',
+    });
+    expect(half.attendedPeriods).toBe(3);
+    expect(half.attendancePercent).toBe(75);
+    expect(half.attendancePassed).toBe(false);
+
+    const asAbsent = computeStudentEvaluationRow(reg, {
+      ...base1Day,
+      latePolicy: 'COUNT_AS_ABSENT',
+    });
+    expect(asAbsent.attendedPeriods).toBe(2);
+    expect(asAbsent.absentPeriods).toBe(2);
+    expect(asAbsent.overallStatus).toBe('FAILED');
+  });
+
+  it('formats dynamic criteria summaries and LINE broadcast text accurately', () => {
+    const custom = sanitizeEvaluationCriteria(
+      {
+        totalDays: 12,
+        periodsPerDay: 3,
+        minAttendancePercent: 85,
+        maxAbsentPeriodsForPass: 3,
+        maxAbsentPeriodsBeforeFail: 6,
+        sickPolicy: 'COUNT_AS_ATTENDED',
+        latePolicy: 'HALF_PERIOD',
+      },
+      baseEvent
+    );
+
+    const shortSummary = formatCriteriaShortSummary(custom);
+    expect(shortSummary).toContain('ฐาน 12 วัน (36 รอบ)');
+    expect(shortSummary).toContain('85%');
+    expect(shortSummary).toContain('ขาดไม่เกิน 3 รอบ');
+
+    const broadcastLine = formatCriteriaBroadcastLine(custom);
+    expect(broadcastLine).toContain('3 ช่วงเวลาต่อวัน');
+    expect(broadcastLine).toContain('อนุโลมลาป่วยนับเป็นเข้าเวลา');
+    expect(broadcastLine).toContain('มาสายนับ 0.5 รอบ');
+
+    const msg = buildLineBroadcastText(
+      'โครงการวิปัสสนา 12 วัน',
+      { total: 50, passed: 45, review: 3, certIssued: 40 },
+      custom
+    );
+    expect(msg).toContain('ฐาน 12 วัน / 36 รอบ');
+    expect(msg).toContain('>= 85%');
   });
 });
