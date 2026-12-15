@@ -6,15 +6,42 @@ import { getEventRegistrations, invalidateEventRegistrationsCache } from './even
 
 // ----------------- VIPASSANA ATTENDANCE & GRADING -----------------
 
+// In-process write serialization mutex so concurrent scans on the same instance
+// never clobber each other during read-modify-write of event_registrations.json.
+let registrationWriteChain: Promise<unknown> = Promise.resolve();
+function withRegistrationWriteLock<T>(task: () => Promise<T>): Promise<T> {
+  const next = registrationWriteChain.then(task, task);
+  registrationWriteChain = next.catch(() => {});
+  return next;
+}
+
+const SHEETS_HYDRATION_TTL_MS = 30_000;
+let lastSheetsHydratedAt = 0;
+
 export async function loadAndHydrateRegistrations(): Promise<EventRegistration[]> {
   try {
     const fromService = await getEventRegistrations();
     if (fromService && fromService.length > 0) {
       writeLocalJson('event_registrations.json', fromService);
+      lastSheetsHydratedAt = Date.now();
       return fromService;
     }
   } catch (err) {
     console.warn('loadAndHydrateRegistrations sheets fetch error:', err);
+  }
+  return readLocalJson<EventRegistration[]>('event_registrations.json', []);
+}
+
+async function loadRegistrationsForSafeWrite(forceRefresh = false): Promise<EventRegistration[]> {
+  const gClient = getSheetsClient();
+  // When Google Sheets is connected (especially on Vercel/Serverless with ephemeral /tmp),
+  // hydrate on cold start or after TTL so stale local JSON never overwrites earlier periods/data.
+  if (
+    gClient &&
+    !isTestEnv() &&
+    (forceRefresh || lastSheetsHydratedAt === 0 || Date.now() - lastSheetsHydratedAt > SHEETS_HYDRATION_TTL_MS)
+  ) {
+    return loadAndHydrateRegistrations();
   }
   return readLocalJson<EventRegistration[]>('event_registrations.json', []);
 }
@@ -75,17 +102,24 @@ async function getRegistrationRowIndexMaps(
   return { idToRowIndex, eventCodeToRowIndex, codeToRowIndex };
 }
 
+export interface SheetsSyncResult {
+  synced: boolean;
+  error?: string;
+}
+
 export async function syncUpdatedRegistrationsToSheets(
   updatedRegs: EventRegistration[],
   options?: { columnsOnly?: 'ATTENDANCE_AND_META' }
-): Promise<void> {
-  if (!updatedRegs || updatedRegs.length === 0) return;
+): Promise<SheetsSyncResult> {
+  if (!updatedRegs || updatedRegs.length === 0) return { synced: true };
   const gClient = getSheetsClient();
-  if (!gClient) return;
+  if (!gClient) return { synced: true };
 
-  try {
+  const runSync = async (): Promise<void> => {
     let maps = await getRegistrationRowIndexMaps(gClient, false);
-    if (!maps) return;
+    if (!maps) {
+      throw new Error('Could not resolve EventRegistrations row map from Google Sheets');
+    }
 
     const resolveRowNum = (
       reg: EventRegistration,
@@ -136,14 +170,16 @@ export async function syncUpdatedRegistrationsToSheets(
       if (reg.updatedAt) extraMeta.updatedAt = reg.updatedAt;
 
       if (options?.columnsOnly === 'ATTENDANCE_AND_META') {
+        // Updates E (status), P:R (remarks, attendedAt, dailyAttendance), T:U (attendedDays, extraMeta)
+        // Leaves F:O (profile) and S (vipassanaInterviews) completely untouched!
         updateBatches.push(
           {
             range: `EventRegistrations!E${rowNum}`,
             values: [[reg.status || 'REGISTERED']],
           },
           {
-            range: `EventRegistrations!Q${rowNum}:R${rowNum}`,
-            values: [[reg.attendedAt || '', JSON.stringify(reg.dailyAttendance || {})]],
+            range: `EventRegistrations!P${rowNum}:R${rowNum}`,
+            values: [[reg.remarks || '', reg.attendedAt || '', JSON.stringify(reg.dailyAttendance || {})]],
           },
           {
             range: `EventRegistrations!T${rowNum}:U${rowNum}`,
@@ -182,8 +218,28 @@ export async function syncUpdatedRegistrationsToSheets(
       await gClient.batchUpdateValues(updateBatches.slice(i, i + CHUNK_SIZE));
     }
     invalidateEventRegistrationsCache();
+  };
+
+  try {
+    await runSync();
+    return { synced: true };
   } catch (err) {
+    // Retry once with short jittered backoff on transient network / 429 quota spikes
+    const errMsg = err instanceof Error ? err.message : String(err);
+    const isTransient = /429|quota|rate|timeout|ECONNRESET|ETIMEDOUT|503|502/i.test(errMsg);
+    if (isTransient && !isTestEnv()) {
+      try {
+        await new Promise((resolve) => setTimeout(resolve, 650 + Math.floor(Math.random() * 350)));
+        await runSync();
+        return { synced: true };
+      } catch (retryErr) {
+        const retryMsg = retryErr instanceof Error ? retryErr.message : String(retryErr);
+        console.warn('Could not sync updated registrations to Google Sheets after retry:', retryErr);
+        return { synced: false, error: retryMsg };
+      }
+    }
     console.warn('Could not sync updated registrations to Google Sheets:', err);
+    return { synced: false, error: errMsg };
   }
 }
 
@@ -264,53 +320,23 @@ function extractCleanVipassanaCode(rawInput: string): string {
   return cleanInput;
 }
 
-export async function recordVipassanaScanCheckin(params: {
-  eventId: string;
-  studentCodeOrId: string;
-  dayKey: string;
-  periodKey: 'p1' | 'p2' | 'p3' | 'p4';
-  status?: 'PRESENT' | 'LATE' | 'SICK' | 'ABSENT';
-  checkInTime?: string;
-  recordedBy?: string;
-}): Promise<{
-  success: boolean;
-  error?: string;
-  registration?: EventRegistration;
-  isAlreadyCheckedIn?: boolean;
-  scanCount?: number;
-  isOverDuplicateLimit?: boolean;
-  isExcessiveScan?: boolean;
-  firstCheckInTime?: string;
-}> {
-  const { eventId, studentCodeOrId, dayKey, periodKey, recordedBy } = params;
-  const cleanInput = extractCleanVipassanaCode(studentCodeOrId);
-
-  if (!cleanInput) {
-    return { success: false, error: 'รหัสประจำตัวหรือรหัสลงทะเบียนไม่ถูกต้อง' };
+function applyVipassanaScanMutation(
+  reg: EventRegistration,
+  params: {
+    dayKey: string;
+    periodKey: 'p1' | 'p2' | 'p3' | 'p4';
+    status?: 'PRESENT' | 'LATE' | 'SICK' | 'ABSENT';
+    checkInTime?: string;
+    recordedBy?: string;
   }
-
-  const cleanLower = cleanInput.toLowerCase();
-  const findParticipant = (list: EventRegistration[]) =>
-    list.find(
-      (r) =>
-        r.eventId === eventId &&
-        (r.id === cleanInput ||
-          (r.groupSpecificCode && r.groupSpecificCode.trim().toLowerCase() === cleanLower) ||
-          (r.studentCode && r.studentCode.trim().toLowerCase() === cleanLower))
-    );
-
-  // Fast path: look up in local JSON first to avoid waiting 2-4s on full Sheets hydration per scan
-  let local = readLocalJson<EventRegistration[]>('event_registrations.json', []);
-  let reg = findParticipant(local);
-  if (!reg) {
-    local = await loadAndHydrateRegistrations();
-    reg = findParticipant(local);
-  }
-
-  if (!reg) {
-    return { success: false, error: `ไม่พบข้อมูลนิสิต (${cleanInput}) ในโครงการนี้` };
-  }
-
+): {
+  isAlreadyCheckedIn: boolean;
+  scanCount: number;
+  isOverDuplicateLimit: boolean;
+  isExcessiveScan: boolean;
+  firstCheckInTime: string;
+} {
+  const { dayKey, periodKey, recordedBy } = params;
   const now = new Date();
   const nowTime =
     params.checkInTime ||
@@ -322,8 +348,9 @@ export async function recordVipassanaScanCheckin(params: {
   if (!reg.dailyAttendance[dayKey]) reg.dailyAttendance[dayKey] = {};
 
   const existingPeriod = reg.dailyAttendance[dayKey][periodKey];
-  const isAlreadyCheckedIn =
-    existingPeriod && (existingPeriod.status === 'PRESENT' || existingPeriod.status === 'LATE');
+  const isAlreadyCheckedIn = Boolean(
+    existingPeriod && (existingPeriod.status === 'PRESENT' || existingPeriod.status === 'LATE')
+  );
 
   // Track scan count within this specific period
   const prevCount = existingPeriod?.scanCount || (isAlreadyCheckedIn ? 1 : 0);
@@ -331,7 +358,7 @@ export async function recordVipassanaScanCheckin(params: {
   const isOverDuplicateLimit = currentScanCount > 2;
   const isExcessiveScan = currentScanCount > 3;
 
-  const newStatus = params.status || (isAlreadyCheckedIn ? existingPeriod.status : 'PRESENT');
+  const newStatus = params.status || (isAlreadyCheckedIn && existingPeriod ? existingPeriod.status : 'PRESENT');
   const checkInTime = existingPeriod?.checkInTime || nowTime;
 
   reg.dailyAttendance[dayKey][periodKey] = {
@@ -393,18 +420,148 @@ export async function recordVipassanaScanCheckin(params: {
     reg.attendedDays = Array.from(attendedSet).sort((a, b) => a - b);
   }
 
-  writeLocalJson('event_registrations.json', local);
-  await syncUpdatedRegistrationsToSheets([reg]);
-
   return {
-    success: true,
-    registration: reg,
-    isAlreadyCheckedIn: Boolean(isAlreadyCheckedIn),
+    isAlreadyCheckedIn,
     scanCount: currentScanCount,
     isOverDuplicateLimit,
     isExcessiveScan,
     firstCheckInTime: checkInTime,
   };
+}
+
+function applySpecialSessionScanMutation(
+  reg: EventRegistration,
+  params: {
+    sessionId: string;
+    mode?: 'CHECKIN' | 'BADGE' | 'BOTH';
+    checkInTime?: string;
+    recordedBy?: string;
+  }
+): {
+  isAlreadyCheckedIn: boolean;
+  firstCheckInTime: string;
+} {
+  const { sessionId, mode = 'CHECKIN', recordedBy } = params;
+  const now = new Date();
+  const nowIso = now.toISOString();
+  const nowTime =
+    params.checkInTime ||
+    `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(
+      now.getSeconds()
+    ).padStart(2, '0')}`;
+
+  if (!reg.specialSessions) reg.specialSessions = {};
+  const prev: SpecialSessionAttendanceEntry = reg.specialSessions[sessionId] || {};
+
+  const alreadyChecked =
+    mode === 'BADGE'
+      ? Boolean(prev.badgeReceived)
+      : mode === 'BOTH'
+      ? Boolean(prev.checkedIn && prev.badgeReceived)
+      : Boolean(prev.checkedIn);
+
+  const firstTime =
+    mode === 'BADGE'
+      ? prev.badgeReceivedAt || nowTime
+      : prev.checkedInAt || prev.badgeReceivedAt || nowTime;
+
+  const nextEntry: SpecialSessionAttendanceEntry = { ...prev };
+  if (mode === 'CHECKIN' || mode === 'BOTH') {
+    nextEntry.checkedIn = true;
+    nextEntry.checkedInAt = prev.checkedInAt || nowTime;
+    nextEntry.checkedInBy = prev.checkedInBy || recordedBy || 'LIVE_SCANNER';
+    nextEntry.status = prev.status || 'PRESENT';
+  }
+  if (mode === 'BADGE' || mode === 'BOTH') {
+    nextEntry.badgeReceived = true;
+    nextEntry.badgeReceivedAt = prev.badgeReceivedAt || nowTime;
+    nextEntry.badgeReceivedBy = prev.badgeReceivedBy || recordedBy || 'LIVE_SCANNER';
+  }
+
+  reg.specialSessions[sessionId] = nextEntry;
+  reg.updatedAt = nowIso;
+
+  return {
+    isAlreadyCheckedIn: alreadyChecked,
+    firstCheckInTime: firstTime,
+  };
+}
+
+export async function recordVipassanaScanCheckin(params: {
+  eventId: string;
+  studentCodeOrId: string;
+  dayKey: string;
+  periodKey: 'p1' | 'p2' | 'p3' | 'p4';
+  status?: 'PRESENT' | 'LATE' | 'SICK' | 'ABSENT';
+  checkInTime?: string;
+  recordedBy?: string;
+}): Promise<{
+  success: boolean;
+  error?: string;
+  registration?: EventRegistration;
+  isAlreadyCheckedIn?: boolean;
+  scanCount?: number;
+  isOverDuplicateLimit?: boolean;
+  isExcessiveScan?: boolean;
+  firstCheckInTime?: string;
+  sheetsSynced?: boolean;
+  syncWarning?: string;
+}> {
+  const { eventId, studentCodeOrId, dayKey, periodKey, recordedBy } = params;
+  const cleanInput = extractCleanVipassanaCode(studentCodeOrId);
+
+  if (!cleanInput) {
+    return { success: false, error: 'รหัสประจำตัวหรือรหัสลงทะเบียนไม่ถูกต้อง' };
+  }
+
+  return withRegistrationWriteLock(async () => {
+    const cleanLower = cleanInput.toLowerCase();
+    const findParticipant = (list: EventRegistration[]) =>
+      list.find(
+        (r) =>
+          r.eventId === eventId &&
+          (r.id === cleanInput ||
+            (r.groupSpecificCode && r.groupSpecificCode.trim().toLowerCase() === cleanLower) ||
+            (r.studentCode && r.studentCode.trim().toLowerCase() === cleanLower))
+      );
+
+    // Safe path: hydrates once per TTL/cold start when Sheets is active, then uses fast local JSON
+    let local = await loadRegistrationsForSafeWrite(false);
+    let reg = findParticipant(local);
+    if (!reg) {
+      local = await loadAndHydrateRegistrations();
+      reg = findParticipant(local);
+    }
+
+    if (!reg) {
+      return { success: false, error: `ไม่พบข้อมูลนิสิต (${cleanInput}) ในโครงการนี้` };
+    }
+
+    const mutation = applyVipassanaScanMutation(reg, {
+      dayKey,
+      periodKey,
+      status: params.status,
+      checkInTime: params.checkInTime,
+      recordedBy,
+    });
+
+    writeLocalJson('event_registrations.json', local);
+    const syncResult = await syncUpdatedRegistrationsToSheets([reg], {
+      columnsOnly: 'ATTENDANCE_AND_META',
+    });
+
+    return {
+      success: true,
+      registration: reg,
+      isAlreadyCheckedIn: mutation.isAlreadyCheckedIn,
+      scanCount: mutation.scanCount,
+      isOverDuplicateLimit: mutation.isOverDuplicateLimit,
+      isExcessiveScan: mutation.isExcessiveScan,
+      firstCheckInTime: mutation.firstCheckInTime,
+      sheetsSynced: syncResult.synced,
+      syncWarning: syncResult.error,
+    };
+  });
 }
 
 export interface SaveVipassanaInterviewPayload {
@@ -480,47 +637,111 @@ export async function saveVipassanaInterview(
 }
 
 export interface OfflineScanItem {
+  kind?: 'MEDITATION_4P' | 'SPECIAL_SESSION';
   studentCodeOrId: string;
-  dayKey: string;
-  periodKey: 'p1' | 'p2' | 'p3' | 'p4';
-  status: 'PRESENT' | 'LATE';
+  dayKey?: string;
+  periodKey?: 'p1' | 'p2' | 'p3' | 'p4';
+  status?: 'PRESENT' | 'LATE' | 'SICK';
+  sessionId?: string;
+  specialMode?: 'CHECKIN' | 'BADGE' | 'BOTH';
   checkInTime: string;
   scannedAt?: string;
 }
 
 export async function batchVipassanaOfflineSync(
   eventId: string,
-  items: OfflineScanItem[]
-): Promise<{ success: boolean; syncedCount: number; errors: string[] }> {
+  items: OfflineScanItem[],
+  recordedBy?: string
+): Promise<{
+  success: boolean;
+  syncedCount: number;
+  errors: string[];
+  sheetsSynced?: boolean;
+  syncWarning?: string;
+}> {
   if (!eventId || !Array.isArray(items) || items.length === 0) {
-    return { success: true, syncedCount: 0, errors: [] };
+    return { success: true, syncedCount: 0, errors: [], sheetsSynced: true };
   }
 
-  let syncedCount = 0;
-  const errors: string[] = [];
+  return withRegistrationWriteLock(async () => {
+    // Hydrate once and apply all offline items in memory, then sync to Google Sheets in ONE batch call
+    let local = await loadRegistrationsForSafeWrite(true);
+    let hasRehydrated = false;
 
-  for (const item of items) {
-    try {
-      const res = await recordVipassanaScanCheckin({
-        eventId,
-        studentCodeOrId: item.studentCodeOrId,
-        dayKey: item.dayKey,
-        periodKey: item.periodKey,
-        status: item.status,
-        checkInTime: item.checkInTime,
-        recordedBy: 'OFFLINE_SYNC',
-      });
-      if (res.success) {
-        syncedCount += 1;
-      } else {
-        errors.push(`รหัส ${item.studentCodeOrId}: ${res.error || 'ไม่สำเร็จ'}`);
+    const findParticipant = (list: EventRegistration[], cleanInput: string) => {
+      const cleanLower = cleanInput.toLowerCase();
+      return list.find(
+        (r) =>
+          r.eventId === eventId &&
+          (r.id === cleanInput ||
+            (r.groupSpecificCode && r.groupSpecificCode.trim().toLowerCase() === cleanLower) ||
+            (r.studentCode && r.studentCode.trim().toLowerCase() === cleanLower))
+      );
+    };
+
+    const updatedMap = new Map<string, EventRegistration>();
+    let syncedCount = 0;
+    const errors: string[] = [];
+
+    for (const item of items) {
+      const cleanInput = extractCleanVipassanaCode(item.studentCodeOrId);
+      if (!cleanInput) {
+        errors.push(`รหัสไม่ถูกต้อง: ${item.studentCodeOrId}`);
+        continue;
       }
-    } catch (err: unknown) {
-      errors.push(`รหัส ${item.studentCodeOrId}: ${err instanceof Error ? err.message : String(err)}`);
-    }
-  }
 
-  return { success: true, syncedCount, errors };
+      let reg = findParticipant(local, cleanInput);
+      if (!reg && !hasRehydrated) {
+        hasRehydrated = true;
+        local = await loadAndHydrateRegistrations();
+        reg = findParticipant(local, cleanInput);
+      }
+
+      if (!reg) {
+        errors.push(`รหัส ${cleanInput}: ไม่พบข้อมูลนิสิตในโครงการนี้`);
+        continue;
+      }
+
+      if (item.kind === 'SPECIAL_SESSION' && item.sessionId) {
+        applySpecialSessionScanMutation(reg, {
+          sessionId: item.sessionId,
+          mode: item.specialMode || 'CHECKIN',
+          checkInTime: item.checkInTime,
+          recordedBy: recordedBy || 'OFFLINE_SYNC',
+        });
+      } else {
+        applyVipassanaScanMutation(reg, {
+          dayKey: item.dayKey || 'day_1',
+          periodKey: item.periodKey || 'p1',
+          status: item.status || 'PRESENT',
+          checkInTime: item.checkInTime,
+          recordedBy: recordedBy || 'OFFLINE_SYNC',
+        });
+      }
+
+      updatedMap.set(reg.id, reg);
+      syncedCount += 1;
+    }
+
+    const updatedRegs = Array.from(updatedMap.values());
+    if (updatedRegs.length > 0) {
+      writeLocalJson('event_registrations.json', local);
+      const syncResult = await syncUpdatedRegistrationsToSheets(updatedRegs, {
+        columnsOnly: 'ATTENDANCE_AND_META',
+      });
+      if (!syncResult.synced) {
+        return {
+          success: false,
+          syncedCount: 0,
+          errors: [syncResult.error || 'Google Sheets sync failed'],
+          sheetsSynced: false,
+          syncWarning: syncResult.error,
+        };
+      }
+    }
+
+    return { success: true, syncedCount, errors, sheetsSynced: true };
+  });
 }
 
 export interface BatchIssueCertificatesPayload {
@@ -761,6 +982,8 @@ export async function recordSpecialSessionScanCheckin(params: {
   registration?: EventRegistration;
   isAlreadyCheckedIn?: boolean;
   firstCheckInTime?: string;
+  sheetsSynced?: boolean;
+  syncWarning?: string;
 }> {
   const { eventId, sessionId, studentCodeOrId, mode = 'CHECKIN', recordedBy } = params;
   const cleanInput = extractCleanVipassanaCode(studentCodeOrId);
@@ -769,69 +992,47 @@ export async function recordSpecialSessionScanCheckin(params: {
     return { success: false, error: 'รหัสประจำตัวหรือรหัสลงทะเบียนไม่ถูกต้อง' };
   }
 
-  const cleanLower = cleanInput.toLowerCase();
-  const findParticipant = (list: EventRegistration[]) =>
-    list.find(
-      (r) =>
-        r.eventId === eventId &&
-        (r.id === cleanInput ||
-          (r.groupSpecificCode && r.groupSpecificCode.trim().toLowerCase() === cleanLower) ||
-          (r.studentCode && r.studentCode.trim().toLowerCase() === cleanLower))
-    );
+  return withRegistrationWriteLock(async () => {
+    const cleanLower = cleanInput.toLowerCase();
+    const findParticipant = (list: EventRegistration[]) =>
+      list.find(
+        (r) =>
+          r.eventId === eventId &&
+          (r.id === cleanInput ||
+            (r.groupSpecificCode && r.groupSpecificCode.trim().toLowerCase() === cleanLower) ||
+            (r.studentCode && r.studentCode.trim().toLowerCase() === cleanLower))
+      );
 
-  let local = readLocalJson<EventRegistration[]>('event_registrations.json', []);
-  let reg = findParticipant(local);
-  if (!reg) {
-    local = await loadAndHydrateRegistrations();
-    reg = findParticipant(local);
-  }
+    let local = await loadRegistrationsForSafeWrite(false);
+    let reg = findParticipant(local);
+    if (!reg) {
+      local = await loadAndHydrateRegistrations();
+      reg = findParticipant(local);
+    }
 
-  if (!reg) {
-    return { success: false, error: `ไม่พบข้อมูลนิสิต (${cleanInput}) ในโครงการนี้` };
-  }
+    if (!reg) {
+      return { success: false, error: `ไม่พบข้อมูลนิสิต (${cleanInput}) ในโครงการนี้` };
+    }
 
-  const now = new Date();
-  const nowIso = now.toISOString();
-  const nowTime =
-    params.checkInTime ||
-    `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
+    const mutation = applySpecialSessionScanMutation(reg, {
+      sessionId,
+      mode,
+      checkInTime: params.checkInTime,
+      recordedBy,
+    });
 
-  if (!reg.specialSessions) reg.specialSessions = {};
-  const prev: SpecialSessionAttendanceEntry = reg.specialSessions[sessionId] || {};
+    writeLocalJson('event_registrations.json', local);
+    const syncResult = await syncUpdatedRegistrationsToSheets([reg], {
+      columnsOnly: 'ATTENDANCE_AND_META',
+    });
 
-  const alreadyChecked =
-    mode === 'BADGE'
-      ? Boolean(prev.badgeReceived)
-      : mode === 'BOTH'
-      ? Boolean(prev.checkedIn && prev.badgeReceived)
-      : Boolean(prev.checkedIn);
-
-  const firstTime =
-    mode === 'BADGE' ? prev.badgeReceivedAt || nowTime : prev.checkedInAt || prev.badgeReceivedAt || nowTime;
-
-  const nextEntry: SpecialSessionAttendanceEntry = { ...prev };
-  if (mode === 'CHECKIN' || mode === 'BOTH') {
-    nextEntry.checkedIn = true;
-    nextEntry.checkedInAt = prev.checkedInAt || nowTime;
-    nextEntry.checkedInBy = prev.checkedInBy || recordedBy || 'LIVE_SCANNER';
-    nextEntry.status = prev.status || 'PRESENT';
-  }
-  if (mode === 'BADGE' || mode === 'BOTH') {
-    nextEntry.badgeReceived = true;
-    nextEntry.badgeReceivedAt = prev.badgeReceivedAt || nowTime;
-    nextEntry.badgeReceivedBy = prev.badgeReceivedBy || recordedBy || 'LIVE_SCANNER';
-  }
-
-  reg.specialSessions[sessionId] = nextEntry;
-  reg.updatedAt = nowIso;
-
-  writeLocalJson('event_registrations.json', local);
-  await syncUpdatedRegistrationsToSheets([reg]);
-
-  return {
-    success: true,
-    registration: reg,
-    isAlreadyCheckedIn: alreadyChecked,
-    firstCheckInTime: firstTime,
-  };
+    return {
+      success: true,
+      registration: reg,
+      isAlreadyCheckedIn: mutation.isAlreadyCheckedIn,
+      firstCheckInTime: mutation.firstCheckInTime,
+      sheetsSynced: syncResult.synced,
+      syncWarning: syncResult.error,
+    };
+  });
 }

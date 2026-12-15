@@ -29,6 +29,7 @@ import {
   saveVipassanaInterview,
   saveSpecialSessionAttendance,
   recordSpecialSessionScanCheckin,
+  batchVipassanaOfflineSync,
 } from './vipassanaService';
 
 describe('vipassanaService', () => {
@@ -204,5 +205,61 @@ describe('vipassanaService', () => {
     expect(scan2.success).toBe(true);
     expect(scan2.isAlreadyCheckedIn).toBe(true);
     expect(scan2.firstCheckInTime).toBe('13:35:00');
+  });
+
+  it('batches mixed 4-period (including SICK) and special session offline scans cleanly without clobbering concurrent writes', async () => {
+    // Run concurrent scans across p1 & p2 to verify write lock prevents lost updates
+    await Promise.all([
+      recordVipassanaScanCheckin({
+        eventId: 'ev-vip',
+        studentCodeOrId: 'B01T01',
+        dayKey: 'day_2',
+        periodKey: 'p1',
+        status: 'PRESENT',
+        checkInTime: '04:10:00',
+      }),
+      recordVipassanaScanCheckin({
+        eventId: 'ev-vip',
+        studentCodeOrId: 'B01T01',
+        dayKey: 'day_2',
+        periodKey: 'p2',
+        status: 'LATE',
+        checkInTime: '08:25:00',
+      }),
+    ]);
+
+    expect(mockRegs[0].dailyAttendance?.day_2?.p1?.status).toBe('PRESENT');
+    expect(mockRegs[0].dailyAttendance?.day_2?.p2?.status).toBe('LATE');
+
+    // Batch offline sync with SICK status + SPECIAL_SESSION item
+    const syncRes = await batchVipassanaOfflineSync(
+      'ev-vip',
+      [
+        {
+          kind: 'MEDITATION_4P',
+          studentCodeOrId: 'B01T01',
+          dayKey: 'day_2',
+          periodKey: 'p3',
+          status: 'SICK',
+          checkInTime: '13:05:00',
+        },
+        {
+          kind: 'SPECIAL_SESSION',
+          studentCodeOrId: '6701501001',
+          sessionId: 'opening_day1',
+          specialMode: 'BOTH',
+          checkInTime: '08:45:00',
+        },
+      ],
+      'อ.ผู้ดูแล'
+    );
+
+    expect(syncRes.success).toBe(true);
+    expect(syncRes.syncedCount).toBe(2);
+    expect(mockRegs[0].dailyAttendance?.day_2?.p1?.status).toBe('PRESENT');
+    expect(mockRegs[0].dailyAttendance?.day_2?.p2?.status).toBe('LATE');
+    expect(mockRegs[0].dailyAttendance?.day_2?.p3?.status).toBe('SICK');
+    expect(mockRegs[0].specialSessions?.opening_day1?.checkedIn).toBe(true);
+    expect(mockRegs[0].specialSessions?.opening_day1?.badgeReceived).toBe(true);
   });
 });

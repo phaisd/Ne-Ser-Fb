@@ -79,8 +79,21 @@ export async function handleVipassanaAction(
       return NextResponse.json({ success: false, error: result.error }, { status: 404 });
     }
 
+    if (result.sheetsSynced === false) {
+      return NextResponse.json(
+        {
+          success: false,
+          retryable: true,
+          error: result.syncWarning || 'Google Sheets sync busy, queued for retry',
+          registration: result.registration,
+        },
+        { status: 503 }
+      );
+    }
+
     return NextResponse.json({
       success: true,
+      sheetsSynced: true,
       isAlreadyCheckedIn: result.isAlreadyCheckedIn,
       scanCount: result.scanCount,
       isOverDuplicateLimit: result.isOverDuplicateLimit,
@@ -128,8 +141,13 @@ export async function handleVipassanaAction(
   // Batch Sync Offline Scans from Live Scanner
   if (action === 'vipassana_batch_offline_sync') {
     const staffAuth = requireStaffOrInstructor(request);
+    let scannerName = staffAuth.user?.name || staffAuth.user?.email;
     if (staffAuth.response) {
-      if (!(body.recordedBy || (Array.isArray(body.items) && body.items.length > 0))) {
+      if (body.recordedBy && String(body.recordedBy).trim()) {
+        scannerName = String(body.recordedBy).trim();
+      } else if (Array.isArray(body.items) && body.items.length > 0) {
+        scannerName = 'OFFLINE_SYNC';
+      } else {
         return staffAuth.response;
       }
     }
@@ -139,7 +157,19 @@ export async function handleVipassanaAction(
       return NextResponse.json({ success: false, error: 'ข้อมูลไม่ถูกต้อง' }, { status: 400 });
     }
 
-    const result = await batchVipassanaOfflineSync(eventId, items);
+    const result = await batchVipassanaOfflineSync(eventId, items, scannerName);
+    if (!result.success || result.sheetsSynced === false) {
+      return NextResponse.json(
+        {
+          success: false,
+          retryable: true,
+          error: result.syncWarning || 'Google Sheets sync busy, will retry',
+          data: result,
+        },
+        { status: 503 }
+      );
+    }
+
     return NextResponse.json({
       success: true,
       data: result,
@@ -266,8 +296,21 @@ export async function handleVipassanaAction(
       return NextResponse.json({ success: false, error: result.error }, { status: 404 });
     }
 
+    if (result.sheetsSynced === false) {
+      return NextResponse.json(
+        {
+          success: false,
+          retryable: true,
+          error: result.syncWarning || 'Google Sheets sync busy, queued for retry',
+          registration: result.registration,
+        },
+        { status: 503 }
+      );
+    }
+
     return NextResponse.json({
       success: true,
+      sheetsSynced: true,
       isAlreadyCheckedIn: result.isAlreadyCheckedIn,
       firstCheckInTime: result.firstCheckInTime,
       registration: result.registration,

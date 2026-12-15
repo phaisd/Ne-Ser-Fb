@@ -16,6 +16,8 @@ import {
   autoDetectPeriod,
 } from './types';
 import { resolveEventSpecialSessions } from '../specialSessionsHelpers';
+import { computeEventTotalDays } from '../attendanceEvalHelpers';
+import { computeCurrentEventDayNumber } from '../seat-map/types';
 
 function extractCleanScanCode(rawCode: string): string {
   let clean = String(rawCode || '').trim();
@@ -94,18 +96,34 @@ export function useVipassanaLiveScanner({
     }
   }, [isOpen, initialSpecialSessionId, specialSessions]);
 
-  const [selectedDayNumber, setSelectedDayNumber] = useState<number>(1);
+  const computeDefaultDayNumber = useCallback(() => {
+    const totalDays = computeEventTotalDays(event.startDate, event.endDate, 12);
+    return computeCurrentEventDayNumber(event.startDate, totalDays);
+  }, [event.startDate, event.endDate]);
+
+  const [selectedDayNumber, setSelectedDayNumber] = useState<number>(() =>
+    computeCurrentEventDayNumber(
+      event.startDate,
+      computeEventTotalDays(event.startDate, event.endDate, 12)
+    )
+  );
   const [selectedPeriod, setSelectedPeriod] = useState<PeriodKey>(autoDetectPeriod);
   const [statusMode, setStatusMode] = useState<'PRESENT' | 'LATE' | 'SICK'>('PRESENT');
   const [soundEnabled, setSoundEnabled] = useState(true);
+
+  useEffect(() => {
+    if (isOpen) {
+      setSelectedDayNumber(computeDefaultDayNumber());
+      setSelectedPeriod(autoDetectPeriod());
+    }
+  }, [isOpen, event.id, computeDefaultDayNumber]);
 
   // Policy & Late threshold configuration
   const [evalMode, setEvalMode] = useState<'AUTO' | 'MANUAL'>('AUTO');
   const [lateGraceMinutes, setLateGraceMinutes] = useState<number>(15);
   const [showConfigDrawer, setShowConfigDrawer] = useState<boolean>(false);
-  const [isToolbarCollapsed, setIsToolbarCollapsed] = useState<boolean>(() =>
-    typeof window !== 'undefined' ? window.innerWidth < 768 : false
-  );
+  // Keep 4-period / special session selector visible by default on both mobile & desktop
+  const [isToolbarCollapsed, setIsToolbarCollapsed] = useState<boolean>(false);
   const [showAdvancedControls, setShowAdvancedControls] = useState<boolean>(false);
   // Lock Screen / Kiosk Mode (Enabled by default to prevent accidental exit when placing phone down)
   const [isScreenLocked, setIsScreenLocked] = useState<boolean>(true);
@@ -254,32 +272,26 @@ export function useVipassanaLiveScanner({
     }>
   >([]);
 
-  const [lastFeedback, setLastFeedback] = useState<{
-    type: 'SUCCESS' | 'WARN' | 'ERROR';
-    message: string;
-    student?: EventRegistration;
-    time?: string;
-    isDuplicate?: boolean;
-    scanCount?: number;
-    isOverDuplicateLimit?: boolean;
-    firstCheckInTime?: string;
-    scannedCode?: string;
-    status?: 'PRESENT' | 'LATE' | 'SICK';
-    badgeTitle?: string;
-    badgeTitleEn?: string;
-    subNote?: string;
-    subNoteEn?: string;
-    isEnglish?: boolean;
-  } | null>(null);
+  const [lastFeedback, setLastFeedback] = useState<ScannerFeedback | null>(null);
 
-  // Camera states
-  const [isCameraActive, setIsCameraActive] = useState(false);
+  // Camera states (auto-activate rear camera on mobile/tablet so scanning starts right away)
+  const [isCameraActive, setIsCameraActive] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 1024 : false
+  );
   const [cameraFacing, setCameraFacing] = useState<'environment' | 'user'>('environment');
   const [cameraError, setCameraError] = useState<string | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const scanThrottleRef = useRef<number>(0);
+  const lastScannedCodeRef = useRef<string>('');
+  const lastScannedCodeTsRef = useRef<number>(0);
+
+  useEffect(() => {
+    if (isOpen && typeof window !== 'undefined' && window.innerWidth < 1024) {
+      setIsCameraActive(true);
+    }
+  }, [isOpen]);
 
   // Group Advisor (พระพี่เลี้ยง) States
   const [selectedGroup, setSelectedGroup] = useState<number | 'ALL'>('ALL');
@@ -323,20 +335,35 @@ export function useVipassanaLiveScanner({
     });
   }, [uniqueRegistrations, selectedGroup, checklistSearch]);
 
-  // Offline Cache Queue State
+  // Offline Cache Queue State (Supports both 4-Period including SICK & Special Sessions)
   const OFFLINE_QUEUE_KEY = `vipassana_scanner_offline_queue_${event.id}`;
-  const [offlineQueue, setOfflineQueue] = useState<
-    Array<{
-      studentCodeOrId: string;
-      dayKey: string;
-      periodKey: PeriodKey;
-      status: 'PRESENT' | 'LATE';
-      checkInTime: string;
-      scannedAt: string;
-      studentName?: string;
-    }>
-  >([]);
+  interface OfflineQueueItem {
+    kind?: 'MEDITATION_4P' | 'SPECIAL_SESSION';
+    studentCodeOrId: string;
+    dayKey?: string;
+    periodKey?: PeriodKey;
+    status?: 'PRESENT' | 'LATE' | 'SICK';
+    sessionId?: string;
+    specialMode?: SpecialScanActionMode;
+    checkInTime: string;
+    scannedAt: string;
+    studentName?: string;
+  }
+  const [offlineQueue, setOfflineQueue] = useState<OfflineQueueItem[]>([]);
   const [isSyncingOffline, setIsSyncingOffline] = useState(false);
+
+  const enqueueOfflineItem = useCallback(
+    (item: OfflineQueueItem) => {
+      setOfflineQueue((prev) => {
+        const nextQueue = [...prev, item];
+        try {
+          localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(nextQueue));
+        } catch {}
+        return nextQueue;
+      });
+    },
+    [OFFLINE_QUEUE_KEY]
+  );
 
   // Scanner Officer Name (อาจารย์ผู้ดูแล / เจ้าหน้าที่ ที่สแกนตรวจเช็ค)
   const [scannerOfficerName, setScannerOfficerName] = useState<string>(() => {
@@ -437,9 +464,23 @@ export function useVipassanaLiveScanner({
       }
 
       const data = await res.json();
-      if (data.success) {
-        setOfflineQueue([]);
-        localStorage.removeItem(OFFLINE_QUEUE_KEY);
+      if (res.ok && data.success) {
+        const syncedKeys = new Set(
+          itemsToSync.map((it: OfflineQueueItem) => `${it.studentCodeOrId}::${it.scannedAt}`)
+        );
+        setOfflineQueue((prev) => {
+          const remaining = prev.filter(
+            (it) => !syncedKeys.has(`${it.studentCodeOrId}::${it.scannedAt}`)
+          );
+          try {
+            if (remaining.length === 0) {
+              localStorage.removeItem(OFFLINE_QUEUE_KEY);
+            } else {
+              localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(remaining));
+            }
+          } catch {}
+          return remaining;
+        });
         if (onCheckInRecorded) onCheckInRecorded();
       }
     } catch (e) {
@@ -477,56 +518,77 @@ export function useVipassanaLiveScanner({
     }
   }, [isOpen, isSubmitting, lastFeedback]);
 
-  // Helper to post to /api/events with automatic mobile 401/403 session recovery
-  const postEventActionWithRecovery = useCallback(async (payload: Record<string, unknown>) => {
-    let res = await fetch('/api/events', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    });
+  // Helper to post to /api/events with AbortController timeout & automatic mobile 401/403 session recovery
+  const postEventActionWithRecovery = useCallback(
+    async (payload: Record<string, unknown>, timeoutMs = 8000) => {
+      const fetchWithTimeout = async (url: string, body: Record<string, unknown>) => {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeoutMs);
+        try {
+          return await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body),
+            signal: controller.signal,
+          });
+        } finally {
+          clearTimeout(timer);
+        }
+      };
 
-    if (res.status === 401 || res.status === 403) {
-      const localUser = getAuthUser();
-      if (localUser && (localUser.email || localUser.id)) {
-        await fetch('/api/auth', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
+      let res = await fetchWithTimeout('/api/events', payload);
+
+      if (res.status === 401 || res.status === 403) {
+        const localUser = getAuthUser();
+        if (localUser && (localUser.email || localUser.id)) {
+          await fetchWithTimeout('/api/auth', {
             action: 'sync-session',
             email: localUser.email,
             gmail: localUser.gmail,
             id: localUser.id,
             rememberMe: true,
-          }),
-        });
-        res = await fetch('/api/events', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
-        });
+          });
+          res = await fetchWithTimeout('/api/events', payload);
+        }
       }
-    }
 
-    return res.json();
-  }, []);
+      const data = await res.json();
+      if (!res.ok && data && typeof data === 'object') {
+        return { ...data, success: false, httpStatus: res.status };
+      }
+      return data;
+    },
+    []
+  );
 
   // Handle Scan Submission (Instant Optimistic UI < 0.1s + Background Sync + Offline Fallback)
   const processScanCode = useCallback(
-    async (codeToProcess: string) => {
+    async (codeToProcess: string, isManual = false) => {
       const cleanCode = extractCleanScanCode(codeToProcess);
       if (
         !cleanCode ||
         isSubmittingRef.current ||
         kioskStateRef.current === 'SAVING' ||
-        kioskStateRef.current === 'SUCCESS_COOLDOWN'
+        (!isManual && kioskStateRef.current === 'SUCCESS_COOLDOWN')
       ) {
         return;
       }
 
-      // Throttle rapid repeated triggers
+      // Throttle rapid repeated triggers & protect against holding the same badge in front of the lens
       const nowTs = Date.now();
-      if (nowTs - scanThrottleRef.current < 1500) return;
+      const cleanLower = cleanCode.toLowerCase();
+      if (!isManual) {
+        if (nowTs - scanThrottleRef.current < 1500) return;
+        if (
+          cleanLower === lastScannedCodeRef.current &&
+          nowTs - lastScannedCodeTsRef.current < 4000
+        ) {
+          return;
+        }
+      }
       scanThrottleRef.current = nowTs;
+      lastScannedCodeRef.current = cleanLower;
+      lastScannedCodeTsRef.current = nowTs;
 
       setInputCode('');
 
@@ -535,9 +597,10 @@ export function useVipassanaLiveScanner({
         now.getMinutes()
       ).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
       let targetStatus: 'PRESENT' | 'LATE' | 'SICK' = 'PRESENT';
-      let lateNote = '';
+      let lateNoteTh = '';
+      let lateNoteEn = '';
 
-      const localMatch = registrationLookup.get(cleanCode.toLowerCase());
+      const localMatch = registrationLookup.get(cleanLower);
 
       // =========================================================================
       // FAST OPTIMISTIC PATH (< 0.1s): Student already in preloaded registrations
@@ -595,12 +658,25 @@ export function useVipassanaLiveScanner({
               : effectiveMode === 'BADGE'
               ? 'รับบัตรคล้องคอ'
               : 'เข้าร่วมกิจกรรม';
+          const actionLabelEn =
+            effectiveMode === 'BOTH'
+              ? 'Badge + Check-in'
+              : effectiveMode === 'BADGE'
+              ? 'Badge Pickup'
+              : 'Session Check-in';
 
           setLastFeedback({
             type: isDuplicate ? 'WARN' : 'SUCCESS',
-            message: isDuplicate
+            message: isEng
+              ? isDuplicate
+                ? `ℹ️ Already recorded: ${localMatch.studentName} (${firstTime})`
+                : `✓ ${actionLabelEn} Recorded: ${localMatch.studentName}`
+              : isDuplicate
               ? `ℹ️ บันทึกแล้ว: ${localMatch.studentName} (${firstTime} น.)`
               : `✓ ${actionLabelTh}สำเร็จ: ${localMatch.studentName}`,
+            messageEn: isDuplicate
+              ? `ℹ️ Already recorded: ${localMatch.studentName} (${firstTime})`
+              : `✓ ${actionLabelEn} Recorded: ${localMatch.studentName}`,
             student: localMatch,
             time: checkInTime,
             isDuplicate,
@@ -611,11 +687,13 @@ export function useVipassanaLiveScanner({
               : `✓ ${actionLabelTh}เรียบร้อย • เชิญท่านต่อไป`,
             badgeTitleEn: isDuplicate
               ? 'ℹ️ Already Recorded • Next, please'
-              : '✓ Special Session Recorded • Next, please',
+              : `✓ ${actionLabelEn} Done • Next, please`,
             subNote: isDuplicate
               ? `${activeSpecialSession.title} (${firstTime} น.)`
               : `${activeSpecialSession.title}`,
-            subNoteEn: activeSpecialSession.title,
+            subNoteEn: isDuplicate
+              ? `${activeSpecialSession.title} (${firstTime})`
+              : activeSpecialSession.title,
             isEnglish: isEng,
           });
 
@@ -644,7 +722,7 @@ export function useVipassanaLiveScanner({
             kioskStateRef.current = 'READY';
           }, 1500);
 
-          // Persist to server & Google Sheets in background
+          // Persist to server & Google Sheets in background; auto-queue to offline cache on network/quota failure
           void postEventActionWithRecovery({
             action: 'special_session_scan_checkin',
             eventId: event.id,
@@ -653,9 +731,23 @@ export function useVipassanaLiveScanner({
             mode: effectiveMode,
             checkInTime,
             recordedBy: scannerOfficerName.trim() || undefined,
-          }).catch((err) => {
-            console.warn('Background special session scan sync error:', err);
-          });
+          })
+            .then((data) => {
+              if (!data?.success) {
+                throw new Error(data?.error || 'Special session sync returned unsuccessful');
+              }
+            })
+            .catch(() => {
+              enqueueOfflineItem({
+                kind: 'SPECIAL_SESSION',
+                studentCodeOrId: cleanCode,
+                sessionId: activeSpecialSession.id,
+                specialMode: effectiveMode,
+                checkInTime,
+                scannedAt: new Date().toISOString(),
+                studentName: localMatch.studentName,
+              });
+            });
           return;
         }
 
@@ -669,7 +761,8 @@ export function useVipassanaLiveScanner({
 
           if (diffMinutes > lateGraceMinutes) {
             targetStatus = 'LATE';
-            lateNote = ` (สาย +${diffMinutes} นาที / เกณฑ์ ${lateGraceMinutes} นาที)`;
+            lateNoteTh = ` (สาย +${diffMinutes} นาที / เกณฑ์ ${lateGraceMinutes} นาที)`;
+            lateNoteEn = ` (+${diffMinutes} min late / ${lateGraceMinutes}m grace)`;
           } else {
             targetStatus = 'PRESENT';
           }
@@ -730,57 +823,75 @@ export function useVipassanaLiveScanner({
         let subNote = '';
         let subNoteEn = '';
         let msg = '';
+        let msgEn = '';
 
         if (isExcessive) {
           badgeTitle = '🚨 ไม่ตั้งใจปฏิบัติ (สแกนเกิน 3 ครั้ง)';
           badgeTitleEn = '🚨 Unmindful Flag (>3 Scans)';
           subNote = `สแกนซ้ำผิดปกติ ${scanCount} ครั้งในรอบนี้`;
           subNoteEn = `Flagged: Unmindful Practice (${scanCount} scans in session)`;
+          msgEn = `🚨 Flagged: Unmindful Practice (${localMatch.studentName} scanned #${scanCount})`;
           msg = isEng
-            ? `🚨 Flagged: Unmindful Practice (${localMatch.studentName} scanned #${scanCount})`
+            ? msgEn
             : `🚨 บันทึก: ไม่ตั้งใจปฏิบัติ! (${localMatch.studentName} สแกนซ้ำเกิน 3 ครั้ง • ครั้งที่ ${scanCount})`;
         } else if (isOverDuplicateLimit) {
           badgeTitle = `⚠️ สแกนซ้ำครั้งที่ ${scanCount} • เชิญท่านต่อไป`;
           badgeTitleEn = `⚠️ Repeated Scan #${scanCount} • Next, please`;
           subNote = `สแกนซ้ำเกิน 2 ครั้ง • เชิญท่านต่อไป`;
           subNoteEn = `Repeated scan • Next participant, please`;
+          msgEn = `⚠️ Repeated Scan #${scanCount}: ${localMatch.studentName} • Next, please`;
           msg = isEng
-            ? `⚠️ Repeated Scan #${scanCount}: ${localMatch.studentName} • Next, please`
+            ? msgEn
             : `⚠️ บันทึกว่าสแกนซ้ำ (ครั้งที่ ${scanCount}): ${localMatch.studentName} • เชิญท่านต่อไป`;
         } else if (isDuplicate) {
           badgeTitle = 'ℹ️ เช็คชื่อแล้ว • เชิญท่านต่อไป';
           badgeTitleEn = 'ℹ️ Already Checked • Next, please';
           subNote = `เช็คชื่อไปแล้วเมื่อ ${firstCheckInTime} น. • เชิญท่านต่อไป`;
           subNoteEn = `Already checked at ${firstCheckInTime} • Next, please`;
+          msgEn = `ℹ️ Already checked: ${localMatch.studentName} (${firstCheckInTime}) • Next, please`;
           msg = isEng
-            ? `ℹ️ Already checked: ${localMatch.studentName} (${firstCheckInTime}) • Next, please`
+            ? msgEn
             : `ℹ️ เช็คชื่อแล้ว: ${localMatch.studentName} (${firstCheckInTime} น.) • เชิญท่านต่อไป`;
         } else if (targetStatus === 'LATE') {
           badgeTitle = '⚠️ เรียบร้อย (มาสาย) • เชิญท่านต่อไป';
           badgeTitleEn = '⚠️ Recorded (Late) • Next, please';
           subNote = `บันทึกเวลาปฏิบัติธรรมเรียบร้อย • เชิญท่านต่อไป`;
           subNoteEn = `Attendance recorded (Late) • Next participant, please`;
+          msgEn = `⚠️ Recorded (Late): ${localMatch.studentName}${lateNoteEn} • Next, please`;
           msg = isEng
-            ? `⚠️ Recorded (Late): ${localMatch.studentName}${lateNote} • Next, please`
-            : `⚠️ เรียบร้อย (มาสาย): ${localMatch.studentName}${lateNote} • เชิญท่านต่อไป`;
+            ? msgEn
+            : `⚠️ เรียบร้อย (มาสาย): ${localMatch.studentName}${lateNoteTh} • เชิญท่านต่อไป`;
+        } else if (targetStatus === 'SICK') {
+          badgeTitle = '🩺 บันทึกสถานะ ลา/ป่วย • เชิญท่านต่อไป';
+          badgeTitleEn = '🩺 Recorded (Sick/Leave) • Next, please';
+          subNote = `บันทึกสถานะลา/ป่วยเรียบร้อย`;
+          subNoteEn = `Sick / Leave status recorded`;
+          msgEn = `🩺 Recorded (Sick/Leave): ${localMatch.studentName} • Next, please`;
+          msg = isEng
+            ? msgEn
+            : `🩺 บันทึก ลา/ป่วย: ${localMatch.studentName} • เชิญท่านต่อไป`;
         } else {
           badgeTitle = '✓ เรียบร้อย • เชิญท่านต่อไป';
           badgeTitleEn = '✓ Done • Next, please';
           subNote = `บันทึกเวลาเข้าปฏิบัติธรรมเรียบร้อย • เชิญท่านต่อไป`;
           subNoteEn = `Attendance recorded successfully • Next participant, please`;
+          msgEn = `✓ Done! ${localMatch.studentName} • Next, please`;
           msg = isEng
-            ? `✓ Done! ${localMatch.studentName} • Next, please`
+            ? msgEn
             : `✓ เรียบร้อย • เชิญท่านต่อไป: ${localMatch.studentName}`;
         }
 
         if (isWrongGroup) {
+          msgEn += ` ⚠️ (Note: Belongs to Group ${regGroup || '-'})`;
           msg += isEng
-            ? ` ⚠️ (Note: Student belongs to Group ${regGroup || '-'})`
+            ? ` ⚠️ (Note: Belongs to Group ${regGroup || '-'})`
             : ` ⚠️ (สังเกต: นิสิตสังกัดกลุ่มที่ ${regGroup || '-'})`;
         }
 
         setLastFeedback({
-          type: isOverDuplicateLimit
+          type: isExcessive
+            ? 'ERROR'
+            : isOverDuplicateLimit
             ? 'WARN'
             : isDuplicate
             ? 'WARN'
@@ -788,11 +899,13 @@ export function useVipassanaLiveScanner({
             ? 'WARN'
             : 'SUCCESS',
           message: msg,
+          messageEn: msgEn,
           student: localMatch,
           time: checkInTime,
           isDuplicate,
           scanCount,
           isOverDuplicateLimit,
+          isExcessive,
           firstCheckInTime,
           status: targetStatus,
           badgeTitle,
@@ -830,7 +943,7 @@ export function useVipassanaLiveScanner({
           kioskStateRef.current = 'READY';
         }, 1500);
 
-        // Persist to server & Google Sheets in background; auto-queue to offline cache if network fails
+        // Persist to server & Google Sheets in background; auto-queue to offline cache if network/quota fails
         void postEventActionWithRecovery({
           action: 'vipassana_scan_checkin',
           eventId: event.id,
@@ -847,21 +960,15 @@ export function useVipassanaLiveScanner({
             }
           })
           .catch(() => {
-            const offlineItem = {
+            enqueueOfflineItem({
+              kind: 'MEDITATION_4P',
               studentCodeOrId: cleanCode,
               dayKey,
               periodKey: selectedPeriod,
-              status: (targetStatus === 'SICK' ? 'PRESENT' : targetStatus) as 'PRESENT' | 'LATE',
+              status: targetStatus,
               checkInTime,
               scannedAt: new Date().toISOString(),
               studentName: localMatch.studentName,
-            };
-            setOfflineQueue((prev) => {
-              const nextQueue = [...prev, offlineItem];
-              try {
-                localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(nextQueue));
-              } catch {}
-              return nextQueue;
             });
           });
         return;
@@ -882,7 +989,7 @@ export function useVipassanaLiveScanner({
             ? specialScanAction
             : 'CHECKIN';
 
-          const payload = {
+          const data = await postEventActionWithRecovery({
             action: 'special_session_scan_checkin',
             eventId: event.id,
             sessionId: activeSpecialSession.id,
@@ -890,37 +997,7 @@ export function useVipassanaLiveScanner({
             mode: effectiveMode,
             checkInTime,
             recordedBy: scannerOfficerName.trim() || undefined,
-          };
-
-          let res = await fetch('/api/events', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload),
           });
-
-          if (res.status === 401 || res.status === 403) {
-            const localUser = getAuthUser();
-            if (localUser && (localUser.email || localUser.id)) {
-              await fetch('/api/auth', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                  action: 'sync-session',
-                  email: localUser.email,
-                  gmail: localUser.gmail,
-                  id: localUser.id,
-                  rememberMe: true,
-                }),
-              });
-              res = await fetch('/api/events', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload),
-              });
-            }
-          }
-
-          const data = await res.json();
 
           if (data.success && data.registration) {
             const rawReg: EventRegistration = data.registration;
@@ -955,23 +1032,38 @@ export function useVipassanaLiveScanner({
                 : effectiveMode === 'BADGE'
                 ? 'รับบัตรคล้องคอ'
                 : 'เข้าร่วมกิจกรรม';
+            const actionLabelEn =
+              effectiveMode === 'BOTH'
+                ? 'Badge + Check-in'
+                : effectiveMode === 'BADGE'
+                ? 'Badge Pickup'
+                : 'Session Check-in';
 
             const badgeTitle = isDuplicate
               ? 'ℹ️ บันทึกในรอบนี้ไปแล้ว • เชิญท่านต่อไป'
               : `✓ ${actionLabelTh}เรียบร้อย • เชิญท่านต่อไป`;
             const badgeTitleEn = isDuplicate
               ? 'ℹ️ Already Recorded • Next, please'
-              : '✓ Special Session Recorded • Next, please';
+              : `✓ ${actionLabelEn} Done • Next, please`;
             const subNote = isDuplicate
               ? `${activeSpecialSession.title} (${data.firstCheckInTime || checkInTime} น.)`
               : `${activeSpecialSession.title}`;
-            const subNoteEn = activeSpecialSession.title;
+            const subNoteEn = isDuplicate
+              ? `${activeSpecialSession.title} (${data.firstCheckInTime || checkInTime})`
+              : activeSpecialSession.title;
 
             setLastFeedback({
               type: isDuplicate ? 'WARN' : 'SUCCESS',
-              message: isDuplicate
+              message: isEng
+                ? isDuplicate
+                  ? `ℹ️ Already recorded: ${reg.studentName} (${data.firstCheckInTime || checkInTime})`
+                  : `✓ ${actionLabelEn} Recorded: ${reg.studentName}`
+                : isDuplicate
                 ? `ℹ️ บันทึกแล้ว: ${reg.studentName} (${data.firstCheckInTime || checkInTime} น.)`
                 : `✓ ${actionLabelTh}สำเร็จ: ${reg.studentName}`,
+              messageEn: isDuplicate
+                ? `ℹ️ Already recorded: ${reg.studentName} (${data.firstCheckInTime || checkInTime})`
+                : `✓ ${actionLabelEn} Recorded: ${reg.studentName}`,
               student: reg,
               time: checkInTime,
               isDuplicate,
@@ -1009,17 +1101,18 @@ export function useVipassanaLiveScanner({
             cooldownTimerRef.current = setTimeout(() => {
               setKioskState('READY');
               kioskStateRef.current = 'READY';
-            }, 1800);
+            }, 1500);
           } else {
             if (soundEnabled) playBeep('ERROR');
             triggerHaptic('ERROR');
             setLastFeedback({
               type: 'ERROR',
               message: `❌ ไม่พบรหัสนิสิต (${cleanCode}) • กรุณาติดต่อเจ้าหน้าที่`,
+              messageEn: `❌ Student ID (${cleanCode}) not found • Please contact staff`,
               badgeTitle: '❌ ไม่พบรหัสนิสิต • ติดต่อเจ้าหน้าที่',
               badgeTitleEn: '❌ Not Found • Contact Staff',
               subNote: `รหัส ${cleanCode} ไม่มีในทะเบียนโครงการ`,
-              subNoteEn: `Code ${cleanCode} not registered`,
+              subNoteEn: `Code ${cleanCode} is not registered in this event`,
               scannedCode: cleanCode,
             });
             setKioskState('ERROR_COOLDOWN');
@@ -1042,7 +1135,8 @@ export function useVipassanaLiveScanner({
 
           if (diffMinutes > lateGraceMinutes) {
             targetStatus = 'LATE';
-            lateNote = ` (สาย +${diffMinutes} นาที / เกณฑ์ ${lateGraceMinutes} นาที)`;
+            lateNoteTh = ` (สาย +${diffMinutes} นาที / เกณฑ์ ${lateGraceMinutes} นาที)`;
+            lateNoteEn = ` (+${diffMinutes} min late / ${lateGraceMinutes}m grace)`;
           } else {
             targetStatus = 'PRESENT';
           }
@@ -1050,54 +1144,16 @@ export function useVipassanaLiveScanner({
           targetStatus = statusMode;
         }
 
-        let res = await fetch('/api/events', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            action: 'vipassana_scan_checkin',
-            eventId: event.id,
-            studentCodeOrId: cleanCode,
-            dayKey,
-            periodKey: selectedPeriod,
-            status: targetStatus,
-            checkInTime,
-            recordedBy: scannerOfficerName.trim() || undefined,
-          }),
+        const data = await postEventActionWithRecovery({
+          action: 'vipassana_scan_checkin',
+          eventId: event.id,
+          studentCodeOrId: cleanCode,
+          dayKey,
+          periodKey: selectedPeriod,
+          status: targetStatus,
+          checkInTime,
+          recordedBy: scannerOfficerName.trim() || undefined,
         });
-
-        // Auto-recover session on mobile if 401/403
-        if (res.status === 401 || res.status === 403) {
-          const localUser = getAuthUser();
-          if (localUser && (localUser.email || localUser.id)) {
-            await fetch('/api/auth', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                action: 'sync-session',
-                email: localUser.email,
-                gmail: localUser.gmail,
-                id: localUser.id,
-                rememberMe: true,
-              }),
-            });
-            res = await fetch('/api/events', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                action: 'vipassana_scan_checkin',
-                eventId: event.id,
-                studentCodeOrId: cleanCode,
-                dayKey,
-                periodKey: selectedPeriod,
-                status: targetStatus,
-                checkInTime,
-                recordedBy: scannerOfficerName.trim() || undefined,
-              }),
-            });
-          }
-        }
-
-        const data = await res.json();
 
         if (data.success && data.registration) {
           const rawReg: EventRegistration = data.registration;
@@ -1128,64 +1184,80 @@ export function useVipassanaLiveScanner({
           let subNote = '';
           let subNoteEn = '';
           let msg = '';
+          let msgEn = '';
 
           if (isExcessive) {
             badgeTitle = '🚨 ไม่ตั้งใจปฏิบัติ (สแกนเกิน 3 ครั้ง)';
             badgeTitleEn = '🚨 Unmindful Flag (>3 Scans)';
             subNote = `สแกนซ้ำผิดปกติ ${scanCount} ครั้งในรอบนี้`;
             subNoteEn = `Flagged: Unmindful Practice (${scanCount} scans in session)`;
+            msgEn = `🚨 Flagged: Unmindful Practice (${reg.studentName} scanned #${scanCount})`;
             msg = isEng
-              ? `🚨 Flagged: Unmindful Practice (${reg.studentName} scanned #${scanCount})`
+              ? msgEn
               : `🚨 บันทึก: ไม่ตั้งใจปฏิบัติ! (${reg.studentName} สแกนซ้ำเกิน 3 ครั้ง • ครั้งที่ ${scanCount})`;
           } else if (isOverDuplicateLimit) {
             badgeTitle = `⚠️ สแกนซ้ำครั้งที่ ${scanCount} • เชิญท่านต่อไป`;
             badgeTitleEn = `⚠️ Repeated Scan #${scanCount} • Next, please`;
             subNote = `สแกนซ้ำเกิน 2 ครั้ง • เชิญท่านต่อไป`;
             subNoteEn = `Repeated scan • Next participant, please`;
+            msgEn = `⚠️ Repeated Scan #${scanCount}: ${reg.studentName} • Next, please`;
             msg = isEng
-              ? `⚠️ Repeated Scan #${scanCount}: ${reg.studentName} • Next, please`
+              ? msgEn
               : `⚠️ บันทึกว่าสแกนซ้ำ (ครั้งที่ ${scanCount}): ${reg.studentName} • เชิญท่านต่อไป`;
           } else if (isDuplicate) {
             badgeTitle = 'ℹ️ เช็คชื่อแล้ว • เชิญท่านต่อไป';
             badgeTitleEn = 'ℹ️ Already Checked • Next, please';
             subNote = `เช็คชื่อไปแล้วเมื่อ ${data.firstCheckInTime || checkInTime} น. • เชิญท่านต่อไป`;
             subNoteEn = `Already checked at ${data.firstCheckInTime || checkInTime} • Next, please`;
+            msgEn = `ℹ️ Already checked: ${reg.studentName} (${data.firstCheckInTime || checkInTime}) • Next, please`;
             msg = isEng
-              ? `ℹ️ Already checked: ${reg.studentName} (${data.firstCheckInTime || checkInTime}) • Next, please`
+              ? msgEn
               : `ℹ️ เช็คชื่อแล้ว: ${reg.studentName} (${data.firstCheckInTime || checkInTime} น.) • เชิญท่านต่อไป`;
           } else if (targetStatus === 'LATE') {
             badgeTitle = '⚠️ เรียบร้อย (มาสาย) • เชิญท่านต่อไป';
             badgeTitleEn = '⚠️ Recorded (Late) • Next, please';
             subNote = `บันทึกเวลาปฏิบัติธรรมเรียบร้อย • เชิญท่านต่อไป`;
             subNoteEn = `Attendance recorded (Late) • Next participant, please`;
+            msgEn = `⚠️ Recorded (Late): ${reg.studentName}${lateNoteEn} • Next, please`;
             msg = isEng
-              ? `⚠️ Recorded (Late): ${reg.studentName}${lateNote} • Next, please`
-              : `⚠️ เรียบร้อย (มาสาย): ${reg.studentName}${lateNote} • เชิญท่านต่อไป`;
+              ? msgEn
+              : `⚠️ เรียบร้อย (มาสาย): ${reg.studentName}${lateNoteTh} • เชิญท่านต่อไป`;
           } else {
             badgeTitle = '✓ เรียบร้อย • เชิญท่านต่อไป';
             badgeTitleEn = '✓ Done • Next, please';
             subNote = `บันทึกเวลาเข้าปฏิบัติธรรมเรียบร้อย • เชิญท่านต่อไป`;
             subNoteEn = `Attendance recorded successfully • Next participant, please`;
+            msgEn = `✓ Done! ${reg.studentName} • Next, please`;
             msg = isEng
-              ? `✓ Done! ${reg.studentName} • Next, please`
+              ? msgEn
               : `✓ เรียบร้อย • เชิญท่านต่อไป: ${reg.studentName}`;
           }
 
           if (isWrongGroup) {
-            const wrongMsg = isEng
-              ? ` ⚠️ (Note: Student belongs to Group ${regGroup || '-'})`
+            msgEn += ` ⚠️ (Note: Belongs to Group ${regGroup || '-'})`;
+            msg += isEng
+              ? ` ⚠️ (Note: Belongs to Group ${regGroup || '-'})`
               : ` ⚠️ (สังเกต: นิสิตสังกัดกลุ่มที่ ${regGroup || '-'})`;
-            msg += wrongMsg;
           }
 
           setLastFeedback({
-            type: isOverDuplicateLimit ? 'WARN' : isDuplicate ? 'WARN' : targetStatus === 'LATE' ? 'WARN' : 'SUCCESS',
+            type: isExcessive
+              ? 'ERROR'
+              : isOverDuplicateLimit
+              ? 'WARN'
+              : isDuplicate
+              ? 'WARN'
+              : targetStatus === 'LATE'
+              ? 'WARN'
+              : 'SUCCESS',
             message: msg,
+            messageEn: msgEn,
             student: reg,
             time: checkInTime,
             isDuplicate,
             scanCount,
             isOverDuplicateLimit,
+            isExcessive,
             firstCheckInTime: data.firstCheckInTime,
             status: targetStatus,
             badgeTitle,
@@ -1219,14 +1291,14 @@ export function useVipassanaLiveScanner({
             onCheckInRecorded();
           }
 
-          // Pacing cooldown: Show recorded notification for 1.8s then switch back to READY
+          // Pacing cooldown: Show recorded notification for 1.5s then switch back to READY
           setKioskState('SUCCESS_COOLDOWN');
           kioskStateRef.current = 'SUCCESS_COOLDOWN';
           if (cooldownTimerRef.current) clearTimeout(cooldownTimerRef.current);
           cooldownTimerRef.current = setTimeout(() => {
             setKioskState('READY');
             kioskStateRef.current = 'READY';
-          }, 1800);
+          }, 1500);
         } else {
           if (soundEnabled) playBeep('ERROR');
           triggerHaptic('ERROR');
@@ -1238,6 +1310,7 @@ export function useVipassanaLiveScanner({
           setLastFeedback({
             type: 'ERROR',
             message: `❌ ไม่พบรหัสนิสิต (${cleanCode}) • กรุณาติดต่อเจ้าหน้าที่`,
+            messageEn: `❌ Student ID (${cleanCode}) not found • Please contact staff`,
             badgeTitle: notFoundTitle,
             badgeTitleEn: notFoundTitleEn,
             subNote: notFoundSub,
@@ -1253,32 +1326,27 @@ export function useVipassanaLiveScanner({
             kioskStateRef.current = 'READY';
           }, 2200);
         }
-      } catch (err: unknown) {
+      } catch {
         // Fallback to offline queue if practitioner is found in local uniqueRegistrations prop
         const localReg = uniqueRegistrations.find(
           (r) =>
-            r.studentCode?.toLowerCase() === cleanCode.toLowerCase() ||
-            (r.groupSpecificCode && r.groupSpecificCode.toLowerCase() === cleanCode.toLowerCase()) ||
+            r.studentCode?.toLowerCase() === cleanLower ||
+            (r.groupSpecificCode && r.groupSpecificCode.toLowerCase() === cleanLower) ||
             r.id === cleanCode
         );
 
         if (localReg) {
           const isEng = isEnglishPractitioner(localReg);
-          const offlineItem = {
+          enqueueOfflineItem({
+            kind: 'MEDITATION_4P',
             studentCodeOrId: cleanCode,
             dayKey,
             periodKey: selectedPeriod,
-            status: (targetStatus === 'SICK' ? 'PRESENT' : targetStatus) as 'PRESENT' | 'LATE',
+            status: targetStatus,
             checkInTime,
             scannedAt: new Date().toISOString(),
             studentName: localReg.studentName,
-          };
-
-          const nextQueue = [...offlineQueue, offlineItem];
-          setOfflineQueue(nextQueue);
-          try {
-            localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(nextQueue));
-          } catch {}
+          });
 
           if (soundEnabled) playBeep('SUCCESS');
           triggerHaptic(targetStatus === 'LATE' ? 'WARN' : 'SUCCESS');
@@ -1288,6 +1356,7 @@ export function useVipassanaLiveScanner({
             message: isEng
               ? `✓ Done (Offline Saved): ${localReg.studentName} • Next, please`
               : `✓ บันทึกเรียบร้อย (โหมดออฟไลน์): ${localReg.studentName} • เชิญท่านต่อไป`,
+            messageEn: `✓ Done (Offline Saved): ${localReg.studentName} • Next, please`,
             student: localReg,
             time: checkInTime,
             status: targetStatus,
@@ -1321,7 +1390,7 @@ export function useVipassanaLiveScanner({
           cooldownTimerRef.current = setTimeout(() => {
             setKioskState('READY');
             kioskStateRef.current = 'READY';
-          }, 1800);
+          }, 1500);
         } else {
           if (soundEnabled) playBeep('ERROR');
           triggerHaptic('ERROR');
@@ -1333,6 +1402,7 @@ export function useVipassanaLiveScanner({
           setLastFeedback({
             type: 'ERROR',
             message: `⚠️ กรุณาสแกนใหม่ (ถือใกล้/นิ่งขึ้น) หรือ ติดต่อเจ้าหน้าที่`,
+            messageEn: `⚠️ Scan failed or code (${cleanCode}) not found • Please try again or contact staff`,
             badgeTitle: notFoundTitle,
             badgeTitleEn: notFoundTitleEn,
             subNote: notFoundSub,
@@ -1351,9 +1421,12 @@ export function useVipassanaLiveScanner({
       } finally {
         setIsSubmitting(false);
         isSubmittingRef.current = false;
-        setTimeout(() => {
-          inputRef.current?.focus();
-        }, 100);
+        // Desktop-only focus for USB barcode guns — NEVER pop up mobile on-screen keyboard!
+        if (typeof window !== 'undefined' && window.innerWidth >= 1024) {
+          setTimeout(() => {
+            inputRef.current?.focus();
+          }, 100);
+        }
       }
     },
     [
@@ -1366,8 +1439,7 @@ export function useVipassanaLiveScanner({
       uniqueRegistrations,
       registrationLookup,
       postEventActionWithRecovery,
-      offlineQueue,
-      OFFLINE_QUEUE_KEY,
+      enqueueOfflineItem,
       evalMode,
       periodPolicies,
       lateGraceMinutes,
@@ -1380,15 +1452,21 @@ export function useVipassanaLiveScanner({
     ]
   );
 
+  // Keep ref pointing to latest processScanCode so camera decode loop never restarts per scan
+  const processScanCodeRef = useRef(processScanCode);
+  useEffect(() => {
+    processScanCodeRef.current = processScanCode;
+  }, [processScanCode]);
+
   // Form Submit handler
   const handleFormSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (inputCode.trim()) {
-      processScanCode(inputCode.trim());
+      void processScanCode(inputCode.trim(), true);
     }
   };
 
-  // Quick status override for Group Advisor Checklist (Optimistic + Background Sync)
+  // Quick status override for Group Advisor Checklist (Optimistic + Background Sync + Offline Fallback)
   const handleOverrideStudentStatus = async (
     studentCode: string,
     newStatus: 'PRESENT' | 'LATE' | 'SICK'
@@ -1430,9 +1508,24 @@ export function useVipassanaLiveScanner({
         status: newStatus,
         checkInTime,
         recordedBy: scannerOfficerName.trim() || undefined,
-      }).catch((e) => {
-        console.error('Failed to override status:', e);
-      });
+      })
+        .then((data) => {
+          if (!data?.success) {
+            throw new Error(data?.error || 'Override sync returned unsuccessful');
+          }
+        })
+        .catch(() => {
+          enqueueOfflineItem({
+            kind: 'MEDITATION_4P',
+            studentCodeOrId: studentCode,
+            dayKey,
+            periodKey: selectedPeriod,
+            status: newStatus,
+            checkInTime,
+            scannedAt: new Date().toISOString(),
+            studentName: localTarget?.studentName,
+          });
+        });
     } catch (e) {
       console.error('Failed to override status:', e);
     }
@@ -1519,7 +1612,7 @@ export function useVipassanaLiveScanner({
           if (detector) {
             const barcodes = await detector.detect(videoRef.current);
             if (barcodes.length > 0 && barcodes[0].rawValue) {
-              processScanCode(barcodes[0].rawValue);
+              void processScanCodeRef.current(barcodes[0].rawValue, false);
             }
           } else {
             // 2. Fallback to jsQR via hidden canvas (iOS Safari, older tablets, etc.)
@@ -1543,7 +1636,7 @@ export function useVipassanaLiveScanner({
                   inversionAttempts: 'dontInvert',
                 });
                 if (code && code.data) {
-                  processScanCode(code.data);
+                  void processScanCodeRef.current(code.data, false);
                 }
               }
             }
@@ -1565,7 +1658,7 @@ export function useVipassanaLiveScanner({
       isStopped = true;
       cancelAnimationFrame(animId);
     };
-  }, [isCameraActive, isOpen, processScanCode]);
+  }, [isCameraActive, isOpen]);
 
   // Statistics for current period (scoped to selectedGroup if filtered)
   const stats = useMemo(() => {

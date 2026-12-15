@@ -202,7 +202,7 @@ export function VipassanaLiveScannerModal({
             checklistSearch={checklistSearch}
             setChecklistSearch={setChecklistSearch}
             onOverrideStudentStatus={handleOverrideStudentStatus}
-            onProcessScanCode={processScanCode}
+            onProcessScanCode={(code) => void processScanCode(code, true)}
             isSubmitting={isSubmitting}
           />
         </div>

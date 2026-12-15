@@ -193,6 +193,21 @@ export default function AdminConsolePage() {
   // Load Data function definition (hoisted for hooks)
   const loadData = () => {
     setLoading(true);
+    // Prioritize /api/events independently so mobile QR deep-links (action=SCAN, INTERVIEW, SEAT_INSPECT)
+    // open the scanner modal immediately without waiting for the other 8 admin endpoints!
+    fetch('/api/events')
+      .then((res) => res.json())
+      .then((evtRes) => {
+        if (evtRes && evtRes.success) {
+          setEventsList(evtRes.events || []);
+          setEventRegistrationsList(evtRes.registrations || []);
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        setEventsLoaded(true);
+      });
+
     Promise.all([
       fetch('/api/certificates').then((res) => res.json()),
       fetch('/api/students').then((res) => res.json()),
@@ -202,9 +217,8 @@ export default function AdminConsolePage() {
       fetch('/api/users').then((res) => res.json()),
       fetch('/api/system-settings').then((res) => res.json()),
       fetch('/api/sheets-sync').then((res) => res.json()),
-      fetch('/api/events').then((res) => res.json()),
     ])
-      .then(([reqRes, stdRes, crsRes, ttbRes, attRes, usrRes, setRes, shtRes, evtRes]) => {
+      .then(([reqRes, stdRes, crsRes, ttbRes, attRes, usrRes, setRes, shtRes]) => {
         if (reqRes.success) adminCerts.setRequests(reqRes.data);
         if (stdRes.success) {
           setStudentsList(stdRes.data);
@@ -306,13 +320,8 @@ export default function AdminConsolePage() {
         }
         if (setRes.success && setRes.data) adminSettings.setSettings(setRes.data);
         if (shtRes) setSheetStatus(shtRes);
-        if (evtRes && evtRes.success) {
-          setEventsList(evtRes.events || []);
-          setEventRegistrationsList(evtRes.registrations || []);
-        }
       })
       .finally(() => {
-        setEventsLoaded(true);
         setLoading(false);
       });
   };

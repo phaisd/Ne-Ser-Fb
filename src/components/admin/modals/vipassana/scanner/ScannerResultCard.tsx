@@ -17,202 +17,171 @@ export const ScannerResultCard: React.FC<ScannerResultCardProps> = ({
   kioskState,
   lastFeedback,
 }) => {
+  const isErrorResult = Boolean(lastFeedback?.isExcessive || lastFeedback?.type === 'ERROR');
+  const isWarnResult = Boolean(
+    !isErrorResult &&
+      (lastFeedback?.isOverDuplicateLimit ||
+        lastFeedback?.isDuplicate ||
+        lastFeedback?.type === 'WARN' ||
+        lastFeedback?.status === 'LATE')
+  );
+
   return (
     <>
-      {/* KIOSK LIVE READINESS & RESULT BANNER */}
+      {/* COMPACT KIOSK LIVE STATUS STRIP (Single-line status indicator — zero duplication with result card below) */}
       {kioskState === 'SAVING' ? (
-        <div className="bg-blue-50 border-2 border-blue-400/90 rounded-2xl p-3 sm:p-3.5 flex items-center gap-3 shadow-xs animate-pulse">
-          <div className="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-xs">
-            <RefreshCw className="w-5 h-5 animate-spin" />
+        <div className="bg-blue-50 border-2 border-blue-400/90 rounded-2xl px-3 py-2.5 flex items-center gap-2.5 shadow-xs animate-pulse">
+          <div className="w-8 h-8 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+            <RefreshCw className="w-4 h-4 animate-spin" />
           </div>
           <div className="min-w-0 flex-1">
-            <div className="text-xs font-bold text-blue-700">กำลังประมวลผล • Processing</div>
-            <div className="text-sm sm:text-base font-black text-blue-950">
+            <div className="text-[11px] font-bold text-blue-700">กำลังประมวลผล • Processing</div>
+            <div className="text-xs sm:text-sm font-black text-blue-950">
               ⏳ กำลังบันทึกข้อมูล... • Saving...
             </div>
           </div>
         </div>
       ) : kioskState === 'SUCCESS_COOLDOWN' && lastFeedback ? (
         <div
-          className={`border-2 rounded-2xl p-3 sm:p-3.5 flex items-center justify-between gap-3 shadow-md transition-all animate-in zoom-in-95 ${
-            lastFeedback.isOverDuplicateLimit
-              ? 'bg-gradient-to-r from-orange-500 via-amber-500 to-orange-600 text-white border-orange-300'
-              : lastFeedback.isDuplicate
-              ? 'bg-gradient-to-r from-amber-500 via-yellow-500 to-amber-600 text-white border-amber-200'
-              : 'bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 text-white border-emerald-300'
+          className={`border-2 rounded-2xl px-3 py-2 flex items-center justify-between gap-2 shadow-sm transition-all animate-in fade-in ${
+            isErrorResult
+              ? 'bg-gradient-to-r from-rose-600 to-red-700 text-white border-rose-300'
+              : lastFeedback.isOverDuplicateLimit
+              ? 'bg-gradient-to-r from-orange-500 to-orange-600 text-white border-orange-300'
+              : isWarnResult
+              ? 'bg-gradient-to-r from-amber-500 to-amber-600 text-white border-amber-200'
+              : 'bg-gradient-to-r from-emerald-600 to-teal-700 text-white border-emerald-300'
           }`}
         >
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-11 h-11 rounded-xl bg-white/20 backdrop-blur-xs flex items-center justify-center shrink-0 font-black text-white text-xl shadow-xs">
-              {lastFeedback.isOverDuplicateLimit ? '⚠️' : '✓'}
-            </div>
-            <div className="min-w-0">
-              <div className="text-[11px] sm:text-xs font-black tracking-wide uppercase opacity-95 flex items-center gap-1.5 flex-wrap">
-                <span>
-                  {lastFeedback.isEnglish
-                    ? lastFeedback.badgeTitleEn || lastFeedback.badgeTitle
-                    : lastFeedback.badgeTitle}
-                </span>
-                {lastFeedback.isEnglish && (
-                  <span className="bg-white/25 text-white text-[10px] font-black px-1.5 py-0.2 rounded">
-                    INTER / EN
-                  </span>
-                )}
-              </div>
-              <div className="text-base sm:text-lg font-black truncate">
-                {lastFeedback.student?.studentName || lastFeedback.message}
-              </div>
-              <div className="text-xs opacity-95 font-mono flex items-center gap-x-2 gap-y-0.5 flex-wrap mt-0.5">
-                <span className="font-bold">
-                  {lastFeedback.isEnglish ? 'ID:' : 'รหัส:'} {lastFeedback.student?.studentCode}
-                </span>
-                {lastFeedback.student?.yearLevel && (
-                  <span className="font-sans font-bold bg-black/20 px-1.5 py-0.2 rounded">
-                    {lastFeedback.isEnglish
-                      ? `Year ${lastFeedback.student.yearLevel}`
-                      : `ชั้นปีที่ ${lastFeedback.student.yearLevel}`}
-                  </span>
-                )}
-                {lastFeedback.student?.groupNumber && (
-                  <span className="font-sans">
-                    •{' '}
-                    {lastFeedback.isEnglish
-                      ? `Group ${lastFeedback.student.groupNumber}`
-                      : `กลุ่ม ${lastFeedback.student.groupNumber}`}
-                  </span>
-                )}
-                {lastFeedback.student?.seatNumber && (
-                  <span className="font-sans">
-                    •{' '}
-                    {lastFeedback.isEnglish
-                      ? `Seat ${lastFeedback.student.seatNumber}`
-                      : `ที่นั่ง ${lastFeedback.student.seatNumber}`}
-                  </span>
-                )}
-              </div>
-              {lastFeedback.student?.major && (
-                <div className="text-[11.5px] opacity-95 font-sans font-semibold mt-0.5 break-words">
-                  {lastFeedback.isEnglish ? 'Major:' : 'สาขาวิชา:'} {lastFeedback.student.major}
-                </div>
-              )}
-            </div>
-          </div>
-          <div className="text-right shrink-0 pl-2">
-            <span className="text-[11px] font-mono font-extrabold bg-black/25 px-2.5 py-1 rounded-lg inline-block">
-              {lastFeedback.time} {lastFeedback.isEnglish ? '' : 'น.'}
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="w-7 h-7 rounded-lg bg-white/20 flex items-center justify-center shrink-0 font-black text-sm">
+              {isErrorResult ? '🚨' : isWarnResult ? '⚠️' : '✓'}
             </span>
-            <div className="text-[10px] font-black mt-1 text-emerald-100 flex items-center justify-end gap-1">
-              <span>{lastFeedback.isEnglish ? '👉 Next, please' : '👉 เชิญท่านต่อไป'}</span>
-            </div>
-          </div>
-        </div>
-      ) : kioskState === 'ERROR_COOLDOWN' ? (
-        <div className="bg-rose-50 border-2 border-rose-400 rounded-2xl p-3 flex items-center gap-3 shadow-xs">
-          <div className="w-10 h-10 rounded-xl bg-rose-600 text-white flex items-center justify-center shrink-0 font-black">
-            <X className="w-5 h-5" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <div className="text-xs font-bold text-rose-700">
-              {lastFeedback?.isEnglish
-                ? lastFeedback.badgeTitleEn || lastFeedback.message
-                : lastFeedback?.badgeTitle || lastFeedback?.message || '✗ ไม่พบข้อมูลนิสิต'}
-            </div>
-            {lastFeedback?.subNote && (
-              <div className="text-xs text-rose-700 font-semibold mt-0.5">
+            <div className="min-w-0">
+              <div className="text-xs font-black truncate">
+                {lastFeedback.isEnglish
+                  ? lastFeedback.badgeTitleEn || lastFeedback.badgeTitle
+                  : lastFeedback.badgeTitle}
+              </div>
+              <div className="text-[10.5px] opacity-90 truncate">
                 {lastFeedback.isEnglish
                   ? lastFeedback.subNoteEn || lastFeedback.subNote
                   : lastFeedback.subNote}
               </div>
-            )}
+            </div>
+          </div>
+          <span className="text-[10.5px] font-black bg-black/25 px-2 py-1 rounded-lg shrink-0 whitespace-nowrap">
+            {lastFeedback.isEnglish ? '👉 Next, please' : '👉 เชิญท่านต่อไป'}
+          </span>
+        </div>
+      ) : kioskState === 'ERROR_COOLDOWN' ? (
+        <div className="bg-rose-600 text-white border-2 border-rose-300 rounded-2xl px-3 py-2 flex items-center justify-between gap-2 shadow-sm">
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="w-7 h-7 rounded-lg bg-white/20 flex items-center justify-center shrink-0">
+              <X className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-xs font-black truncate">
+                {lastFeedback?.badgeTitle || '❌ ไม่พบรหัสนิสิต • ติดต่อเจ้าหน้าที่'}
+              </div>
+              <div className="text-[10.5px] text-rose-100 font-bold truncate">
+                {lastFeedback?.badgeTitleEn || '❌ Not Found • Please Contact Staff'}
+              </div>
+            </div>
           </div>
         </div>
       ) : (
         /* KIOSK READY STATE */
-        <div className="bg-emerald-50 border-2 border-emerald-400/80 rounded-2xl p-3 sm:p-3.5 flex items-center justify-between gap-2 shadow-xs transition-all">
-          <div className="flex items-center gap-3">
-            <span className="relative flex h-4 w-4 shrink-0">
+        <div className="bg-emerald-50 border-2 border-emerald-400/80 rounded-2xl px-3 py-2.5 flex items-center justify-between gap-2 shadow-xs transition-all">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="relative flex h-3.5 w-3.5 shrink-0">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-4 w-4 bg-emerald-600"></span>
+              <span className="relative inline-flex rounded-full h-3.5 w-3.5 bg-emerald-600"></span>
             </span>
-            <div>
-              <div className="text-emerald-950 font-black text-sm sm:text-base flex items-center gap-2">
+            <div className="min-w-0">
+              <div className="text-emerald-950 font-black text-xs sm:text-sm flex items-center gap-1.5 flex-wrap">
                 <span>🟢 พร้อมสแกนคนต่อไป</span>
-                <span className="text-emerald-700 font-bold text-xs sm:text-sm">
+                <span className="text-emerald-700 font-bold text-[11px] sm:text-xs">
                   • Ready for next
                 </span>
-                <span className="text-[10px] font-bold px-2 py-0.2 rounded-full bg-emerald-200 text-emerald-900">
+                <span className="text-[9.5px] font-bold px-1.5 py-0.2 rounded-full bg-emerald-200 text-emerald-900">
                   AUTO
                 </span>
               </div>
-              <p className="text-[11.5px] text-emerald-700 font-medium">
-                นำ QR Code บนป้ายคล้องคอมาแสดงที่กล้อง (ระยะ 15-20 ซม.) • Hold badge to camera
+              <p className="text-[11px] text-emerald-700 font-medium leading-snug">
+                ส่อง QR บนป้ายคล้องคอ (ระยะ 15-20 ซม.) • Hold badge QR to camera
               </p>
             </div>
           </div>
           <div className="text-right shrink-0 hidden sm:block">
             <span className="text-[11px] font-bold px-2.5 py-1 rounded-xl bg-white border border-emerald-300 text-emerald-800 shadow-2xs">
-              เว้นระยะ 1.8 วิ/คน
+              เว้นระยะ 1.5 วิ/คน
             </span>
           </div>
         </div>
       )}
 
-      {/* FULL LIVE FEEDBACK CARD */}
+      {/* UNIFIED LIVE FEEDBACK CARD (Readable Thai & English for both Success and Error) */}
       {lastFeedback && (
         <div
-          className={`p-4 sm:p-5 rounded-2xl border-2 transition-all animate-in fade-in slide-in-from-top-2 duration-200 shadow-md ${
-            lastFeedback.isOverDuplicateLimit
+          className={`p-3.5 sm:p-4 rounded-2xl border-2 transition-all animate-in fade-in slide-in-from-top-2 duration-200 shadow-md ${
+            isErrorResult
+              ? 'bg-gradient-to-r from-rose-50 via-red-50 to-white border-rose-400 text-rose-950'
+              : lastFeedback.isOverDuplicateLimit
               ? 'bg-gradient-to-r from-orange-50 via-amber-50 to-white border-orange-400 text-orange-950'
-              : lastFeedback.type === 'SUCCESS'
-              ? 'bg-gradient-to-r from-emerald-50 via-teal-50 to-white border-emerald-400 text-emerald-950'
-              : lastFeedback.type === 'WARN'
+              : isWarnResult
               ? 'bg-gradient-to-r from-amber-50 via-orange-50 to-white border-amber-400 text-amber-950'
-              : 'bg-gradient-to-r from-rose-50 via-red-50 to-white border-rose-400 text-rose-950'
+              : 'bg-gradient-to-r from-emerald-50 via-teal-50 to-white border-emerald-400 text-emerald-950'
           }`}
         >
-          <div className="flex items-start gap-3.5">
+          <div className="flex items-start gap-3">
             <div
-              className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 shadow-sm ${
-                lastFeedback.isOverDuplicateLimit
+              className={`w-10 h-10 sm:w-12 sm:h-12 rounded-2xl flex items-center justify-center shrink-0 shadow-sm ${
+                isErrorResult
+                  ? 'bg-rose-600 text-white'
+                  : lastFeedback.isOverDuplicateLimit
                   ? 'bg-orange-600 text-white'
-                  : lastFeedback.type === 'SUCCESS'
-                  ? 'bg-emerald-600 text-white'
-                  : lastFeedback.type === 'WARN'
+                  : isWarnResult
                   ? 'bg-amber-500 text-white'
-                  : 'bg-rose-600 text-white'
+                  : 'bg-emerald-600 text-white'
               }`}
             >
-              {lastFeedback.isOverDuplicateLimit ? (
-                <AlertTriangle className="w-7 h-7" />
-              ) : lastFeedback.type === 'SUCCESS' ? (
-                <CheckCircle2 className="w-7 h-7" />
-              ) : lastFeedback.type === 'WARN' ? (
-                <AlertTriangle className="w-7 h-7" />
+              {isErrorResult ? (
+                <X className="w-6 h-6 sm:w-7 sm:h-7" />
+              ) : isWarnResult ? (
+                <AlertTriangle className="w-6 h-6 sm:w-7 sm:h-7" />
               ) : (
-                <X className="w-7 h-7" />
+                <CheckCircle2 className="w-6 h-6 sm:w-7 sm:h-7" />
               )}
             </div>
 
             <div className="flex-1 space-y-1.5 min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
+              <div className="flex items-center gap-1.5 flex-wrap">
                 <span
-                  className={`px-2.5 py-0.5 rounded-full text-xs font-black shadow-2xs ${
-                    lastFeedback.isOverDuplicateLimit
+                  className={`px-2.5 py-0.5 rounded-full text-[11px] sm:text-xs font-black shadow-2xs ${
+                    isErrorResult
+                      ? 'bg-rose-700 text-white'
+                      : lastFeedback.isOverDuplicateLimit
                       ? 'bg-orange-700 text-white'
-                      : lastFeedback.type === 'SUCCESS'
-                      ? 'bg-emerald-700 text-white'
-                      : lastFeedback.type === 'WARN'
+                      : isWarnResult
                       ? 'bg-amber-600 text-white'
-                      : 'bg-rose-700 text-white'
+                      : 'bg-emerald-700 text-white'
                   }`}
                 >
-                  {lastFeedback.isEnglish
-                    ? lastFeedback.badgeTitleEn || lastFeedback.badgeTitle
-                    : lastFeedback.badgeTitle}
+                  {lastFeedback.student
+                    ? lastFeedback.isEnglish
+                      ? lastFeedback.badgeTitleEn || lastFeedback.badgeTitle
+                      : lastFeedback.badgeTitle
+                    : lastFeedback.badgeTitle || '❌ ไม่พบข้อมูล'}
                 </span>
+                {!lastFeedback.student && lastFeedback.badgeTitleEn && (
+                  <span className="px-2 py-0.5 rounded-full text-[10.5px] font-black bg-rose-100 text-rose-900 border border-rose-300">
+                    {lastFeedback.badgeTitleEn}
+                  </span>
+                )}
                 {lastFeedback.isEnglish && (
                   <span className="bg-indigo-100 text-indigo-900 border border-indigo-200 text-[10px] font-black px-2 py-0.5 rounded-full shadow-2xs">
-                    ENGLISH PROGRAM / INTER
+                    INTER / EN
                   </span>
                 )}
                 {lastFeedback.time && (
@@ -225,9 +194,16 @@ export const ScannerResultCard: React.FC<ScannerResultCardProps> = ({
                 )}
               </div>
 
-              <div className="font-black text-base sm:text-lg text-slate-900 leading-tight">
+              <div className="font-black text-sm sm:text-base text-slate-900 leading-snug break-words">
                 {lastFeedback.message}
               </div>
+
+              {/* Always show English companion line on errors (and bilingual sub-note when helpful) */}
+              {!lastFeedback.student && (lastFeedback.messageEn || lastFeedback.subNoteEn) && (
+                <div className="text-xs font-bold text-rose-800 leading-snug break-words">
+                  {lastFeedback.messageEn || lastFeedback.subNoteEn}
+                </div>
+              )}
 
               {lastFeedback.student && (
                 <div className="space-y-1.5 pt-1 text-xs text-slate-700">
@@ -258,13 +234,14 @@ export const ScannerResultCard: React.FC<ScannerResultCardProps> = ({
                         {lastFeedback.isEnglish ? 'Major' : 'สาขาวิชา'}
                       </span>
                       <span className="font-bold text-slate-900 text-xs sm:text-sm break-words">
-                        {lastFeedback.student.major || 'คณะพุทธศาสตร์'}
+                        {lastFeedback.student.major ||
+                          (lastFeedback.isEnglish ? 'Faculty of Buddhism' : 'คณะพุทธศาสตร์')}
                       </span>
                     </div>
                   </div>
 
                   {/* Secondary badges */}
-                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                     {lastFeedback.student.groupSpecificCode && (
                       <span className="px-2 py-0.5 rounded-md bg-purple-800 text-white font-black font-mono shadow-xs">
                         {lastFeedback.student.groupSpecificCode}
@@ -285,8 +262,9 @@ export const ScannerResultCard: React.FC<ScannerResultCardProps> = ({
                       </span>
                     )}
                     {lastFeedback.student.vasa && (
-                      <span>
-                        พรรษา: <strong>{lastFeedback.student.vasa}</strong>
+                      <span className="font-semibold">
+                        {lastFeedback.isEnglish ? 'Vassa:' : 'พรรษา:'}{' '}
+                        <strong>{lastFeedback.student.vasa}</strong>
                       </span>
                     )}
                   </div>
@@ -294,9 +272,18 @@ export const ScannerResultCard: React.FC<ScannerResultCardProps> = ({
               )}
 
               {lastFeedback.scannedCode && !lastFeedback.student && (
-                <div className="text-xs text-rose-700 font-mono pt-0.5">
-                  รหัสที่ตรวจจับได้: <strong>{lastFeedback.scannedCode}</strong>{' '}
-                  (กรุณาตรวจสอบว่านิสิตได้ลงทะเบียนในโครงการนี้หรือไม่)
+                <div className="text-xs text-rose-700 font-mono pt-1 space-y-0.5 bg-white/75 rounded-xl p-2 border border-rose-200">
+                  <div>
+                    รหัสที่ตรวจจับได้ / Scanned Code: <strong>{lastFeedback.scannedCode}</strong>
+                  </div>
+                  <div className="font-sans text-[11px] text-rose-800">
+                    {lastFeedback.subNote || 'กรุณาตรวจสอบว่านิสิตได้ลงทะเบียนในโครงการนี้หรือไม่'}
+                  </div>
+                  {lastFeedback.subNoteEn && (
+                    <div className="font-sans text-[11px] text-rose-700">
+                      {lastFeedback.subNoteEn}
+                    </div>
+                  )}
                 </div>
               )}
             </div>

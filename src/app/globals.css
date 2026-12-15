@@ -90,6 +90,15 @@
 .dark .text-slate-800 {
   color: #f8fafc !important;
 }
+/* Preserve dark text contrast on bright solid amber/emerald pills & buttons in Dark Mode */
+.dark .bg-amber-400.text-slate-950,
+.dark .bg-amber-300.text-slate-950,
+.dark .bg-amber-500.text-slate-950,
+.dark .bg-emerald-400.text-slate-950,
+.dark .bg-emerald-400.text-slate-900,
+.dark .bg-emerald-500.text-slate-950 {
+  color: #020617 !important;
+}
 .dark .text-slate-700 {
   color: #e2e8f0 !important;
 }

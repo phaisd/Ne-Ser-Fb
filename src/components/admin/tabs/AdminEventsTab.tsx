@@ -354,6 +354,8 @@ export const AdminEventsTab: React.FC<AdminEventsTabProps> = ({
         setVipassanaScannerEvent(null);
         setVipassanaInterviewEvent(null);
         setVipassanaModalEvent(null);
+        setVipassanaSeatingEvent(null);
+        setVipassanaSeatScannerEvent(null);
       }
     };
 

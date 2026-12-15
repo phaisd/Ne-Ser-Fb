@@ -23,11 +23,13 @@ export interface ScannerRecentItem {
 export interface ScannerFeedback {
   type: 'SUCCESS' | 'WARN' | 'ERROR';
   message: string;
+  messageEn?: string;
   student?: EventRegistration;
   time?: string;
   isDuplicate?: boolean;
   scanCount?: number;
   isOverDuplicateLimit?: boolean;
+  isExcessive?: boolean;
   firstCheckInTime?: string;
   scannedCode?: string;
   status?: 'PRESENT' | 'LATE' | 'SICK';

@@ -621,7 +621,7 @@ export const VipassanaSeatScannerModal: React.FC<VipassanaSeatScannerModalProps>
                 ) : (
                   <span className="px-3 py-1 rounded-full bg-slate-950/85 border border-emerald-500/70 text-emerald-300 text-[11px] font-black flex items-center gap-1.5 shadow-lg pointer-events-none">
                     <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
-                    <span>🟢 พร้อมสแกนคนต่อไป</span>
+                    <span>🟢 พร้อมสแกนคนต่อไป • Ready for next</span>
                   </span>
                 )}
               </div>
@@ -659,11 +659,16 @@ export const VipassanaSeatScannerModal: React.FC<VipassanaSeatScannerModalProps>
         {/* Result Feedback Display Area */}
         <div className="p-3 sm:p-4 flex-1 overflow-y-auto space-y-2.5 bg-slate-50">
           {errorMessage && (
-            <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl flex items-center gap-2.5 text-rose-800 animate-in fade-in">
-              <AlertTriangle className="w-5 h-5 text-rose-600 shrink-0" />
-              <div className="min-w-0">
-                <div className="font-extrabold text-xs sm:text-sm">ไม่พบข้อมูล</div>
+            <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl flex items-start gap-2.5 text-rose-800 animate-in fade-in">
+              <AlertTriangle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
+              <div className="min-w-0 space-y-0.5">
+                <div className="font-extrabold text-xs sm:text-sm">
+                  ไม่พบข้อมูล / Record Not Found
+                </div>
                 <div className="text-xs break-words">{errorMessage}</div>
+                <div className="text-[11px] text-rose-700 font-medium">
+                  Please try scanning again or contact staff desk.
+                </div>
               </div>
             </div>
           )}
@@ -681,8 +686,8 @@ export const VipassanaSeatScannerModal: React.FC<VipassanaSeatScannerModalProps>
                 >
                   <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
                   {scannedResult.isAlreadyCheckedIn
-                    ? 'เช็คชื่อซ้ำ (เข้าที่นั่งแล้ว)'
-                    : 'เช็คชื่อเข้าที่นั่งสำเร็จ!'}
+                    ? 'เช็คชื่อซ้ำ • Already Checked In'
+                    : 'เช็คชื่อเข้าที่นั่งสำเร็จ! • Seat Checked In!'}
                 </span>
                 <div className="flex items-center gap-2 text-[11px] text-slate-500 font-mono">
                   {scannedResult.syncStatus === 'SYNCING' ? (
@@ -691,13 +696,13 @@ export const VipassanaSeatScannerModal: React.FC<VipassanaSeatScannerModalProps>
                       บันทึก...
                     </span>
                   ) : scannedResult.syncStatus === 'FAILED' ? (
-                    <span className="text-amber-600 font-sans font-semibold">⚠ บันทึกไม่สำเร็จ</span>
+                    <span className="text-amber-600 font-sans font-semibold">⚠ บันทึกไม่สำเร็จ • Retry</span>
                   ) : (
-                    <span className="text-emerald-600 font-sans font-semibold">✓ บันทึกแล้ว</span>
+                    <span className="text-emerald-600 font-sans font-semibold">✓ บันทึกแล้ว • Saved</span>
                   )}
                   <span className="flex items-center gap-0.5">
                     <Clock className="w-3 h-3" />
-                    {scannedResult.timestamp} น.
+                    {scannedResult.timestamp}
                   </span>
                 </div>
               </div>
@@ -708,23 +713,23 @@ export const VipassanaSeatScannerModal: React.FC<VipassanaSeatScannerModalProps>
                   หมายเลขที่นั่งของคุณ (YOUR SEAT)
                 </div>
                 <div className="text-3xl sm:text-5xl font-black tracking-tight text-white drop-shadow-md">
-                  {scannedResult.registration.seatNumber || 'ยังไม่กำหนด'}
+                  {scannedResult.registration.seatNumber || 'ยังไม่กำหนด / TBA'}
                 </div>
                 <div className="text-xs sm:text-sm font-bold text-emerald-100 mt-0.5">
-                  {scannedResult.registration.seatZone || 'โซนมาตรฐาน'}
+                  {scannedResult.registration.seatZone || 'โซนมาตรฐาน / Standard Zone'}
                 </div>
               </div>
 
-              {/* Participant Details (Mobile-optimized: Student ID, Year Level, Major clearly visible) */}
+              {/* Participant Details (Mobile-optimized & Bilingual: Student ID, Year Level, Major clearly visible) */}
               <div className="grid grid-cols-2 gap-2 text-xs">
                 <div className="col-span-2 p-2 bg-slate-50 rounded-lg border border-slate-100">
-                  <div className="text-slate-500 text-[10.5px]">ชื่อ - ฉายา / สกุล:</div>
+                  <div className="text-slate-500 text-[10.5px]">ชื่อ - ฉายา / Name:</div>
                   <div className="font-extrabold text-slate-900 text-sm sm:text-base break-words">
                     {scannedResult.registration.studentName}
                   </div>
                 </div>
                 <div className="p-2 bg-emerald-50/70 rounded-lg border border-emerald-200/80">
-                  <div className="text-emerald-700 text-[10.5px] font-semibold">รหัสนิสิต:</div>
+                  <div className="text-emerald-700 text-[10.5px] font-semibold">รหัสนิสิต / ID:</div>
                   <div className="font-extrabold text-slate-900 font-mono text-xs sm:text-sm break-all">
                     {scannedResult.registration.studentCode}
                     {scannedResult.registration.groupSpecificCode && (
@@ -735,24 +740,24 @@ export const VipassanaSeatScannerModal: React.FC<VipassanaSeatScannerModalProps>
                   </div>
                 </div>
                 <div className="p-2 bg-indigo-50/70 rounded-lg border border-indigo-200/80">
-                  <div className="text-indigo-700 text-[10.5px] font-semibold">ชั้นปี:</div>
+                  <div className="text-indigo-700 text-[10.5px] font-semibold">ชั้นปี / Year:</div>
                   <div className="font-extrabold text-indigo-950 text-xs sm:text-sm">
                     {scannedResult.registration.yearLevel
-                      ? `ชั้นปีที่ ${scannedResult.registration.yearLevel}`
-                      : 'ไม่ระบุชั้นปี'}
+                      ? `ชั้นปีที่ ${scannedResult.registration.yearLevel} (Y${scannedResult.registration.yearLevel})`
+                      : '-'}
                   </div>
                 </div>
                 <div className="col-span-2 sm:col-span-1 p-2 bg-amber-50/60 rounded-lg border border-amber-200/80">
-                  <div className="text-amber-800 text-[10.5px] font-semibold">สาขาวิชา:</div>
+                  <div className="text-amber-800 text-[10.5px] font-semibold">สาขาวิชา / Major:</div>
                   <div className="font-bold text-slate-900 text-xs sm:text-sm break-words">
-                    {scannedResult.registration.major || 'คณะพุทธศาสตร์'}
+                    {scannedResult.registration.major || 'คณะพุทธศาสตร์ / Faculty of Buddhism'}
                   </div>
                 </div>
                 <div className="col-span-2 sm:col-span-1 p-2 bg-slate-50 rounded-lg border border-slate-100">
-                  <div className="text-slate-500 text-[10.5px]">กลุ่มปฏิบัติธรรม:</div>
+                  <div className="text-slate-500 text-[10.5px]">กลุ่มปฏิบัติธรรม / Group:</div>
                   <div className="font-bold text-slate-800 text-xs sm:text-sm">
                     {scannedResult.registration.groupName ||
-                      `กลุ่มที่ ${scannedResult.registration.groupNumber || '-'}`}
+                      `กลุ่มที่ ${scannedResult.registration.groupNumber || '-'} (Group ${scannedResult.registration.groupNumber || '-'})`}
                   </div>
                 </div>
               </div>
@@ -760,9 +765,11 @@ export const VipassanaSeatScannerModal: React.FC<VipassanaSeatScannerModalProps>
           ) : (
             <div className="p-6 text-center text-slate-400 space-y-1.5">
               <Users className="w-10 h-10 mx-auto text-slate-300" />
-              <p className="font-bold text-sm text-slate-600">พร้อมสแกนป้ายชื่อนิสิต</p>
+              <p className="font-bold text-sm text-slate-600">
+                พร้อมสแกนป้ายชื่อนิสิต • Ready to Scan Badge
+              </p>
               <p className="text-xs text-slate-400 max-w-sm mx-auto">
-                ส่องกล้องไปที่ QR Code บนป้ายคล้องคอของนิสิต ระบบจะแสดงหมายเลขที่นั่ง รหัสนิสิต ชั้นปี และสาขาวิชาทันที
+                ส่องกล้องไปที่ QR Code บนป้ายคล้องคอเพื่อแสดงหมายเลขที่นั่ง • Hold badge QR to camera
               </p>
             </div>
           )}

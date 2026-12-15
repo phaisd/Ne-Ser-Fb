@@ -76,137 +76,85 @@ export const ScannerCameraView: React.FC<ScannerCameraViewProps> = ({
       </div>
 
       {/* Camera Preview Area */}
-      <div className="relative min-h-[210px] sm:min-h-[240px] max-h-[320px] flex items-center justify-center bg-black/60 overflow-hidden">
+      <div className="relative min-h-[210px] sm:min-h-[240px] max-h-[300px] flex items-center justify-center bg-black/60 overflow-hidden">
         {/* HUD: SAVING IN PROGRESS */}
         {kioskState === 'SAVING' && (
-          <div className="absolute top-2 left-2 right-2 z-30 p-2.5 sm:p-3 rounded-2xl shadow-2xl border bg-indigo-950/90 text-white border-indigo-400 backdrop-blur-md flex items-center gap-3 animate-pulse">
-            <div className="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 font-black shadow-md">
-              <RefreshCw className="w-5 h-5 animate-spin" />
+          <div className="absolute top-2 left-2 right-2 z-30 px-3 py-2 rounded-xl shadow-xl border bg-indigo-950/90 text-white border-indigo-400 backdrop-blur-md flex items-center gap-2.5 animate-pulse">
+            <div className="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center shrink-0">
+              <RefreshCw className="w-4 h-4 animate-spin" />
             </div>
             <div className="min-w-0">
-              <div className="text-[10.5px] font-bold text-indigo-300">กำลังประมวลผล QR Code</div>
-              <div className="text-sm sm:text-base font-black text-white">
-                ⏳ กำลังบันทึกข้อมูล...
+              <div className="text-[10px] font-bold text-indigo-200 truncate">
+                กำลังประมวลผล QR • Processing QR
+              </div>
+              <div className="text-xs sm:text-sm font-black text-white truncate">
+                ⏳ กำลังบันทึกข้อมูล... • Saving...
               </div>
             </div>
           </div>
         )}
 
-        {/* HUD: SUCCESS / DUPLICATE / ERROR VISUAL NOTIFICATION (Auto-clears when READY so viewfinder stays unobstructed!) */}
+        {/* COMPACT CAMERA HUD: Never blocks viewfinder or clips on small phones; full details appear cleanly below */}
         {lastFeedback && (kioskState === 'SUCCESS_COOLDOWN' || kioskState === 'ERROR_COOLDOWN') && (
           <div
-            className={`absolute top-2 left-2 right-2 z-30 p-2.5 sm:p-3 rounded-2xl shadow-2xl border backdrop-blur-md transition-all duration-200 animate-in fade-in slide-in-from-top-3 flex items-center gap-2.5 sm:gap-3 ${
-              lastFeedback.isOverDuplicateLimit
+            className={`absolute top-2 left-2 right-2 z-30 px-2.5 py-2 rounded-xl shadow-xl border backdrop-blur-md transition-all duration-200 animate-in fade-in slide-in-from-top-2 flex items-center gap-2 ${
+              lastFeedback.isExcessive || lastFeedback.type === 'ERROR'
+                ? 'bg-rose-600/95 text-white border-rose-300 shadow-rose-950/50'
+                : lastFeedback.isOverDuplicateLimit
                 ? 'bg-orange-600/95 text-white border-orange-300 shadow-orange-950/50'
                 : lastFeedback.type === 'SUCCESS'
                 ? 'bg-emerald-600/95 text-white border-emerald-300 shadow-emerald-950/50'
-                : lastFeedback.type === 'WARN'
-                ? 'bg-amber-500/95 text-white border-amber-200 shadow-amber-950/50'
-                : 'bg-rose-600/95 text-white border-rose-300 shadow-rose-950/50'
+                : 'bg-amber-500/95 text-white border-amber-200 shadow-amber-950/50'
             }`}
           >
             <div
-              className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 font-black shadow-md ${
-                lastFeedback.isOverDuplicateLimit
+              className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 font-black shadow-sm ${
+                lastFeedback.isExcessive || lastFeedback.type === 'ERROR'
+                  ? 'bg-white text-rose-700'
+                  : lastFeedback.isOverDuplicateLimit
                   ? 'bg-white text-orange-700'
                   : lastFeedback.type === 'SUCCESS'
                   ? 'bg-white text-emerald-700'
-                  : lastFeedback.type === 'WARN'
-                  ? 'bg-white text-amber-600'
-                  : 'bg-white text-rose-700 animate-bounce'
+                  : 'bg-white text-amber-600'
               }`}
             >
-              {lastFeedback.isOverDuplicateLimit ? (
-                <AlertTriangle className="w-6 h-6 text-orange-600" />
+              {lastFeedback.isExcessive || lastFeedback.type === 'ERROR' ? (
+                <X className="w-5 h-5" />
               ) : lastFeedback.type === 'SUCCESS' ? (
-                <CheckCircle2 className="w-6 h-6 text-emerald-600" />
-              ) : lastFeedback.type === 'WARN' ? (
-                <AlertTriangle className="w-6 h-6 text-amber-600" />
+                <CheckCircle2 className="w-5 h-5" />
               ) : (
-                <X className="w-6 h-6 text-rose-600" />
+                <AlertTriangle className="w-5 h-5" />
               )}
             </div>
 
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-1.5 flex-wrap">
-                <span
-                  className={`px-2 py-0.5 rounded-md text-[10px] sm:text-xs font-black tracking-wide uppercase shadow-2xs ${
-                    lastFeedback.isOverDuplicateLimit
-                      ? 'bg-orange-950/60 text-orange-100'
-                      : lastFeedback.type === 'SUCCESS'
-                      ? 'bg-emerald-900/60 text-emerald-100'
-                      : lastFeedback.type === 'WARN'
-                      ? 'bg-amber-900/60 text-amber-100'
-                      : 'bg-rose-900/60 text-rose-100'
-                  }`}
-                >
-                  {lastFeedback.isEnglish
-                    ? lastFeedback.badgeTitleEn || lastFeedback.badgeTitle
-                    : lastFeedback.badgeTitle}
+                <span className="text-[11px] font-black leading-tight truncate">
+                  {lastFeedback.student
+                    ? lastFeedback.isEnglish
+                      ? lastFeedback.badgeTitleEn || lastFeedback.badgeTitle
+                      : lastFeedback.badgeTitle
+                    : `${lastFeedback.badgeTitle || '❌ ไม่พบข้อมูล'} • ${lastFeedback.badgeTitleEn || 'Not Found'}`}
                 </span>
-                {lastFeedback.isEnglish && (
-                  <span className="bg-indigo-900/60 text-indigo-100 text-[10px] font-black px-1.5 py-0.2 rounded">
-                    INTER / EN
-                  </span>
-                )}
                 {lastFeedback.time && (
-                  <span className="font-mono text-[10.5px] text-white/90">
+                  <span className="font-mono text-[10px] text-white/90 shrink-0">
                     {lastFeedback.time} {lastFeedback.isEnglish ? '' : 'น.'}
                   </span>
                 )}
               </div>
 
-              <div className="font-black text-sm sm:text-base text-white leading-tight truncate mt-0.5">
-                {lastFeedback.student?.studentName || lastFeedback.message}
-              </div>
-
               {lastFeedback.student ? (
-                <div className="space-y-1 pt-0.5">
-                  <div className="flex items-center gap-1.5 text-xs text-white/95 font-mono flex-wrap">
-                    {lastFeedback.student.groupSpecificCode && (
-                      <span className="bg-white/25 px-1.5 py-0.2 rounded font-black text-white">
-                        {lastFeedback.student.groupSpecificCode}
-                      </span>
-                    )}
-                    <span className="font-bold">
-                      {lastFeedback.isEnglish ? 'ID:' : 'รหัส:'} {lastFeedback.student.studentCode}
+                <div className="flex items-center gap-1.5 text-xs text-white font-bold truncate mt-0.5">
+                  {lastFeedback.student.groupSpecificCode && (
+                    <span className="bg-black/25 px-1.5 py-0.2 rounded font-mono text-[10.5px] font-black shrink-0">
+                      {lastFeedback.student.groupSpecificCode}
                     </span>
-                    {lastFeedback.student.yearLevel && (
-                      <span className="font-sans font-bold bg-black/25 px-1.5 py-0.2 rounded text-white">
-                        {lastFeedback.isEnglish
-                          ? `Year ${lastFeedback.student.yearLevel}`
-                          : `ชั้นปีที่ ${lastFeedback.student.yearLevel}`}
-                      </span>
-                    )}
-                    {lastFeedback.student.groupNumber && (
-                      <span className="font-sans font-semibold">
-                        {lastFeedback.isEnglish
-                          ? `Group ${lastFeedback.student.groupNumber}`
-                          : `กลุ่ม ${lastFeedback.student.groupNumber}`}
-                      </span>
-                    )}
-                    {lastFeedback.student.seatNumber && (
-                      <span className="font-sans font-semibold bg-white/20 px-1 rounded">
-                        {lastFeedback.isEnglish
-                          ? `Seat ${lastFeedback.student.seatNumber}`
-                          : `ที่นั่ง ${lastFeedback.student.seatNumber}`}
-                      </span>
-                    )}
-                    {lastFeedback.student.vasa && (
-                      <span className="font-sans text-[11px]">
-                        ({lastFeedback.student.vasa} พรรษา)
-                      </span>
-                    )}
-                  </div>
-                  {lastFeedback.student.major && (
-                    <div className="text-[11px] font-sans font-semibold text-white/95 leading-snug break-words">
-                      {lastFeedback.isEnglish ? 'Major:' : 'สาขาวิชา:'} {lastFeedback.student.major}
-                    </div>
                   )}
+                  <span className="truncate">{lastFeedback.student.studentName}</span>
                 </div>
               ) : lastFeedback.scannedCode ? (
-                <div className="text-[11px] text-white/85 font-mono pt-0.5">
-                  รหัสที่สแกน: <strong>{lastFeedback.scannedCode}</strong> (ไม่มีในทะเบียนโครงการ)
+                <div className="text-[10.5px] text-white/95 font-mono truncate mt-0.5">
+                  Code: <strong>{lastFeedback.scannedCode}</strong>
                 </div>
               ) : null}
             </div>
@@ -214,7 +162,7 @@ export const ScannerCameraView: React.FC<ScannerCameraViewProps> = ({
             <button
               type="button"
               onClick={() => setLastFeedback(null)}
-              className="p-1 rounded-lg text-white/70 hover:text-white hover:bg-white/20 transition cursor-pointer self-start"
+              className="p-1 rounded-lg text-white/80 hover:text-white hover:bg-white/20 transition cursor-pointer shrink-0"
               title="ปิดการแจ้งเตือน"
             >
               <X className="w-4 h-4" />
@@ -260,10 +208,10 @@ export const ScannerCameraView: React.FC<ScannerCameraViewProps> = ({
               className="px-4 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs sm:text-sm inline-flex items-center gap-2 shadow-lg shadow-emerald-950/50 transition cursor-pointer"
             >
               <Camera className="w-4 h-4" />
-              <span>แตะเพื่อเปิดกล้องสแกน QR ป้ายคล้องคอ</span>
+              <span>แตะเพื่อเปิดกล้องสแกน QR • Tap to Open Camera</span>
             </button>
             <p className="text-[11px] text-slate-400">
-              หรือใช้ปืนสแกนบาร์โค้ด USB / พิมพ์รหัสนิสิตด้านล่าง
+              หรือใช้ปืนสแกนบาร์โค้ด USB / พิมพ์รหัสนิสิตด้านล่าง • Or enter ID below
             </p>
             {cameraError && (
               <p className="text-xs text-rose-400 font-semibold">{cameraError}</p>
