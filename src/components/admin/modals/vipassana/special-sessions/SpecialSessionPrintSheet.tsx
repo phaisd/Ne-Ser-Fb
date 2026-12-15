@@ -61,6 +61,7 @@ export const SpecialSessionPrintSheet: React.FC<SpecialSessionPrintSheetProps> =
             padding: 0 !important;
             overflow: visible !important;
             height: auto !important;
+            min-height: 100% !important;
             -webkit-print-color-adjust: exact !important;
             print-color-adjust: exact !important;
           }
@@ -76,9 +77,34 @@ export const SpecialSessionPrintSheet: React.FC<SpecialSessionPrintSheetProps> =
             padding: 0 !important;
             border: none !important;
             box-shadow: none !important;
+            background: #ffffff !important;
+            color: #000000 !important;
+            display: block !important;
+            overflow: visible !important;
           }
-          .special-print-table thead { display: table-header-group; }
-          .special-print-table tr { break-inside: avoid; page-break-inside: avoid; }
+          #official-a4-sheet thead tr {
+            background-color: #f1f5f9 !important;
+            color: #000000 !important;
+          }
+          #official-a4-sheet th,
+          #official-a4-sheet td {
+            border-color: #000000 !important;
+            color: #000000 !important;
+          }
+          .special-print-table {
+            page-break-inside: auto !important;
+            break-inside: auto !important;
+          }
+          .special-print-table thead {
+            display: table-header-group !important;
+          }
+          .special-print-table tr {
+            break-inside: avoid !important;
+            page-break-inside: avoid !important;
+          }
+          .print\\:hidden, .no-print {
+            display: none !important;
+          }
         }
       `}</style>
 

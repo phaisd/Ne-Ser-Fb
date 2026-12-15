@@ -625,6 +625,10 @@ export function VipassanaAttendanceSheetModal({
   const [exportProgress, setExportProgress] = useState<string | null>(null);
 
   const handlePrintA4 = () => {
+    if (viewMode === 'SPECIAL_SESSIONS') {
+      window.print();
+      return;
+    }
     if (viewMode !== 'PRINT_PREVIEW') {
       setViewMode('PRINT_PREVIEW');
       setTimeout(() => {
@@ -961,7 +965,7 @@ export function VipassanaAttendanceSheetModal({
           )}
 
           {/* Hidden by Default (Advanced Controls): Form Type, Manage Group, Periods, PDF/A4 */}
-          {!isToolbarCollapsed && showAdvancedControls && (
+          {viewMode !== 'SPECIAL_SESSIONS' && !isToolbarCollapsed && showAdvancedControls && (
             <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200 animate-in fade-in duration-150">
               <div className="flex items-center gap-2 flex-wrap">
                 {/* Language / Program Mode */}
@@ -1152,7 +1156,7 @@ export function VipassanaAttendanceSheetModal({
               setIsLiveScannerOpen(true);
             }}
             onDataUpdated={onAttendanceSaved}
-            onPrintA4={handlePrintA4}
+            onPrintA4={() => window.print()}
           />
         ) : (
         <div className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-5 print:p-0 print:overflow-visible print:h-auto print:block">
