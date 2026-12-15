@@ -20,6 +20,9 @@ import {
   ChevronDown,
   ChevronUp,
   Barcode,
+  Sparkles,
+  Save,
+  Type,
 } from 'lucide-react';
 import type {
   EventRegistration,
@@ -32,6 +35,8 @@ import { toast } from '@/lib/toast';
 import { confirmDialog } from '@/lib/confirm';
 import {
   SPECIAL_SESSION_TYPE_META,
+  SPEAKER_LABEL_PRESETS,
+  buildSuggestedOfficialSubtitle,
   computeSpecialSessionStats,
   createNewLectureTemplate,
   filterRegistrationsForSpecialSession,
@@ -41,7 +46,10 @@ import {
   type SpecialSessionFilterMode,
 } from '../specialSessionsHelpers';
 import { SpecialSessionConfigModal } from './SpecialSessionConfigModal';
-import { SpecialSessionPrintSheet } from './SpecialSessionPrintSheet';
+import {
+  SpecialSessionPrintSheet,
+  type SpecialSessionPrintHeaderOverrides,
+} from './SpecialSessionPrintSheet';
 
 interface VipassanaSpecialSessionsPanelProps {
   event: StudentEvent;
@@ -139,6 +147,73 @@ export const VipassanaSpecialSessionsPanel: React.FC<VipassanaSpecialSessionsPan
   const [hideCheckmarks, setHideCheckmarks] = useState(false);
   const [showPrintDate, setShowPrintDate] = useState(true);
   const [printBlankRows, setPrintBlankRows] = useState(false);
+
+  // Inline A4 official header editor state (live preview + persistable)
+  const [isEditingPrintHeader, setIsEditingPrintHeader] = useState(false);
+  const [draftHeader, setDraftHeader] = useState<SpecialSessionPrintHeaderOverrides | null>(null);
+  const [applySubtitleToAll, setApplySubtitleToAll] = useState(false);
+
+  useEffect(() => {
+    setDraftHeader(null);
+    setIsEditingPrintHeader(false);
+    setApplySubtitleToAll(false);
+  }, [activeSession?.id]);
+
+  const openPrintHeaderEditor = () => {
+    if (!activeSession) return;
+    if (isEditingPrintHeader) {
+      setIsEditingPrintHeader(false);
+      return;
+    }
+    const defaultHeading = `บัญชีลงชื่อเข้าร่วมกิจกรรม${
+      activeSession.trackBadgePickup ? ' และรับป้ายชื่อประจำตัว' : ''
+    }`;
+    setDraftHeader((prev) =>
+      prev || {
+        printHeading: activeSession.printHeading || defaultHeading,
+        title: activeSession.title || '',
+        printSubtitle:
+          activeSession.printSubtitle || buildSuggestedOfficialSubtitle(event.title),
+        speakerLabel: activeSession.speakerLabel || 'วิทยากร / ผู้บริหาร',
+        speaker: activeSession.speaker || '',
+      }
+    );
+    setIsEditingPrintHeader(true);
+  };
+
+  const handleSavePrintHeader = async () => {
+    if (!activeSession || !draftHeader) return;
+    const cleanHeading = (draftHeader.printHeading || '').trim();
+    const cleanTitle = (draftHeader.title || '').trim() || activeSession.title;
+    const cleanSubtitle = (draftHeader.printSubtitle || '').trim();
+    const cleanSpeakerLabel = (draftHeader.speakerLabel || '').trim();
+    const cleanSpeaker = (draftHeader.speaker || '').trim();
+
+    const nextList = sessions.map((s) => {
+      if (s.id === activeSession.id) {
+        return {
+          ...s,
+          title: cleanTitle,
+          printHeading: cleanHeading,
+          printSubtitle: cleanSubtitle,
+          speakerLabel: cleanSpeakerLabel,
+          speaker: cleanSpeaker,
+        };
+      }
+      if (applySubtitleToAll) {
+        return {
+          ...s,
+          printSubtitle: cleanSubtitle,
+        };
+      }
+      return s;
+    });
+
+    await persistSpecialSessionsConfig(nextList, activeSession.id);
+    setDraftHeader(null);
+    setIsEditingPrintHeader(false);
+    setApplySubtitleToAll(false);
+  };
 
   // Config modal state
   const [configModalSession, setConfigModalSession] = useState<SpecialSessionConfig | null>(null);
@@ -651,7 +726,207 @@ export const VipassanaSpecialSessionsPanel: React.FC<VipassanaSpecialSessionsPan
                 />
                 <span>เติมบรรทัดว่างครบ 20 แถว</span>
               </label>
+
+              <button
+                type="button"
+                onClick={openPrintHeaderEditor}
+                className={`px-2.5 py-1 rounded-lg border font-bold flex items-center gap-1.5 transition cursor-pointer ${
+                  isEditingPrintHeader
+                    ? 'bg-indigo-600 text-white border-indigo-600 shadow-2xs'
+                    : 'bg-indigo-50 hover:bg-indigo-100 text-indigo-900 border-indigo-300'
+                }`}
+                title="แก้ไขข้อความหัวเอกสาร ชื่อโครงการ ตัดบรรทัดแบบราชการ และคำนำหน้าประธาน/วิทยากร"
+              >
+                <Type className="w-3.5 h-3.5" />
+                <span>{isEditingPrintHeader ? 'ปิดแผงแก้หัวเอกสาร' : 'แก้ไขข้อความ / ตัดบรรทัดหัวเอกสาร'}</span>
+              </button>
             </div>
+
+            {/* Collapsible Inline Official A4 Header Editor */}
+            {isEditingPrintHeader && draftHeader && (
+              <div className="w-full mt-1 p-3 rounded-xl bg-indigo-50/70 border border-indigo-200 space-y-2.5 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="font-extrabold text-indigo-950 flex items-center gap-1.5">
+                    <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
+                    <span>ปรับแต่งข้อความหัวเอกสารทางการ A4 (กด Enter เพื่อตัดบรรทัดได้เอง — เห็นผลทันทีในตัวอย่างด้านล่าง)</span>
+                  </div>
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setDraftHeader((prev) =>
+                          prev
+                            ? {
+                                ...prev,
+                                printSubtitle: buildSuggestedOfficialSubtitle(
+                                  prev.printSubtitle?.replace(/\s*\n\s*/g, ' ') || event.title
+                                ),
+                              }
+                            : prev
+                        )
+                      }
+                      className="px-2 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-300 font-bold text-[11px] flex items-center gap-1 cursor-pointer"
+                      title="จัดแบ่งบรรทัดให้อัตโนมัติโดยรักษาพระนามาภิไธยและคำสำคัญไม่ให้ขาดกลางคำ"
+                    >
+                      <Sparkles className="w-3 h-3 text-amber-600" />
+                      <span>จัดตัดบรรทัดแบบราชการอัตโนมัติ</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setDraftHeader((prev) =>
+                          prev
+                            ? {
+                                ...prev,
+                                printSubtitle: buildSuggestedOfficialSubtitle(event.title),
+                              }
+                            : prev
+                        )
+                      }
+                      className="px-2 py-1 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 font-semibold text-[11px] cursor-pointer"
+                    >
+                      ใช้ชื่อโครงการเดิม
+                    </button>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                  <div className="space-y-1">
+                    <label className="font-bold text-slate-700 block">
+                      บรรทัดที่ 1 — หัวเอกสารบนสุด:
+                    </label>
+                    <input
+                      type="text"
+                      value={draftHeader.printHeading || ''}
+                      onChange={(e) =>
+                        setDraftHeader((prev) => (prev ? { ...prev, printHeading: e.target.value } : prev))
+                      }
+                      placeholder="เช่น บัญชีลงชื่อเข้าร่วมกิจกรรม"
+                      className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-900 font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-400"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="font-bold text-slate-700 block">
+                      บรรทัดที่ 2 — ชื่อกิจกรรม / พิธีการ (กด Enter ขึ้นบรรทัดใหม่ได้):
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={draftHeader.title || ''}
+                      onChange={(e) =>
+                        setDraftHeader((prev) => (prev ? { ...prev, title: e.target.value } : prev))
+                      }
+                      placeholder="เช่น พิธีปิดโครงการปฏิบัติวิปัสสนากัมมัฏฐาน ประจำปีการศึกษา ๒๕๖๙"
+                      className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-900 font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-400 resize-y"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-700 block">
+                    บรรทัดที่ 3 — ชื่อโครงการ / ข้อความแบบราชการ (กด Enter ตรงจุดที่ต้องการตัดบรรทัด):
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={draftHeader.printSubtitle || ''}
+                    onChange={(e) =>
+                      setDraftHeader((prev) => (prev ? { ...prev, printSubtitle: e.target.value } : prev))
+                    }
+                    placeholder="พิมพ์ชื่อโครงการหรือกด Enter เพื่อตัดบรรทัดให้เหมาะสมตามแบบราชการ..."
+                    className="w-full px-2.5 py-1.5 rounded-lg border border-indigo-300 bg-white text-slate-900 font-medium leading-relaxed focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-y"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                  <div className="space-y-1">
+                    <label className="font-bold text-slate-700 block">
+                      คำนำหน้าประธาน / วิทยากร:
+                    </label>
+                    <input
+                      type="text"
+                      value={draftHeader.speakerLabel || ''}
+                      onChange={(e) =>
+                        setDraftHeader((prev) => (prev ? { ...prev, speakerLabel: e.target.value } : prev))
+                      }
+                      placeholder="เช่น ประธานในพิธี หรือ วิทยากร / ผู้บริหาร"
+                      className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-400"
+                    />
+                    <div className="flex items-center gap-1 flex-wrap pt-0.5">
+                      {SPEAKER_LABEL_PRESETS.map((preset) => (
+                        <button
+                          key={preset}
+                          type="button"
+                          onClick={() =>
+                            setDraftHeader((prev) => (prev ? { ...prev, speakerLabel: preset } : prev))
+                          }
+                          className={`px-2 py-0.5 rounded-md text-[10.5px] font-semibold border transition cursor-pointer ${
+                            draftHeader.speakerLabel === preset
+                              ? 'bg-indigo-600 text-white border-indigo-600'
+                              : 'bg-white hover:bg-indigo-50 text-slate-700 border-slate-300'
+                          }`}
+                        >
+                          {preset}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="font-bold text-slate-700 block">
+                      ชื่อประธานในพิธี / วิทยากร / ผู้บริหาร (เว้นว่างได้หากไม่ต้องการแสดง):
+                    </label>
+                    <input
+                      type="text"
+                      value={draftHeader.speaker || ''}
+                      onChange={(e) =>
+                        setDraftHeader((prev) => (prev ? { ...prev, speaker: e.target.value } : prev))
+                      }
+                      placeholder="เช่น พระพรหมวัชรธีราจารย์, ศ.ดร. อธิการบดี มจร"
+                      className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-400"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-indigo-200/80">
+                  {sessions.length > 1 ? (
+                    <label className="flex items-center gap-1.5 text-[11px] font-semibold text-indigo-950 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={applySubtitleToAll}
+                        onChange={(e) => setApplySubtitleToAll(e.target.checked)}
+                        className="accent-indigo-600"
+                      />
+                      <span>ใช้ข้อความบรรทัดที่ 3 (ชื่อโครงการ) นี้กับทุกกิจกรรมพิเศษในโครงการ ({sessions.length} รายการ)</span>
+                    </label>
+                  ) : (
+                    <div />
+                  )}
+
+                  <div className="flex items-center gap-1.5 ml-auto">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDraftHeader(null);
+                        setIsEditingPrintHeader(false);
+                      }}
+                      disabled={isSavingConfig}
+                      className="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 font-bold text-[11px] cursor-pointer"
+                    >
+                      ยกเลิก
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleSavePrintHeader}
+                      disabled={isSavingConfig}
+                      className="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-bold text-[11px] flex items-center gap-1 cursor-pointer shadow-xs"
+                    >
+                      <Save className="w-3.5 h-3.5" />
+                      <span>{isSavingConfig ? 'กำลังบันทึก...' : 'บันทึกข้อความหัวเอกสาร'}</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         ) : (
           <div className="space-y-2 pt-0.5 text-xs">
@@ -803,6 +1078,7 @@ export const VipassanaSpecialSessionsPanel: React.FC<VipassanaSpecialSessionsPan
             selectedGroup={selectedGroup}
             registrations={groupRegistrations}
             entryOverrides={currentOverrides}
+            headerOverrides={draftHeader || undefined}
             hideCheckmarks={hideCheckmarks}
             showPrintDate={showPrintDate}
             printBlankRows={printBlankRows}

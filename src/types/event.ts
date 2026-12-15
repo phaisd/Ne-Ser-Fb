@@ -104,6 +104,9 @@ export interface SpecialSessionConfig {
   type: SpecialSessionType;
   title: string;
   speaker?: string;
+  speakerLabel?: string; // คำนำหน้าผู้บริหาร/วิทยากร เช่น ประธานในพิธี / วิทยากร / ผู้บริหาร
+  printHeading?: string; // หัวเอกสารบรรทัดบนสุดในใบ A4 (เช่น บัญชีลงชื่อเข้าร่วมกิจกรรม)
+  printSubtitle?: string; // ข้อความชื่อโครงการบนหัวเอกสาร A4 (รองรับการขึ้นบรรทัดใหม่ด้วย Enter)
   date: string; // YYYY-MM-DD
   timeRange?: string;
   location?: string;

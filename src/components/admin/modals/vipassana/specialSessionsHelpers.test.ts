@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 import type { EventRegistration, StudentEvent } from '@/types/event';
 import {
   DEFAULT_OPENING_SESSION_ID,
+  buildSuggestedOfficialSubtitle,
   computeSpecialSessionStats,
   createNewLectureTemplate,
   filterRegistrationsForSpecialSession,
+  formatOfficialThaiHeaderLines,
   formatThaiDateDisplay,
   resolveEventSpecialSessions,
 } from './specialSessionsHelpers';
@@ -94,5 +96,30 @@ describe('specialSessionsHelpers', () => {
     expect(filterRegistrationsForSpecialSession(sampleRegs, 'opening_day1', 'RECEIVED_BADGE', '').map((r) => r.id)).toEqual(['r1', 'r2']);
     expect(filterRegistrationsForSpecialSession(sampleRegs, 'opening_day1', 'CHECKED_IN', '').map((r) => r.id)).toEqual(['r1']);
     expect(filterRegistrationsForSpecialSession(sampleRegs, 'opening_day1', 'ALL', 'MA-02').map((r) => r.id)).toEqual(['r2']);
+  });
+
+  it('automatically wraps long official Thai royal project titles without splitting royal titles mid-word', () => {
+    const royalTitle =
+      'โครงการปฏิบัติวิปัสสนากัมมัฏฐาน ปีการศึกษา ๒๕๖๙ อุทิศถวายเป็นพระราชกุศลแด่ สมเด็จพระนางเจ้าสิริกิติ์ พระบรมราชินีนาถ พระบรมราชชนนีพันปีหลวง';
+    const lines = formatOfficialThaiHeaderLines(royalTitle);
+    expect(lines).toEqual([
+      'โครงการปฏิบัติวิปัสสนากัมมัฏฐาน ปีการศึกษา ๒๕๖๙ อุทิศถวายเป็นพระราชกุศลแด่',
+      'สมเด็จพระนางเจ้าสิริกิติ์ พระบรมราชินีนาถ พระบรมราชชนนีพันปีหลวง',
+    ]);
+    expect(buildSuggestedOfficialSubtitle(royalTitle)).toBe(lines.join('\n'));
+  });
+
+  it('preserves explicit user line breaks verbatim in official header text', () => {
+    const manual = 'บรรทัดที่ ๑\nบรรทัดที่ ๒\n  บรรทัดที่ ๓  ';
+    expect(formatOfficialThaiHeaderLines(manual)).toEqual([
+      'บรรทัดที่ ๑',
+      'บรรทัดที่ ๒',
+      'บรรทัดที่ ๓',
+    ]);
+  });
+
+  it('keeps short official titles on a single line', () => {
+    const shortTitle = 'โครงการปฏิบัติวิปัสสนากัมมัฏฐาน ประจำปีการศึกษา ๒๕๖๙';
+    expect(formatOfficialThaiHeaderLines(shortTitle)).toEqual([shortTitle]);
   });
 });

@@ -222,3 +222,144 @@ export function filterRegistrationsForSpecialSession(
     return true;
   });
 }
+
+export const SPEAKER_LABEL_PRESETS = [
+  'วิทยากร / ผู้บริหาร',
+  'ประธานในพิธี',
+  'องค์บรรยายพิเศษ',
+  'องค์ปาฐกถา',
+  'ผู้บรรยาย',
+] as const;
+
+const ROYAL_TITLE_MARKERS = [
+  'พระบาทสมเด็จพระ',
+  'สมเด็จพระนางเจ้า',
+  'สมเด็จพระกนิษฐาธิราชเจ้า',
+  'สมเด็จพระเจ้าลูกเธอ',
+  'สมเด็จพระเจ้าลูกยาเธอ',
+  'สมเด็จพระบรมโอรสาธิราช',
+  'สมเด็จพระเทพรัตนราชสุดา',
+  'สมเด็จพระเจ้าอยู่หัว',
+  'สมเด็จพระอริยวงศาคตญาณ',
+  'สมเด็จพระสังฆราช',
+  'สมเด็จพระ',
+];
+
+const OFFICIAL_CLAUSE_MARKERS = [
+  'อุทิศถวายเป็นพระราชกุศล',
+  'เพื่อถวายเป็นพระราชกุศล',
+  'ถวายเป็นพระราชกุศล',
+  'เฉลิมพระเกียรติ',
+  'เนื่องในโอกาส',
+  'เนื่องในวัน',
+  'ประจำปีการศึกษา',
+  'ปีการศึกษา',
+  'มหาวิทยาลัย',
+  'คณะ',
+];
+
+function wrapSingleLineOfficialThai(line: string, maxCharsPerLine: number): string[] {
+  const normalized = line.replace(/\s+/g, ' ').trim();
+  if (!normalized) return [];
+  if (normalized.length <= maxCharsPerLine) return [normalized];
+
+  // 1. Prioritize keeping Royal Titles (พระนามาภิไธย) intact on their own line
+  for (const marker of ROYAL_TITLE_MARKERS) {
+    const idx = normalized.indexOf(marker);
+    if (idx > 14) {
+      const left = normalized.slice(0, idx).trim();
+      const right = normalized.slice(idx).trim();
+      if (left.length >= 10 && right.length >= marker.length) {
+        return [
+          ...wrapSingleLineOfficialThai(left, maxCharsPerLine),
+          ...wrapSingleLineOfficialThai(right, maxCharsPerLine),
+        ];
+      }
+    }
+  }
+
+  // 2. Break at natural Thai official clause markers closest to the midpoint
+  const midpoint = normalized.length / 2;
+  let bestClauseIdx = -1;
+  let bestClauseDist = Infinity;
+
+  for (const marker of OFFICIAL_CLAUSE_MARKERS) {
+    let searchFrom = 12;
+    while (searchFrom < normalized.length - 12) {
+      const idx = normalized.indexOf(marker, searchFrom);
+      if (idx === -1) break;
+      const leftLen = normalized.slice(0, idx).trim().length;
+      const rightLen = normalized.slice(idx).trim().length;
+      if (leftLen >= 14 && rightLen >= 14) {
+        const dist = Math.abs(idx - midpoint);
+        if (dist < bestClauseDist) {
+          bestClauseDist = dist;
+          bestClauseIdx = idx;
+        }
+      }
+      searchFrom = idx + marker.length;
+    }
+  }
+
+  if (bestClauseIdx !== -1) {
+    const left = normalized.slice(0, bestClauseIdx).trim();
+    const right = normalized.slice(bestClauseIdx).trim();
+    return [
+      ...wrapSingleLineOfficialThai(left, maxCharsPerLine),
+      ...wrapSingleLineOfficialThai(right, maxCharsPerLine),
+    ];
+  }
+
+  // 3. Fallback: balanced wrapping strictly at whitespace boundaries so Thai words are never split mid-word
+  const tokens = normalized.split(' ').filter(Boolean);
+  if (tokens.length <= 1) return [normalized];
+
+  const desiredLineCount = Math.ceil(normalized.length / maxCharsPerLine);
+  const targetWidth = Math.ceil(normalized.length / desiredLineCount);
+  const lines: string[] = [];
+  let current = '';
+
+  for (const token of tokens) {
+    if (!current) {
+      current = token;
+      continue;
+    }
+    const candidate = `${current} ${token}`;
+    if (candidate.length <= Math.max(targetWidth, maxCharsPerLine) && (candidate.length <= targetWidth + 8 || lines.length >= desiredLineCount - 1)) {
+      current = candidate;
+    } else {
+      lines.push(current);
+      current = token;
+    }
+  }
+  if (current) lines.push(current);
+  return lines;
+}
+
+/**
+ * Formats official Thai document header lines:
+ * - Preserves explicit user line breaks (`\n`) verbatim.
+ * - Automatically wraps long single-line official/royal titles at proper Thai clause & royal title boundaries
+ *   so royal titles (พระนามาภิไธย) are never awkwardly broken mid-word.
+ */
+export function formatOfficialThaiHeaderLines(
+  rawText: string | undefined | null,
+  maxCharsPerLine = 80
+): string[] {
+  if (!rawText) return [];
+  const trimmed = String(rawText).trim();
+  if (!trimmed) return [];
+
+  if (trimmed.includes('\n')) {
+    return trimmed
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean);
+  }
+
+  return wrapSingleLineOfficialThai(trimmed, maxCharsPerLine);
+}
+
+export function buildSuggestedOfficialSubtitle(rawText: string | undefined | null): string {
+  return formatOfficialThaiHeaderLines(rawText, 80).join('\n');
+}

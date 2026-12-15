@@ -3,7 +3,19 @@
 import React from 'react';
 import type { EventRegistration, SpecialSessionAttendanceEntry, SpecialSessionConfig, StudentEvent } from '@/types/event';
 import { formatAttendanceNumeral } from '../attendanceEvalHelpers';
-import { formatThaiDateDisplay, getEntryForSession } from '../specialSessionsHelpers';
+import {
+  formatOfficialThaiHeaderLines,
+  formatThaiDateDisplay,
+  getEntryForSession,
+} from '../specialSessionsHelpers';
+
+export interface SpecialSessionPrintHeaderOverrides {
+  printHeading?: string;
+  title?: string;
+  printSubtitle?: string;
+  speakerLabel?: string;
+  speaker?: string;
+}
 
 interface SpecialSessionPrintSheetProps {
   event: StudentEvent;
@@ -11,11 +23,28 @@ interface SpecialSessionPrintSheetProps {
   selectedGroup: number | 'ALL';
   registrations: EventRegistration[];
   entryOverrides?: Record<string, SpecialSessionAttendanceEntry>;
+  headerOverrides?: SpecialSessionPrintHeaderOverrides;
   hideCheckmarks: boolean;
   showPrintDate: boolean;
   printBlankRows: boolean;
   useThaiNumerals: boolean;
   advisors?: string[];
+}
+
+function renderUnbreakableThaiLine(line: string): React.ReactNode {
+  const tokens = line.split(/(\s+)/);
+  return tokens.map((part, idx) => {
+    if (!part) return null;
+    if (/^\s+$/.test(part)) return ' ';
+    if (part.length <= 45) {
+      return (
+        <span key={idx} className="inline-block whitespace-nowrap">
+          {part}
+        </span>
+      );
+    }
+    return <React.Fragment key={idx}>{part}</React.Fragment>;
+  });
 }
 
 export const SpecialSessionPrintSheet: React.FC<SpecialSessionPrintSheetProps> = ({
@@ -24,6 +53,7 @@ export const SpecialSessionPrintSheet: React.FC<SpecialSessionPrintSheetProps> =
   selectedGroup,
   registrations,
   entryOverrides,
+  headerOverrides,
   hideCheckmarks,
   showPrintDate,
   printBlankRows,
@@ -46,6 +76,24 @@ export const SpecialSessionPrintSheet: React.FC<SpecialSessionPrintSheetProps> =
 
   const showBadgeCol = Boolean(session.trackBadgePickup);
   const blankCount = printBlankRows ? Math.max(0, 20 - registrations.length) : 0;
+
+  const defaultHeading = `บัญชีลงชื่อเข้าร่วมกิจกรรม${showBadgeCol ? ' และรับป้ายชื่อประจำตัว' : ''}`;
+  const effectiveHeading = (
+    headerOverrides?.printHeading ?? session.printHeading ?? ''
+  ).trim() || defaultHeading;
+
+  const effectiveTitle = (headerOverrides?.title ?? session.title ?? '').trim();
+  const effectiveSubtitle = (
+    headerOverrides?.printSubtitle ?? session.printSubtitle ?? event.title ?? ''
+  ).trim();
+  const effectiveSpeaker = (headerOverrides?.speaker ?? session.speaker ?? '').trim();
+  const effectiveSpeakerLabel = (
+    headerOverrides?.speakerLabel ?? session.speakerLabel ?? ''
+  ).trim() || 'วิทยากร / ผู้บริหาร';
+
+  const headingLines = formatOfficialThaiHeaderLines(fmt(effectiveHeading), 80);
+  const titleLines = formatOfficialThaiHeaderLines(fmt(effectiveTitle), 74);
+  const subtitleLines = formatOfficialThaiHeaderLines(fmt(effectiveSubtitle), 80);
 
   return (
     <div className="flex flex-col items-center print:block print:w-full">
@@ -115,18 +163,28 @@ export const SpecialSessionPrintSheet: React.FC<SpecialSessionPrintSheetProps> =
       >
         {/* Official Header */}
         <div className="text-center space-y-1 mb-4">
-          <div className="text-[15px] font-bold leading-snug">
-            บัญชีลงชื่อเข้าร่วมกิจกรรม{showBadgeCol ? ' และรับป้ายชื่อประจำตัว' : ''}
-          </div>
-          <div className="text-[16px] font-extrabold leading-snug">
-            {fmt(session.title)}
-          </div>
-          <div className="text-[13.5px] font-semibold leading-snug">
-            {fmt(event.title)}
-          </div>
-          {session.speaker && (
-            <div className="text-[13px] font-bold">
-              วิทยากร / ผู้บริหาร: {fmt(session.speaker)}
+          {headingLines.map((line, i) => (
+            <div key={`h-${i}`} className="text-[15px] font-bold leading-snug">
+              {renderUnbreakableThaiLine(line)}
+            </div>
+          ))}
+          {titleLines.map((line, i) => (
+            <div key={`t-${i}`} className="text-[16px] font-extrabold leading-snug">
+              {renderUnbreakableThaiLine(line)}
+            </div>
+          ))}
+          {subtitleLines.length > 0 && (
+            <div className="space-y-0.5 pt-0.5">
+              {subtitleLines.map((line, i) => (
+                <div key={`sub-${i}`} className="text-[13.5px] font-semibold leading-snug">
+                  {renderUnbreakableThaiLine(line)}
+                </div>
+              ))}
+            </div>
+          )}
+          {effectiveSpeaker && (
+            <div className="text-[13px] font-bold pt-0.5">
+              {renderUnbreakableThaiLine(`${effectiveSpeakerLabel}: ${fmt(effectiveSpeaker)}`)}
             </div>
           )}
           <div className="text-[13px] flex flex-wrap items-center justify-center gap-x-3 gap-y-0.5 pt-0.5">

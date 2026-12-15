@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, Save, Calendar, Clock, MapPin, Mic, CreditCard, Trash2, Sparkles } from 'lucide-react';
 import type { SpecialSessionConfig, SpecialSessionType } from '@/types/event';
-import { SPECIAL_SESSION_TYPE_META } from '../specialSessionsHelpers';
+import { SPECIAL_SESSION_TYPE_META, SPEAKER_LABEL_PRESETS } from '../specialSessionsHelpers';
 
 interface SpecialSessionConfigModalProps {
   isOpen: boolean;
@@ -43,6 +43,9 @@ export const SpecialSessionConfigModal: React.FC<SpecialSessionConfigModalProps>
       ...form,
       title: form.title.trim(),
       speaker: (form.speaker || '').trim(),
+      speakerLabel: (form.speakerLabel || '').trim(),
+      printHeading: (form.printHeading || '').trim(),
+      printSubtitle: (form.printSubtitle || '').trim(),
       timeRange: (form.timeRange || '').trim(),
       location: (form.location || '').trim(),
       notes: (form.notes || '').trim(),
@@ -136,17 +139,56 @@ export const SpecialSessionConfigModal: React.FC<SpecialSessionConfigModalProps>
           </div>
 
           {/* Speaker / Executive */}
-          <div className="space-y-1">
+          <div className="space-y-1.5">
             <label className="font-bold text-slate-700 flex items-center gap-1.5">
               <Mic className="w-3.5 h-3.5 text-indigo-600" />
               <span>ผู้บริหาร / วิทยากร / ประธานในพิธี (ไม่บังคับ):</span>
             </label>
-            <input
-              type="text"
-              value={form.speaker || ''}
-              onChange={(e) => setForm({ ...form, speaker: e.target.value })}
-              placeholder="เช่น พระพรหมวัชรธีราจารย์ อธิการบดี มจร หรือ คณบดีคณะพุทธศาสตร์"
-              className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-900 focus:ring-2 focus:ring-purple-500 outline-none"
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <input
+                type="text"
+                value={form.speakerLabel || ''}
+                onChange={(e) => setForm({ ...form, speakerLabel: e.target.value })}
+                placeholder="คำนำหน้า เช่น ประธานในพิธี"
+                className="px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-900 focus:ring-2 focus:ring-purple-500 outline-none"
+              />
+              <input
+                type="text"
+                value={form.speaker || ''}
+                onChange={(e) => setForm({ ...form, speaker: e.target.value })}
+                placeholder="เช่น พระพรหมวัชรธีราจารย์ อธิการบดี มจร"
+                className="sm:col-span-2 px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-900 focus:ring-2 focus:ring-purple-500 outline-none"
+              />
+            </div>
+            <div className="flex items-center gap-1 flex-wrap">
+              {SPEAKER_LABEL_PRESETS.map((preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  onClick={() => setForm({ ...form, speakerLabel: preset })}
+                  className={`px-2 py-0.5 rounded-md text-[10.5px] font-semibold border transition cursor-pointer ${
+                    (form.speakerLabel || 'วิทยากร / ผู้บริหาร') === preset
+                      ? 'bg-purple-600 text-white border-purple-600'
+                      : 'bg-slate-50 hover:bg-purple-50 text-slate-600 border-slate-200'
+                  }`}
+                >
+                  {preset}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Official A4 Project Subtitle */}
+          <div className="space-y-1">
+            <label className="font-bold text-slate-700 block">
+              ข้อความชื่อโครงการบนหัวเอกสาร A4 (ไม่บังคับ — กด Enter เพื่อตัดบรรทัดแบบราชการได้):
+            </label>
+            <textarea
+              rows={2}
+              value={form.printSubtitle || ''}
+              onChange={(e) => setForm({ ...form, printSubtitle: e.target.value })}
+              placeholder="เว้นว่างไว้เพื่อใช้ชื่อโครงการอัตโนมัติ (ระบบจัดตัดบรรทัดแบบราชการให้อัตโนมัติ) หรือพิมพ์/กด Enter เพื่อกำหนดบรรทัดเอง"
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-900 leading-relaxed focus:ring-2 focus:ring-purple-500 outline-none resize-y"
             />
           </div>
 
