@@ -110,8 +110,9 @@ export function exportEvaluationReport(params: {
   mode: EvaluationExportMode;
   format: EvaluationExportFormat;
   criteria?: VipassanaEvaluationCriteria;
+  groupScopeLabel?: string;
 }): { exported: boolean; emptyLabel?: string } {
-  const { event, evaluationRows, statusOverrides, mode, format } = params;
+  const { event, evaluationRows, statusOverrides, mode, format, groupScopeLabel } = params;
   const activeCriteria = params.criteria || resolveEvaluationCriteria(event);
   const targetRows = filterEvaluationRowsByMode(evaluationRows, mode);
 
@@ -131,14 +132,18 @@ export function exportEvaluationReport(params: {
   const safeTitle = (event.title || 'วิปัสสนากัมมัฏฐาน')
     .replace(/[/\\?%*:|"<>]/g, '_')
     .slice(0, 30);
+  const safeGroupTag = groupScopeLabel
+    ? `_${groupScopeLabel.replace(/[/\\?%*:|"<>()\s]+/g, '_').slice(0, 24)}`
+    : '';
   const dateTag = new Date().toISOString().slice(0, 10);
-  const filename = `ผลประเมิน_${safeTitle}_${modeLabel}_${dateTag}`;
+  const filename = `ผลประเมิน_${safeTitle}${safeGroupTag}_${modeLabel}_${dateTag}`;
 
   const dataRows = buildEvaluationExportRows(targetRows, statusOverrides);
 
   if (format === 'CSV') {
     downloadCsvFile(`${filename}.csv`, EVALUATION_EXPORT_HEADERS, dataRows);
   } else {
+    const groupText = groupScopeLabel ? ` | กลุ่ม: ${groupScopeLabel}` : '';
     const sheet: XlsxSheet = {
       name:
         mode === 'PASSED'
@@ -149,7 +154,7 @@ export function exportEvaluationReport(params: {
           ? 'ผู้รอพิจารณา'
           : 'ผลการประเมินรวม',
       title: `รายงานผลการประเมินโครงการ: ${event.title}`,
-      subtitle: `ประเภท: ${modeLabel} | เกณฑ์เวลา: ${formatCriteriaShortSummary(
+      subtitle: `ประเภท: ${modeLabel}${groupText} | เกณฑ์เวลา: ${formatCriteriaShortSummary(
         activeCriteria
       )} | ข้อมูล ณ วันที่ ${new Date().toLocaleDateString('th-TH')} | จำนวน ${targetRows.length} รายการ`,
       headers: EVALUATION_EXPORT_HEADERS,

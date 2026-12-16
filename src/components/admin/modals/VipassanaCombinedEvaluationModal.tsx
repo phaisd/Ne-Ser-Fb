@@ -31,7 +31,11 @@ import type { StudentEvent, EventRegistration, VipassanaEvaluationCriteria } fro
 import { toast } from '@/lib/toast';
 import { confirmDialog } from '@/lib/confirm';
 import { formatGroupDisplay } from '@/lib/events/groupImport';
-import { VipassanaExecutiveReportModal, VipassanaCriteriaSettingsModal } from './vipassana';
+import {
+  VipassanaExecutiveReportModal,
+  VipassanaEvaluationPrintModal,
+  VipassanaCriteriaSettingsModal,
+} from './vipassana';
 import {
   computeStudentEvaluationRow,
   formatCriteriaShortSummary,
@@ -41,6 +45,14 @@ import {
   buildLineBroadcastText,
   exportEvaluationReport,
 } from './vipassana/evaluationExportHelpers';
+import {
+  computeEvaluationStats,
+  filterEvaluationRowsByGroups,
+  formatGroupsToInput,
+  formatSelectedGroupsLabel,
+  parseGroupFilterInput,
+  UNASSIGNED_GROUP_KEY,
+} from './vipassana/groupPrintFilterHelpers';
 import { VipassanaEvaluationTable } from './vipassana/VipassanaEvaluationTable';
 import {
   StudentEvaluationRow,
@@ -68,7 +80,8 @@ export const VipassanaCombinedEvaluationModal: React.FC<VipassanaCombinedEvaluat
     event.targetProgram === 'ENGLISH' || event.title.toLowerCase().includes('inter');
 
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedGroup, setSelectedGroup] = useState<number | 'ALL'>('ALL');
+  const [selectedGroups, setSelectedGroups] = useState<number[]>([]);
+  const [groupInputText, setGroupInputText] = useState('');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'PASSED' | 'REVIEW' | 'FAILED' | 'CERT_ISSUED'>('ALL');
   const [selectedRegIds, setSelectedRegIds] = useState<Set<string>>(new Set());
 
@@ -76,9 +89,10 @@ export const VipassanaCombinedEvaluationModal: React.FC<VipassanaCombinedEvaluat
   const [statusOverrides, setStatusOverrides] = useState<Record<string, 'PASS' | 'NOT_PASS' | 'RESET'>>({});
   const [updatingId, setUpdatingId] = useState<string | null>(null);
 
-  // Export Dropdown State
+  // Export & Print Modal State
   const [showExportMenu, setShowExportMenu] = useState(false);
   const [showExecutiveReport, setShowExecutiveReport] = useState(false);
+  const [showEvaluationPrint, setShowEvaluationPrint] = useState(false);
 
   // Evaluation Time Criteria Settings State
   const [savedCriteriaOverride, setSavedCriteriaOverride] = useState<{
@@ -119,19 +133,63 @@ export const VipassanaCombinedEvaluationModal: React.FC<VipassanaCombinedEvaluat
     );
   }, [registrations, activeCriteria, statusOverrides]);
 
-  // Available groups
-  const availableGroups = useMemo(() => {
+  // Available groups (plus unassigned detection)
+  const { availableGroups, hasUnassignedGroup } = useMemo(() => {
     const s = new Set<number>();
+    let unassigned = false;
     evaluationRows.forEach((r) => {
-      if (r.groupNumber) s.add(r.groupNumber);
+      if (r.groupNumber && r.groupNumber > 0) s.add(r.groupNumber);
+      else unassigned = true;
     });
-    return Array.from(s).sort((a, b) => a - b);
+    return {
+      availableGroups: Array.from(s).sort((a, b) => a - b),
+      hasUnassignedGroup: unassigned,
+    };
   }, [evaluationRows]);
+
+  const dropdownGroupValue = useMemo(() => {
+    if (selectedGroups.length === 0) return 'ALL';
+    if (selectedGroups.length === 1) return String(selectedGroups[0]);
+    return 'CUSTOM';
+  }, [selectedGroups]);
+
+  const handleDropdownGroupChange = (value: string) => {
+    if (value === 'ALL') {
+      setSelectedGroups([]);
+      setGroupInputText('');
+      return;
+    }
+    if (value === 'CUSTOM') return;
+    const parsed = parseInt(value, 10);
+    if (Number.isFinite(parsed)) {
+      setSelectedGroups([parsed]);
+      setGroupInputText(formatGroupsToInput([parsed]));
+    }
+  };
+
+  const handleGroupInputChange = (raw: string) => {
+    setGroupInputText(raw);
+    const parsed = parseGroupFilterInput(raw, availableGroups);
+    setSelectedGroups(parsed.mode === 'ALL' ? [] : parsed.groups);
+  };
+
+  const activeGroupScopeLabel = useMemo(
+    () =>
+      selectedGroups.length > 0
+        ? formatSelectedGroupsLabel(selectedGroups, registrations, event)
+        : undefined,
+    [selectedGroups, registrations, event]
+  );
+
+  // Group-filtered rows (used for scoped stats, export, and table)
+  const groupFilteredRows = useMemo(
+    () => filterEvaluationRowsByGroups(evaluationRows, selectedGroups),
+    [evaluationRows, selectedGroups]
+  );
 
   // Filtered rows
   const filteredRows = useMemo(() => {
-    return evaluationRows.filter((r) => {
-      const matchGroup = selectedGroup === 'ALL' || r.groupNumber === selectedGroup;
+    return groupFilteredRows.filter((r) => {
       const matchStatus =
         statusFilter === 'ALL'
           ? true
@@ -146,19 +204,21 @@ export const VipassanaCombinedEvaluationModal: React.FC<VipassanaCombinedEvaluat
         (r.groupSpecificCode && r.groupSpecificCode.toLowerCase().includes(q)) ||
         r.studentName.toLowerCase().includes(q);
 
-      return matchGroup && matchStatus && matchQuery;
+      return matchStatus && matchQuery;
     });
-  }, [evaluationRows, selectedGroup, statusFilter, searchQuery]);
+  }, [groupFilteredRows, statusFilter, searchQuery]);
 
-  // Overall Statistics
-  const stats = useMemo(() => {
-    const total = evaluationRows.length;
-    const passed = evaluationRows.filter((r) => r.overallStatus === 'PASSED').length;
-    const review = evaluationRows.filter((r) => r.overallStatus === 'REVIEW').length;
-    const failed = evaluationRows.filter((r) => r.overallStatus === 'FAILED').length;
-    const certIssued = evaluationRows.filter((r) => r.certificateIssued).length;
-    return { total, passed, review, failed, certIssued };
-  }, [evaluationRows]);
+  // Statistics (reflects active group filter when selected)
+  const stats = useMemo(() => computeEvaluationStats(groupFilteredRows), [groupFilteredRows]);
+
+  const filteredPassedCount = useMemo(
+    () => filteredRows.filter((r) => r.overallStatus === 'PASSED').length,
+    [filteredRows]
+  );
+  const filteredReviewCount = useMemo(
+    () => filteredRows.filter((r) => r.overallStatus === 'REVIEW').length,
+    [filteredRows]
+  );
 
   if (!isOpen) return null;
 
@@ -366,18 +426,19 @@ export const VipassanaCombinedEvaluationModal: React.FC<VipassanaCombinedEvaluat
     }
   };
 
-  // Export Combined XLSX / CSV (All, Passed Only, Failed Only, Review Only)
+  // Export Combined XLSX / CSV (All, Passed Only, Failed Only, Review Only) respecting active group filter
   const exportData = (
     mode: 'ALL' | 'PASSED' | 'FAILED' | 'REVIEW',
     format: 'XLSX' | 'CSV'
   ) => {
     const result = exportEvaluationReport({
       event,
-      evaluationRows,
+      evaluationRows: groupFilteredRows,
       statusOverrides,
       mode,
       format,
       criteria: activeCriteria,
+      groupScopeLabel: activeGroupScopeLabel,
     });
     if (!result.exported) {
       toast.warning(`ไม่พบข้อมูลนิสิตในกลุ่ม "${result.emptyLabel}" สำหรับการส่งออก`);
@@ -409,7 +470,13 @@ export const VipassanaCombinedEvaluationModal: React.FC<VipassanaCombinedEvaluat
             : 'bg-white rounded-3xl w-full max-w-7xl max-h-[96vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden print:shadow-none print:border-none print:max-h-none print:h-auto print:w-full print:p-0 print:static print:block print:overflow-visible'
         }
       >
-        <div className={showExecutiveReport ? 'print:hidden flex flex-col flex-1 min-h-0' : 'flex flex-col flex-1 min-h-0'}>
+        <div
+          className={
+            showExecutiveReport || showEvaluationPrint
+              ? 'print:hidden flex flex-col flex-1 min-h-0'
+              : 'flex flex-col flex-1 min-h-0'
+          }
+        >
         {/* Header */}
         <div className="px-4 sm:px-6 py-3 sm:py-3.5 bg-gradient-to-r from-emerald-800 via-teal-900 to-slate-900 text-white flex items-center justify-between gap-3 shrink-0 shadow-md">
           <div className="flex items-center gap-3 min-w-0">
@@ -537,24 +604,54 @@ export const VipassanaCombinedEvaluationModal: React.FC<VipassanaCombinedEvaluat
               />
             </div>
 
-            {/* Group Filter */}
+            {/* Group Filter Dropdown + Editable Group Input */}
             <div className="flex items-center gap-1.5 bg-slate-50 px-2.5 py-1.5 rounded-xl border border-slate-200">
               <span className="font-bold text-slate-600">กลุ่ม:</span>
               <select
-                value={selectedGroup}
-                onChange={(e) => {
-                  const v = e.target.value;
-                  setSelectedGroup(v === 'ALL' ? 'ALL' : parseInt(v, 10));
-                }}
+                value={dropdownGroupValue}
+                onChange={(e) => handleDropdownGroupChange(e.target.value)}
                 className="bg-transparent font-bold text-slate-800 outline-none cursor-pointer"
               >
                 <option value="ALL">ทุกกลุ่ม (All Groups)</option>
+                {dropdownGroupValue === 'CUSTOM' && (
+                  <option value="CUSTOM">เลือกหลายกลุ่ม ({groupInputText})</option>
+                )}
                 {availableGroups.map((g) => (
-                  <option key={g} value={g}>
-                    {formatGroupDisplay(g, registrations, event.meditationConfig?.groupAssignments?.[String(g)]?.groupName)}
+                  <option key={g} value={String(g)}>
+                    {formatGroupDisplay(
+                      g,
+                      registrations,
+                      event.meditationConfig?.groupAssignments?.[String(g)]?.groupName
+                    )}
                   </option>
                 ))}
+                {hasUnassignedGroup && (
+                  <option value={String(UNASSIGNED_GROUP_KEY)}>ยังไม่ระบุกลุ่ม</option>
+                )}
               </select>
+            </div>
+
+            {/* Direct Group Filter Input (supports e.g. 1, 3 or 1-4 for viewing/printing) */}
+            <div className="flex items-center gap-1.5 bg-emerald-50/60 px-2.5 py-1.5 rounded-xl border border-emerald-200">
+              <Filter className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+              <input
+                type="text"
+                value={groupInputText}
+                onChange={(e) => handleGroupInputChange(e.target.value)}
+                placeholder="กรอกกลุ่ม เช่น 1,3 หรือ 1-4"
+                title="พิมพ์หมายเลขกลุ่มที่ต้องการกรองหรือพิมพ์ (รองรับเลขไทย/อารบิก เช่น 1, 2 หรือ 1-5)"
+                className="bg-transparent text-xs font-bold text-emerald-950 w-36 sm:w-44 outline-none placeholder:font-normal placeholder:text-slate-400"
+              />
+              {selectedGroups.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => handleDropdownGroupChange('ALL')}
+                  className="text-slate-400 hover:text-rose-600 cursor-pointer"
+                  title="ล้างตัวกรองกลุ่ม"
+                >
+                  <RotateCcw className="w-3 h-3" />
+                </button>
+              )}
             </div>
 
             {/* Status Filter */}
@@ -588,12 +685,22 @@ export const VipassanaCombinedEvaluationModal: React.FC<VipassanaCombinedEvaluat
 
             <button
               type="button"
+              onClick={() => setShowEvaluationPrint(true)}
+              className="px-3 py-1.5 rounded-xl border border-teal-300 bg-teal-50 hover:bg-teal-100 text-teal-900 font-bold flex items-center gap-1.5 transition cursor-pointer shadow-xs"
+              title="พิมพ์บัญชีรายชื่อและผลการประเมินแยกตามกลุ่ม (PDF / A4) พร้อมเลือกฟอนต์ราชการและปรับขนาดอักษร"
+            >
+              <Printer className="w-3.5 h-3.5 text-teal-700" />
+              <span>พิมพ์รายชื่อกลุ่ม (A4)</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => setShowExecutiveReport(true)}
               className="px-3 py-1.5 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 font-bold flex items-center gap-1.5 transition cursor-pointer shadow-xs"
-              title="พิมพ์หรือส่งออกบันทึกข้อความสรุปผลโครงการวิปัสสนาเสนอคณบดี (Excel / PDF / A4)"
+              title="พิมพ์หรือส่งออกบันทึกข้อความสรุปผลโครงการวิปัสสนาเสนอผู้บริหาร (Excel / PDF / A4)"
             >
               <FileText className="w-3.5 h-3.5 text-amber-700" />
-              <span>บันทึกข้อความเสนอคณบดี (PDF / Excel)</span>
+              <span>บันทึกข้อความเสนอผู้บริหาร (PDF / Excel)</span>
             </button>
 
             <button
@@ -627,6 +734,11 @@ export const VipassanaCombinedEvaluationModal: React.FC<VipassanaCombinedEvaluat
                   <div className="absolute right-0 mt-2 w-72 bg-white rounded-2xl shadow-xl border border-slate-200 p-2 z-50 text-xs animate-in fade-in space-y-1">
                     <div className="px-3 py-1 text-[10.5px] font-extrabold text-slate-400 uppercase tracking-wider">
                       เลือกกลุ่มข้อมูลและรูปแบบที่ต้องการส่งออก
+                      {activeGroupScopeLabel && (
+                        <div className="mt-0.5 text-emerald-700 normal-case font-bold">
+                          ขอบเขตที่กรอง: {activeGroupScopeLabel}
+                        </div>
+                      )}
                     </div>
 
                     {/* Section 1: All Participants */}
@@ -764,7 +876,7 @@ export const VipassanaCombinedEvaluationModal: React.FC<VipassanaCombinedEvaluat
               onClick={handleSelectPassed}
               className="font-bold text-emerald-800 hover:underline cursor-pointer"
             >
-              เลือกเฉพาะผู้ผ่านเกณฑ์ ({stats.passed})
+              เลือกเฉพาะผู้ผ่านเกณฑ์ ({filteredPassedCount})
             </button>
             <span>•</span>
             <button
@@ -772,7 +884,7 @@ export const VipassanaCombinedEvaluationModal: React.FC<VipassanaCombinedEvaluat
               onClick={handleSelectReview}
               className="font-bold text-amber-800 hover:underline cursor-pointer"
             >
-              เลือกเฉพาะผู้รอผล/ดุลยพินิจ ({stats.review})
+              เลือกเฉพาะผู้รอผล/ดุลยพินิจ ({filteredReviewCount})
             </button>
 
             {selectedRegIds.size > 0 && (
@@ -875,7 +987,21 @@ export const VipassanaCombinedEvaluationModal: React.FC<VipassanaCombinedEvaluat
           onConfirm={handleConfirmIssueCertificates}
         />
 
-        {/* Executive Summary Memo Modal for Dean */}
+        {/* Printable Evaluation Roster Modal (Filterable by Group) */}
+        {showEvaluationPrint && (
+          <VipassanaEvaluationPrintModal
+            isOpen={showEvaluationPrint}
+            onClose={() => setShowEvaluationPrint(false)}
+            event={event}
+            registrations={registrations}
+            evaluationRows={evaluationRows}
+            criteria={activeCriteria}
+            initialSelectedGroups={selectedGroups}
+            initialStatusFilter={statusFilter}
+          />
+        )}
+
+        {/* Executive Summary Memo Modal for Executives */}
         {showExecutiveReport && (
           <VipassanaExecutiveReportModal
             isOpen={showExecutiveReport}
@@ -885,6 +1011,7 @@ export const VipassanaCombinedEvaluationModal: React.FC<VipassanaCombinedEvaluat
             evaluationRows={evaluationRows}
             criteria={activeCriteria}
             stats={stats}
+            initialSelectedGroups={selectedGroups}
           />
         )}
       </div>
