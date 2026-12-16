@@ -15,6 +15,7 @@ import {
 import type { EventRegistration, StudentEvent, VipassanaEvaluationCriteria } from '@/types';
 import type { StudentEvaluationRow } from '../evaluation';
 import { formatGroupDisplay } from '@/lib/events/groupImport';
+import { getEventTypeProfile } from '@/lib/events/eventTypeConfig';
 import { formatCriteriaShortSummary, resolveEvaluationCriteria } from './evaluationCriteriaHelpers';
 import {
   computeEvaluationStats,
@@ -83,13 +84,20 @@ export const VipassanaEvaluationPrintModal: React.FC<VipassanaEvaluationPrintMod
   const [fontFamily, setFontFamily] = useState<string>(DEFAULT_OFFICIAL_FONT_FAMILY);
   const [bodyFontSizePt, setBodyFontSizePt] = useState<number>(14);
 
+  const typeProfile = useMemo(() => getEventTypeProfile(event), [event]);
+  const isMeditation = typeProfile.isMeditation;
+
   // Editable header / signature text
   const [docTitle, setDocTitle] = useState<string>(
-    'บัญชีรายชื่อและผลการประเมินผ่านโครงการปฏิบัติวิปัสสนากัมมัฏฐาน'
+    isMeditation
+      ? 'บัญชีรายชื่อและผลการประเมินผ่านโครงการปฏิบัติวิปัสสนากัมมัฏฐาน'
+      : `บัญชีรายชื่อและผลการเข้าร่วม${typeProfile.labelTh}`
   );
   const [customGroupHeader, setCustomGroupHeader] = useState<string>('');
   const [signerLeftName, setSignerLeftName] = useState<string>('พระมหาไพศาล ดิษฐพันธ์');
-  const [signerLeftTitle, setSignerLeftTitle] = useState<string>('ประธานคณะทำงานพระวิปัสสนาจารย์');
+  const [signerLeftTitle, setSignerLeftTitle] = useState<string>(
+    typeProfile.leftSignerDefaultTitle
+  );
   const [signerRightName, setSignerRightName] = useState<string>(
     event.coordinatorName || 'พระมหาสุรพงษ์ อาจารวํโส'
   );
@@ -521,7 +529,7 @@ export const VipassanaEvaluationPrintModal: React.FC<VipassanaEvaluationPrintMod
                         เวลา (รอบ/%)
                       </th>
                       <th className="border border-slate-400 print:border-black py-1.5 px-1.5 text-center w-20">
-                        สอบอารมณ์
+                        {isMeditation ? 'สอบอารมณ์' : 'เช็คชื่อ'}
                       </th>
                       <th className="border border-slate-400 print:border-black py-1.5 px-1.5 text-center w-24">
                         ผลประเมิน
@@ -558,7 +566,13 @@ export const VipassanaEvaluationPrintModal: React.FC<VipassanaEvaluationPrintMod
                             ({row.attendancePercent}%)
                           </td>
                           <td className="border border-slate-300 print:border-black py-1 px-1.5 text-center">
-                            {row.interviewsPassed ? 'ผ่านครบ' : 'รอประเมิน'}
+                            {isMeditation
+                              ? row.interviewsPassed
+                                ? 'ผ่านครบ'
+                                : 'รอประเมิน'
+                              : row.registration.status === 'ATTENDED' || row.attendancePassed
+                              ? 'เข้าร่วมแล้ว'
+                              : 'ลงทะเบียน'}
                           </td>
                           <td className="border border-slate-300 print:border-black py-1 px-1.5 text-center font-bold">
                             {row.overallStatus === 'PASSED'

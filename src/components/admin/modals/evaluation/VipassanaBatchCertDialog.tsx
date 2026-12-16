@@ -20,6 +20,9 @@ interface VipassanaBatchCertDialogProps {
   isIssuingCerts: boolean;
   onConfirm: () => void;
   onOpenPreview?: () => void;
+  certTitleTh?: string;
+  certDocCode?: string;
+  academicYear?: string;
 }
 
 export const VipassanaBatchCertDialog: React.FC<VipassanaBatchCertDialogProps> = ({
@@ -39,6 +42,9 @@ export const VipassanaBatchCertDialog: React.FC<VipassanaBatchCertDialogProps> =
   isIssuingCerts,
   onConfirm,
   onOpenPreview,
+  certTitleTh = 'วุฒิบัตร',
+  certDocCode = 'ว.วป',
+  academicYear = '2569',
 }) => {
   if (!isOpen) return null;
 
@@ -51,16 +57,16 @@ export const VipassanaBatchCertDialog: React.FC<VipassanaBatchCertDialogProps> =
           </div>
           <div>
             <h3 className="font-black text-slate-900 text-base">
-              อนุมัติผ่านโครงการและออกวุฒิบัตรดิจิทัล
+              อนุมัติผ่านโครงการและออก{certTitleTh}ดิจิทัล
             </h3>
             <p className="text-xs text-slate-500">
-              ระบบจะสร้างเลขที่วุฒิบัตรและบันทึกข้อมูลเข้าสู่ระบบประกาศนียบัตรอัตโนมัติ
+              ระบบจะสร้างเลขที่{certTitleTh}และบันทึกข้อมูลเข้าสู่ระบบประกาศนียบัตรอัตโนมัติ
             </p>
           </div>
         </div>
 
         <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-950 text-xs">
-          กำลังจะออกวุฒิบัตรให้นิสิตที่เลือกทั้งหมด <strong>{selectedCount}</strong> รูป/คน
+          กำลังจะออก{certTitleTh}ให้ผู้เข้าร่วมที่เลือกทั้งหมด <strong>{selectedCount}</strong> รูป/คน
         </div>
 
         <div className="space-y-3 text-xs">
@@ -74,7 +80,7 @@ export const VipassanaBatchCertDialog: React.FC<VipassanaBatchCertDialogProps> =
               className="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono text-xs outline-none focus:ring-2 focus:ring-emerald-500"
             />
             <span className="text-[10px] text-slate-400 mt-0.5 block">
-              ตัวอย่างเลขที่: มจร {docNoPrefix}/ว.วป-2569-001
+              ตัวอย่างเลขที่: มจร {docNoPrefix}/{certDocCode}-{academicYear}-001
             </span>
           </div>
 

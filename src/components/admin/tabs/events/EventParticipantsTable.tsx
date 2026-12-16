@@ -17,6 +17,7 @@ import {
 import type { StudentEvent, EventRegistration } from '@/types';
 import { getAuthUser } from '@/lib/auth-client';
 import { hasProjectDuty } from '@/lib/events/projectDuty';
+import { getEventTypeProfile } from '@/lib/events/eventTypeConfig';
 
 interface EventParticipantsTableProps {
   eventsList: StudentEvent[];
@@ -128,16 +129,18 @@ export const EventParticipantsTable: React.FC<EventParticipantsTableProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {/* VIPASSANA ACTION BUTTONS */}
+            {/* PROJECT ACTION BUTTONS (รองรับทุกประเภทโครงการ) */}
             {(() => {
               const currentEvt =
-                eventsList.find(
-                  (e) =>
-                    e.id === selectedEventId &&
-                    (e.eventType === 'MEDITATION' || e.durationFormat === 'LONG_TERM_MEDITATION')
-                ) || eventsList.find((e) => e.eventType === 'MEDITATION');
+                (selectedEventId !== 'ALL'
+                  ? eventsList.find((e) => e.id === selectedEventId)
+                  : undefined) ||
+                eventsList.find((e) => e.eventType === 'MEDITATION') ||
+                eventsList[0];
 
               if (!currentEvt) return null;
+              const typeProfile = getEventTypeProfile(currentEvt);
+              const isMeditation = typeProfile.isMeditation;
 
               return (
                 <>
@@ -147,7 +150,7 @@ export const EventParticipantsTable: React.FC<EventParticipantsTableProps> = ({
                       type="button"
                       onClick={() => onOpenVipassanaQr(currentEvt)}
                       className="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 transition cursor-pointer shadow-xs"
-                      title="สร้าง QR Code และลิงก์ด่วนประจำโครงการนี้ สำหรับส่งให้พระวิปัสสนาจารย์และอาจารย์ผู้ดูแลเปิดสแกนบนมือถือ"
+                      title="สร้าง QR Code และลิงก์ด่วนประจำโครงการนี้ สำหรับสแกนเช็คชื่อและจัดการบนมือถือ"
                     >
                       <QrCode className="w-3.5 h-3.5 text-amber-300" />
                       <span>📱 QR เข้าระบบมือถือ</span>
@@ -167,7 +170,7 @@ export const EventParticipantsTable: React.FC<EventParticipantsTableProps> = ({
                     </button>
                   )}
 
-                  {/* แผนผังที่นั่ง & เช็คอิน (สำหรับ Admin ทุกระดับ, อาจารย์/เจ้าหน้าที่ผู้ดูแล และ พระวิปัสสนาจารย์) */}
+                  {/* แผนผังที่นั่ง & เช็คอิน */}
                   {canAccessSeating && onOpenVipassanaSeating && (
                     <button
                       type="button"
@@ -180,21 +183,27 @@ export const EventParticipantsTable: React.FC<EventParticipantsTableProps> = ({
                     </button>
                   )}
 
-                  {/* เช็คชื่อ 4 รอบ & พิมพ์ A4 (สำหรับ Admin ทุกระดับ และ อาจารย์/เจ้าหน้าที่ผู้ดูแล) */}
+                  {/* เช็คชื่อ & พิมพ์ A4 */}
                   {canAccessAttendance && (
                     <button
                       type="button"
                       onClick={() => onOpenVipassanaModal(currentEvt)}
                       className="px-3 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold flex items-center gap-1.5 transition cursor-pointer shadow-xs"
-                      title="เปิดแบบฟอร์มบันทึกเวลา 4 รอบ และพิมพ์เอกสาร A4 ทางการ"
+                      title={
+                        isMeditation
+                          ? 'เปิดแบบฟอร์มบันทึกเวลา 4 รอบ และพิมพ์เอกสาร A4 ทางการ'
+                          : 'เปิดแบบฟอร์มลงเวลาเข้าร่วมโครงการและพิมพ์เอกสาร A4'
+                      }
                     >
                       <Calendar className="w-3.5 h-3.5 text-purple-200" />
-                      <span>📋 เช็คชื่อ 4 รอบ & พิมพ์ A4</span>
+                      <span>
+                        📋 {isMeditation ? 'เช็คชื่อ 4 รอบ & พิมพ์ A4' : 'เช็คชื่อ & พิมพ์ A4'}
+                      </span>
                     </button>
                   )}
 
-                  {/* สอบอารมณ์สติปัฏฐาน 4 (สำหรับ Admin ทุกระดับ และ พระวิปัสสนาจารย์) */}
-                  {canAccessInterview && (
+                  {/* สอบอารมณ์สติปัฏฐาน 4 (แสดงเฉพาะโครงการวิปัสสนากัมมัฏฐาน) */}
+                  {isMeditation && canAccessInterview && (
                     <button
                       type="button"
                       onClick={() => onOpenVipassanaInterview(currentEvt)}
@@ -206,16 +215,18 @@ export const EventParticipantsTable: React.FC<EventParticipantsTableProps> = ({
                     </button>
                   )}
 
-                  {/* ประมวลผล & วุฒิบัตร (เฉพาะ Admin ทุกระดับ) */}
+                  {/* ประมวลผล & วุฒิบัตร / เกียรติบัตร (เฉพาะ Admin ทุกระดับ) */}
                   {isAdmin && (
                     <button
                       type="button"
                       onClick={() => onOpenVipassanaEvaluation?.(currentEvt)}
                       className="px-3 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold flex items-center gap-1.5 transition cursor-pointer shadow-xs"
-                      title="เปิดระบบประมวลผลผ่านโครงการร่วม 2 มิติ และออกวุฒิบัตรดิจิทัล"
+                      title="เปิดระบบประมวลผลผ่านโครงการ บันทึกข้อความเสนอผู้บริหาร และออกวุฒิบัตร/เกียรติบัตรดิจิทัล"
                     >
                       <Award className="w-3.5 h-3.5 text-teal-200" />
-                      <span>🎓 ประมวลผล & วุฒิบัตร</span>
+                      <span>
+                        🎓 {isMeditation ? 'ประมวลผล & วุฒิบัตร' : `ประมวลผล & ${typeProfile.certTitleTh}`}
+                      </span>
                     </button>
                   )}
                 </>

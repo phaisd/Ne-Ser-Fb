@@ -13,6 +13,8 @@ interface VipassanaEvaluationTableProps {
   onToggleSelect: (id: string) => void;
   onUpdateEvaluationStatus: (regId: string, result: 'PASS' | 'NOT_PASS' | 'RESET') => void;
   onPreviewCertificate?: (regId: string) => void;
+  isMeditation?: boolean;
+  certTitleTh?: string;
 }
 
 export const VipassanaEvaluationTable: React.FC<VipassanaEvaluationTableProps> = ({
@@ -24,6 +26,8 @@ export const VipassanaEvaluationTable: React.FC<VipassanaEvaluationTableProps> =
   onToggleSelect,
   onUpdateEvaluationStatus,
   onPreviewCertificate,
+  isMeditation = true,
+  certTitleTh = 'วุฒิบัตร',
 }) => {
   return (
     <div className="flex-1 overflow-auto p-4 sm:p-6 bg-slate-50/40">
@@ -49,18 +53,26 @@ export const VipassanaEvaluationTable: React.FC<VipassanaEvaluationTableProps> =
               </th>
               <th className="p-3 bg-amber-50 text-amber-950 text-center">ขาด (รอบ)</th>
               <th className="p-3 bg-amber-50 text-amber-950 text-center">เกณฑ์เวลา</th>
-              {/* Interview Header */}
-              <th className="p-3 bg-purple-50 text-purple-950 text-center border-l border-purple-200">
-                สอบ 1
-              </th>
-              <th className="p-3 bg-purple-50 text-purple-950 text-center">สอบ 2</th>
-              <th className="p-3 bg-purple-50 text-purple-950 text-center">สอบ 3</th>
-              <th className="p-3 bg-purple-50 text-purple-950 text-center">ผลสอบอารมณ์</th>
+              {/* Interview Header (Meditation) OR Check-in Status (General Events) */}
+              {isMeditation ? (
+                <>
+                  <th className="p-3 bg-purple-50 text-purple-950 text-center border-l border-purple-200">
+                    สอบ 1
+                  </th>
+                  <th className="p-3 bg-purple-50 text-purple-950 text-center">สอบ 2</th>
+                  <th className="p-3 bg-purple-50 text-purple-950 text-center">สอบ 3</th>
+                  <th className="p-3 bg-purple-50 text-purple-950 text-center">ผลสอบอารมณ์</th>
+                </>
+              ) : (
+                <th className="p-3 bg-sky-50 text-sky-950 text-center border-l border-sky-200">
+                  สถานะลงทะเบียน / เช็คชื่อ
+                </th>
+              )}
               {/* Overall & Cert Header */}
               <th className="p-3 bg-emerald-50 text-emerald-950 text-center border-l border-emerald-200 min-w-[150px]">
                 ผลรวมโครงการ
               </th>
-              <th className="p-3 text-right">วุฒิบัตรดิจิทัล</th>
+              <th className="p-3 text-right">{certTitleTh}ดิจิทัล</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 text-slate-700">
@@ -149,45 +161,61 @@ export const VipassanaEvaluationTable: React.FC<VipassanaEvaluationTableProps> =
                       )}
                     </td>
 
-                    {/* Interview Columns */}
-                    <td className="p-3 text-center font-mono bg-purple-50/40 border-l border-purple-200">
-                      {row.interviewS1 === 'PASS' ? (
-                        <span className="text-emerald-700 font-bold">✓</span>
-                      ) : row.interviewS1 === 'NOT_PASS' ? (
-                        <span className="text-rose-600 font-bold">✗</span>
-                      ) : (
-                        <span className="text-slate-300">-</span>
-                      )}
-                    </td>
-                    <td className="p-3 text-center font-mono bg-purple-50/40">
-                      {row.interviewS2 === 'PASS' ? (
-                        <span className="text-emerald-700 font-bold">✓</span>
-                      ) : row.interviewS2 === 'NOT_PASS' ? (
-                        <span className="text-rose-600 font-bold">✗</span>
-                      ) : (
-                        <span className="text-slate-300">-</span>
-                      )}
-                    </td>
-                    <td className="p-3 text-center font-mono bg-purple-50/40">
-                      {row.interviewS3 === 'PASS' ? (
-                        <span className="text-emerald-700 font-bold">✓</span>
-                      ) : row.interviewS3 === 'NOT_PASS' ? (
-                        <span className="text-rose-600 font-bold">✗</span>
-                      ) : (
-                        <span className="text-slate-300">-</span>
-                      )}
-                    </td>
-                    <td className="p-3 text-center bg-purple-50/40">
-                      {row.interviewsPassed ? (
-                        <span className="px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-emerald-100 text-emerald-800">
-                          ผ่านครบ
-                        </span>
-                      ) : (
-                        <span className="px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-amber-100 text-amber-800">
-                          รอประเมิน
-                        </span>
-                      )}
-                    </td>
+                    {/* Interview Columns (Meditation) OR Registration Check-in Column (General Projects) */}
+                    {isMeditation ? (
+                      <>
+                        <td className="p-3 text-center font-mono bg-purple-50/40 border-l border-purple-200">
+                          {row.interviewS1 === 'PASS' ? (
+                            <span className="text-emerald-700 font-bold">✓</span>
+                          ) : row.interviewS1 === 'NOT_PASS' ? (
+                            <span className="text-rose-600 font-bold">✗</span>
+                          ) : (
+                            <span className="text-slate-300">-</span>
+                          )}
+                        </td>
+                        <td className="p-3 text-center font-mono bg-purple-50/40">
+                          {row.interviewS2 === 'PASS' ? (
+                            <span className="text-emerald-700 font-bold">✓</span>
+                          ) : row.interviewS2 === 'NOT_PASS' ? (
+                            <span className="text-rose-600 font-bold">✗</span>
+                          ) : (
+                            <span className="text-slate-300">-</span>
+                          )}
+                        </td>
+                        <td className="p-3 text-center font-mono bg-purple-50/40">
+                          {row.interviewS3 === 'PASS' ? (
+                            <span className="text-emerald-700 font-bold">✓</span>
+                          ) : row.interviewS3 === 'NOT_PASS' ? (
+                            <span className="text-rose-600 font-bold">✗</span>
+                          ) : (
+                            <span className="text-slate-300">-</span>
+                          )}
+                        </td>
+                        <td className="p-3 text-center bg-purple-50/40">
+                          {row.interviewsPassed ? (
+                            <span className="px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-emerald-100 text-emerald-800">
+                              ผ่านครบ
+                            </span>
+                          ) : (
+                            <span className="px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-amber-100 text-amber-800">
+                              รอประเมิน
+                            </span>
+                          )}
+                        </td>
+                      </>
+                    ) : (
+                      <td className="p-3 text-center bg-sky-50/40 border-l border-sky-200">
+                        {row.registration.status === 'ATTENDED' || row.attendancePassed ? (
+                          <span className="px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-emerald-100 text-emerald-800">
+                            เช็คชื่อเข้าร่วมแล้ว
+                          </span>
+                        ) : (
+                          <span className="px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-slate-100 text-slate-600">
+                            ลงทะเบียนแล้ว
+                          </span>
+                        )}
+                      </td>
+                    )}
 
                     {/* Combined Overall Decision: ผ่าน, ไม่ผ่าน, ดุลยพินิจ */}
                     <td className="p-3 text-center border-l border-emerald-200 bg-emerald-50/30">

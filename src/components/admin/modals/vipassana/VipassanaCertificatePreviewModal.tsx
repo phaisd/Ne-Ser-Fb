@@ -16,9 +16,14 @@ import {
   ExternalLink,
   Layers,
   Image as ImageIcon,
+  Upload,
+  Trash2,
+  Sliders,
+  PenTool,
 } from 'lucide-react';
 import type { StudentEvent } from '@/types/event';
 import type { StudentEvaluationRow } from '../evaluation';
+import { getEventTypeProfile } from '@/lib/events/eventTypeConfig';
 import {
   DEFAULT_OFFICIAL_FONT_FAMILY,
   OFFICIAL_THAI_FONT_OPTIONS,
@@ -53,6 +58,21 @@ interface CertTemplateDraft {
   showQrCode?: boolean;
   showLogo?: boolean;
   showSecondSigner?: boolean;
+  bgImageUrl?: string;
+  bgOpacity?: number;
+  bgFit?: 'cover' | 'contain' | 'fill';
+  hideCssFrame?: boolean;
+  signer1SigUrl?: string;
+  signer2SigUrl?: string;
+  sigHeightMm?: number;
+  sigOffsetYmm?: number;
+  hideSignDottedLine?: boolean;
+  padTopMm?: number;
+  padBottomMm?: number;
+  padXMm?: number;
+  contentShiftYmm?: number;
+  logoHeightMm?: number;
+  qrSizeMm?: number;
   orgHeaderTh?: string;
   orgHeaderEn?: string;
   certTitleTh?: string;
@@ -154,6 +174,7 @@ export const VipassanaCertificatePreviewModal: React.FC<VipassanaCertificatePrev
   signerNameTh,
   signerTitleTh,
 }) => {
+  const typeProfile = useMemo(() => getEventTypeProfile(event), [event]);
   const storageKey = `vipassana_cert_tpl_v1_${event.id}`;
   const [initialDraft] = useState<CertTemplateDraft>(() => readCertDraft(storageKey));
 
@@ -207,7 +228,7 @@ export const VipassanaCertificatePreviewModal: React.FC<VipassanaCertificatePrev
           degreeLevel: 'ปริญญาตรี',
           programType: 'THAI',
           certificateIssued: false,
-          docNo: `มจร ${docNoPrefix || '8002'}/ว.วป-${academicYear}-001`,
+          docNo: `มจร ${docNoPrefix || '8002'}/${typeProfile.certDocCode}-${academicYear}-001`,
           isSample: true,
         },
       ];
@@ -224,10 +245,12 @@ export const VipassanaCertificatePreviewModal: React.FC<VipassanaCertificatePrev
       certificateIssued: r.certificateIssued,
       docNo:
         r.certificateDocNo ||
-        `มจร ${docNoPrefix || '8002'}/ว.วป-${academicYear}-${String(idx + 1).padStart(3, '0')}`,
+        `มจร ${docNoPrefix || '8002'}/${typeProfile.certDocCode}-${academicYear}-${String(
+          idx + 1
+        ).padStart(3, '0')}`,
       isSample: !r.certificateIssued,
     }));
-  }, [evaluationRows, listMode, selectedRegIds, docNoPrefix, academicYear]);
+  }, [evaluationRows, listMode, selectedRegIds, docNoPrefix, academicYear, typeProfile.certDocCode]);
 
   const [activeIndex, setActiveIndex] = useState<number>(() => {
     if (initialFocusRowId) {
@@ -268,16 +291,92 @@ export const VipassanaCertificatePreviewModal: React.FC<VipassanaCertificatePrev
     initialDraft.showSecondSigner ?? false
   );
 
-  // Editable Official Certificate Texts
-  const defaultBodyTh = `ได้ผ่านการฝึกอบรมและปฏิบัติธรรมตามหลักสูตร ${event.title} ระหว่างวันที่ ${
+  // Custom Background Image Customization
+  const [bgImageUrl, setBgImageUrl] = useState<string>(initialDraft.bgImageUrl || '');
+  const [bgOpacity, setBgOpacity] = useState<number>(
+    typeof initialDraft.bgOpacity === 'number' ? initialDraft.bgOpacity : 100
+  );
+  const [bgFit, setBgFit] = useState<'cover' | 'contain' | 'fill'>(initialDraft.bgFit || 'cover');
+  const [hideCssFrame, setHideCssFrame] = useState<boolean>(initialDraft.hideCssFrame ?? false);
+
+  // Signature Image Upload & Positioning
+  const [signer1SigUrl, setSigner1SigUrl] = useState<string>(initialDraft.signer1SigUrl || '');
+  const [signer2SigUrl, setSigner2SigUrl] = useState<string>(initialDraft.signer2SigUrl || '');
+  const [sigHeightMm, setSigHeightMm] = useState<number>(
+    typeof initialDraft.sigHeightMm === 'number' ? initialDraft.sigHeightMm : 18
+  );
+  const [sigOffsetYmm, setSigOffsetYmm] = useState<number>(
+    typeof initialDraft.sigOffsetYmm === 'number' ? initialDraft.sigOffsetYmm : 0
+  );
+  const [hideSignDottedLine, setHideSignDottedLine] = useState<boolean>(
+    initialDraft.hideSignDottedLine ?? false
+  );
+
+  // Layout Spacing & Sizing Controls (mm)
+  const [padTopMm, setPadTopMm] = useState<number>(
+    typeof initialDraft.padTopMm === 'number' ? initialDraft.padTopMm : 10
+  );
+  const [padBottomMm, setPadBottomMm] = useState<number>(
+    typeof initialDraft.padBottomMm === 'number' ? initialDraft.padBottomMm : 10
+  );
+  const [padXMm, setPadXMm] = useState<number>(
+    typeof initialDraft.padXMm === 'number' ? initialDraft.padXMm : 16
+  );
+  const [contentShiftYmm, setContentShiftYmm] = useState<number>(
+    typeof initialDraft.contentShiftYmm === 'number' ? initialDraft.contentShiftYmm : 0
+  );
+  const [logoHeightMm, setLogoHeightMm] = useState<number>(
+    typeof initialDraft.logoHeightMm === 'number' ? initialDraft.logoHeightMm : 22
+  );
+  const [qrSizeMm, setQrSizeMm] = useState<number>(
+    typeof initialDraft.qrSizeMm === 'number' ? initialDraft.qrSizeMm : 21
+  );
+  const [showDesignDrawer, setShowDesignDrawer] = useState<boolean>(true);
+
+  const handleUploadBgImage = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        setBgImageUrl(reader.result);
+        setHideCssFrame(true);
+      }
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  };
+
+  const handleUploadSignature = (
+    slot: 1 | 2,
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        if (slot === 1) setSigner1SigUrl(reader.result);
+        else setSigner2SigUrl(reader.result);
+      }
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  };
+
+  // Editable Official Certificate Texts (auto-adapted to project type)
+  const defaultBodyTh = `${typeProfile.certActionPhraseTh} ${event.title} ระหว่างวันที่ ${
     event.startDate || '-'
   } ถึงวันที่ ${event.endDate || '-'} ณ ${
-    event.location || 'อาคารปฏิบัติธรรมโพธิญาณมหาวิชชาลัย จังหวัดนครปฐม'
-  } ครบตามเกณฑ์มาตรฐานที่กำหนด`;
+    event.location ||
+    (typeProfile.isMeditation
+      ? 'อาคารปฏิบัติธรรมโพธิญาณมหาวิชชาลัย จังหวัดนครปฐม'
+      : 'คณะพุทธศาสตร์ มหาวิทยาลัยมหาจุฬาลงกรณราชวิทยาลัย')
+  }${typeProfile.isMeditation ? ' ครบตามเกณฑ์มาตรฐานที่กำหนด' : ''}`;
 
-  const defaultBodyEn = `has successfully completed the Vipassana Meditation Training Program (${event.title}) conducted from ${
+  const defaultBodyEn = `${typeProfile.certActionPhraseEn} (${event.title}) conducted from ${
     event.startDate || '-'
-  } to ${event.endDate || '-'} in accordance with the academic and monastic standards of Mahachulalongkornrajavidyalaya University.`;
+  } to ${event.endDate || '-'} at Faculty of Buddhism, Mahachulalongkornrajavidyalaya University.`;
 
   const [orgHeaderTh, setOrgHeaderTh] = useState<string>(
     initialDraft.orgHeaderTh || 'คณะพุทธศาสตร์ มหาวิทยาลัยมหาจุฬาลงกรณราชวิทยาลัย'
@@ -287,13 +386,14 @@ export const VipassanaCertificatePreviewModal: React.FC<VipassanaCertificatePrev
       'FACULTY OF BUDDHISM, MAHACHULALONGKORNRAJAVIDYALAYA UNIVERSITY'
   );
   const [certTitleTh, setCertTitleTh] = useState<string>(
-    initialDraft.certTitleTh || 'วุฒิบัตร'
+    initialDraft.certTitleTh || typeProfile.certTitleTh
   );
   const [certTitleEn, setCertTitleEn] = useState<string>(
-    initialDraft.certTitleEn || 'CERTIFICATE OF COMPLETION'
+    initialDraft.certTitleEn || typeProfile.certTitleEn
   );
   const [certSubtitleTh, setCertSubtitleTh] = useState<string>(
-    initialDraft.certSubtitleTh || 'ขอมอบวุฒิบัตรฉบับนี้ให้ไว้เพื่อแสดงว่า'
+    initialDraft.certSubtitleTh ||
+      `ขอมอบ${typeProfile.certTitleTh}ฉบับนี้ให้ไว้เพื่อแสดงว่า`
   );
   const [certSubtitleEn, setCertSubtitleEn] = useState<string>(
     initialDraft.certSubtitleEn || 'This certificate is proudly presented to'
@@ -327,12 +427,12 @@ export const VipassanaCertificatePreviewModal: React.FC<VipassanaCertificatePrev
     initialDraft.signer1TitleEn || 'Dean, Faculty of Buddhism'
   );
 
-  // Optional Signer 2 (Chairman of Vipassana Masters)
+  // Optional Signer 2 (Project / Masters Chairman)
   const [signer2Name, setSigner2Name] = useState<string>(
     initialDraft.signer2Name || 'พระมหาไพศาล ดิษฐพันธ์'
   );
   const [signer2Title, setSigner2Title] = useState<string>(
-    initialDraft.signer2Title || 'ประธานคณะทำงานพระวิปัสสนาจารย์'
+    initialDraft.signer2Title || typeProfile.leftSignerDefaultTitle
   );
   const [signer2NameEn, setSigner2NameEn] = useState<string>(
     initialDraft.signer2NameEn || 'Phramaha Phaisan Ditthaphan'
@@ -366,6 +466,21 @@ export const VipassanaCertificatePreviewModal: React.FC<VipassanaCertificatePrev
         showQrCode,
         showLogo,
         showSecondSigner,
+        bgImageUrl: bgImageUrl.length < 1_500_000 ? bgImageUrl : '',
+        bgOpacity,
+        bgFit,
+        hideCssFrame,
+        signer1SigUrl: signer1SigUrl.length < 500_000 ? signer1SigUrl : '',
+        signer2SigUrl: signer2SigUrl.length < 500_000 ? signer2SigUrl : '',
+        sigHeightMm,
+        sigOffsetYmm,
+        hideSignDottedLine,
+        padTopMm,
+        padBottomMm,
+        padXMm,
+        contentShiftYmm,
+        logoHeightMm,
+        qrSizeMm,
         orgHeaderTh,
         orgHeaderEn,
         certTitleTh,
@@ -402,6 +517,21 @@ export const VipassanaCertificatePreviewModal: React.FC<VipassanaCertificatePrev
     showQrCode,
     showLogo,
     showSecondSigner,
+    bgImageUrl,
+    bgOpacity,
+    bgFit,
+    hideCssFrame,
+    signer1SigUrl,
+    signer2SigUrl,
+    sigHeightMm,
+    sigOffsetYmm,
+    hideSignDottedLine,
+    padTopMm,
+    padBottomMm,
+    padXMm,
+    contentShiftYmm,
+    logoHeightMm,
+    qrSizeMm,
     orgHeaderTh,
     orgHeaderEn,
     certTitleTh,
@@ -479,11 +609,26 @@ export const VipassanaCertificatePreviewModal: React.FC<VipassanaCertificatePrev
     setShowQrCode(true);
     setShowLogo(true);
     setShowSecondSigner(false);
+    setBgImageUrl('');
+    setBgOpacity(100);
+    setBgFit('cover');
+    setHideCssFrame(false);
+    setSigner1SigUrl('');
+    setSigner2SigUrl('');
+    setSigHeightMm(18);
+    setSigOffsetYmm(0);
+    setHideSignDottedLine(false);
+    setPadTopMm(10);
+    setPadBottomMm(10);
+    setPadXMm(16);
+    setContentShiftYmm(0);
+    setLogoHeightMm(22);
+    setQrSizeMm(21);
     setOrgHeaderTh('คณะพุทธศาสตร์ มหาวิทยาลัยมหาจุฬาลงกรณราชวิทยาลัย');
     setOrgHeaderEn('FACULTY OF BUDDHISM, MAHACHULALONGKORNRAJAVIDYALAYA UNIVERSITY');
-    setCertTitleTh('วุฒิบัตร');
-    setCertTitleEn('CERTIFICATE OF COMPLETION');
-    setCertSubtitleTh('ขอมอบวุฒิบัตรฉบับนี้ให้ไว้เพื่อแสดงว่า');
+    setCertTitleTh(typeProfile.certTitleTh);
+    setCertTitleEn(typeProfile.certTitleEn);
+    setCertSubtitleTh(`ขอมอบ${typeProfile.certTitleTh}ฉบับนี้ให้ไว้เพื่อแสดงว่า`);
     setCertSubtitleEn('This certificate is proudly presented to');
     setBodyLineTh(defaultBodyTh);
     setBodyLineEn(defaultBodyEn);
@@ -496,7 +641,7 @@ export const VipassanaCertificatePreviewModal: React.FC<VipassanaCertificatePrev
     setSigner1NameEn('Asst. Prof. Phra Ratcha-udomwatcharamethee, Ph.D.');
     setSigner1TitleEn('Dean, Faculty of Buddhism');
     setSigner2Name('พระมหาไพศาล ดิษฐพันธ์');
-    setSigner2Title('ประธานคณะทำงานพระวิปัสสนาจารย์');
+    setSigner2Title(typeProfile.leftSignerDefaultTitle);
     setSigner2NameEn('Phramaha Phaisan Ditthaphan');
     setSigner2TitleEn('Chairman of Vipassana Meditation Masters');
     setIssueDateThText(issueDateTh || '22 ธันวาคม 2569');
@@ -533,44 +678,71 @@ export const VipassanaCertificatePreviewModal: React.FC<VipassanaCertificatePrev
           fontFamily,
           width: '297mm',
           height: '210mm',
-          background: theme.bgTint,
+          background: bgImageUrl ? '#ffffff' : theme.bgTint,
           boxSizing: 'border-box',
         }}
         className={`relative mx-auto shadow-2xl overflow-hidden flex flex-col justify-between p-[11mm] select-text print:shadow-none print:m-0 ${
           idx > 0 ? 'cert-page-break' : ''
         }`}
       >
+        {/* Custom Uploaded / URL Background Image Layer */}
+        {bgImageUrl && (
+          <img
+            src={bgImageUrl}
+            alt="Certificate Background"
+            style={{
+              opacity: Math.max(0.05, Math.min(1, bgOpacity / 100)),
+              objectFit: bgFit,
+            }}
+            className="pointer-events-none absolute inset-0 w-full h-full z-0"
+          />
+        )}
+
         {/* Outer Ornamental Frame */}
         <div
           style={{
-            borderColor: theme.outerBorder,
+            borderColor: hideCssFrame ? 'transparent' : theme.outerBorder,
           }}
-          className="relative flex-1 border-[4px] p-[3.5mm] flex flex-col justify-between"
+          className={`relative z-10 flex-1 ${
+            hideCssFrame ? 'p-[3.5mm]' : 'border-[4px] p-[3.5mm]'
+          } flex flex-col justify-between`}
         >
           {/* Inner Ceremonial Border */}
           <div
             style={{
-              borderColor: theme.innerBorder,
+              borderColor: hideCssFrame ? 'transparent' : theme.innerBorder,
+              paddingTop: `${padTopMm}mm`,
+              paddingBottom: `${padBottomMm}mm`,
+              paddingLeft: `${padXMm}mm`,
+              paddingRight: `${padXMm}mm`,
             }}
-            className="relative flex-1 border-[1.5px] px-[16mm] py-[10mm] flex flex-col justify-between bg-white/85"
+            className={`relative flex-1 ${
+              hideCssFrame
+                ? 'bg-transparent'
+                : `border-[1.5px] ${bgImageUrl ? 'bg-white/65' : 'bg-white/85'}`
+            } flex flex-col justify-between`}
           >
             {/* 4 Corner Ornamental Accents */}
-            <span
-              style={{ borderColor: theme.cornerColor }}
-              className="pointer-events-none absolute top-2 left-2 w-7 h-7 border-t-[3px] border-l-[3px]"
-            />
-            <span
-              style={{ borderColor: theme.cornerColor }}
-              className="pointer-events-none absolute top-2 right-2 w-7 h-7 border-t-[3px] border-r-[3px]"
-            />
-            <span
-              style={{ borderColor: theme.cornerColor }}
-              className="pointer-events-none absolute bottom-2 left-2 w-7 h-7 border-b-[3px] border-l-[3px]"
-            />
-            <span
-              style={{ borderColor: theme.cornerColor }}
-              className="pointer-events-none absolute bottom-2 right-2 w-7 h-7 border-b-[3px] border-r-[3px]"
-            />
+            {!hideCssFrame && (
+              <>
+                <span
+                  style={{ borderColor: theme.cornerColor }}
+                  className="pointer-events-none absolute top-2 left-2 w-7 h-7 border-t-[3px] border-l-[3px]"
+                />
+                <span
+                  style={{ borderColor: theme.cornerColor }}
+                  className="pointer-events-none absolute top-2 right-2 w-7 h-7 border-t-[3px] border-r-[3px]"
+                />
+                <span
+                  style={{ borderColor: theme.cornerColor }}
+                  className="pointer-events-none absolute bottom-2 left-2 w-7 h-7 border-b-[3px] border-l-[3px]"
+                />
+                <span
+                  style={{ borderColor: theme.cornerColor }}
+                  className="pointer-events-none absolute bottom-2 right-2 w-7 h-7 border-b-[3px] border-r-[3px]"
+                />
+              </>
+            )}
 
             {/* Sample Watermark (only on unissued preview, hidden if already issued) */}
             {student.isSample && (
@@ -605,12 +777,18 @@ export const VipassanaCertificatePreviewModal: React.FC<VipassanaCertificatePrev
                     <img
                       src={systemLogoUrl}
                       alt="MCU Emblem"
-                      className="h-[22mm] w-auto object-contain"
+                      style={{ height: `${logoHeightMm}mm` }}
+                      className="w-auto object-contain"
                     />
                   ) : (
                     <div
-                      style={{ borderColor: theme.innerBorder, color: theme.titleColor }}
-                      className="w-[20mm] h-[20mm] rounded-full border-2 flex items-center justify-center font-bold text-xs bg-amber-50/50"
+                      style={{
+                        borderColor: theme.innerBorder,
+                        color: theme.titleColor,
+                        width: `${logoHeightMm}mm`,
+                        height: `${logoHeightMm}mm`,
+                      }}
+                      className="rounded-full border-2 flex items-center justify-center font-bold text-xs bg-amber-50/50"
                     >
                       ตรา มจร.
                     </div>
@@ -723,7 +901,12 @@ export const VipassanaCertificatePreviewModal: React.FC<VipassanaCertificatePrev
             </div>
 
             {/* Center Section: Subtitle + Recipient Name + Body + Blessing */}
-            <div className="relative z-10 text-center space-y-1.5 my-auto py-1">
+            <div
+              style={{
+                transform: contentShiftYmm !== 0 ? `translateY(${contentShiftYmm}mm)` : undefined,
+              }}
+              className="relative z-10 text-center space-y-1.5 my-auto py-1"
+            >
               {showThai &&
                 (isInteractive ? (
                   <input
@@ -936,10 +1119,14 @@ export const VipassanaCertificatePreviewModal: React.FC<VipassanaCertificatePrev
                       <img
                         src={qrSrc}
                         alt="Verification QR Code"
-                        className="w-[21mm] h-[21mm] border border-slate-300 p-0.5 bg-white rounded"
+                        style={{ width: `${qrSizeMm}mm`, height: `${qrSizeMm}mm` }}
+                        className="border border-slate-300 p-0.5 bg-white rounded"
                       />
                     ) : (
-                      <div className="w-[21mm] h-[21mm] border border-slate-300 flex items-center justify-center text-[8pt] text-slate-400">
+                      <div
+                        style={{ width: `${qrSizeMm}mm`, height: `${qrSizeMm}mm` }}
+                        className="border border-slate-300 flex items-center justify-center text-[8pt] text-slate-400"
+                      >
                         QR Verify
                       </div>
                     )}
@@ -962,9 +1149,26 @@ export const VipassanaCertificatePreviewModal: React.FC<VipassanaCertificatePrev
               >
                 {showSecondSigner && (
                   <div className="space-y-0.5">
-                    <div className="text-slate-400 print:text-slate-600 pb-1">
-                      ......................................................
-                    </div>
+                    {signer2SigUrl && (
+                      <div
+                        style={{
+                          transform: `translateY(${sigOffsetYmm}mm)`,
+                        }}
+                        className="flex justify-center"
+                      >
+                        <img
+                          src={signer2SigUrl}
+                          alt="Signer 2 Signature"
+                          style={{ height: `${sigHeightMm}mm` }}
+                          className="w-auto max-w-[68mm] object-contain"
+                        />
+                      </div>
+                    )}
+                    {!hideSignDottedLine && (
+                      <div className="text-slate-400 print:text-slate-600 pb-1">
+                        ......................................................
+                      </div>
+                    )}
                     {isInteractive ? (
                       <>
                         <div className="flex items-center justify-center gap-0.5 font-bold text-slate-900">
@@ -1007,9 +1211,26 @@ export const VipassanaCertificatePreviewModal: React.FC<VipassanaCertificatePrev
 
                 {/* Primary Signer (Dean / Executive) */}
                 <div className="space-y-0.5">
-                  <div className="text-slate-400 print:text-slate-600 pb-1">
-                    ......................................................
-                  </div>
+                  {signer1SigUrl && (
+                    <div
+                      style={{
+                        transform: `translateY(${sigOffsetYmm}mm)`,
+                      }}
+                      className="flex justify-center"
+                    >
+                      <img
+                        src={signer1SigUrl}
+                        alt="Signer 1 Signature"
+                        style={{ height: `${sigHeightMm}mm` }}
+                        className="w-auto max-w-[68mm] object-contain"
+                      />
+                    </div>
+                  )}
+                  {!hideSignDottedLine && (
+                    <div className="text-slate-400 print:text-slate-600 pb-1">
+                      ......................................................
+                    </div>
+                  )}
                   {isInteractive ? (
                     <>
                       <div className="flex items-center justify-center gap-0.5 font-bold text-slate-900">
@@ -1391,7 +1612,335 @@ export const VipassanaCertificatePreviewModal: React.FC<VipassanaCertificatePrev
               />
               <span>ลงนาม 2 ท่าน</span>
             </label>
+
+            <button
+              type="button"
+              onClick={() => setShowDesignDrawer((prev) => !prev)}
+              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl border font-bold transition cursor-pointer ${
+                showDesignDrawer
+                  ? 'bg-amber-600 text-white border-amber-600'
+                  : 'bg-white text-amber-900 border-amber-300 hover:bg-amber-50'
+              }`}
+              title="เปิด/ซ่อนแผงปรับแต่งภาพพื้นหลัง ลายเซ็น และระยะจัดวาง"
+            >
+              <Sliders className="w-3.5 h-3.5" />
+              <span>พื้นหลัง • ลายเซ็น • ระยะจัดวาง</span>
+            </button>
           </div>
+
+          {/* Row 3 & 4: Collapsible Design Drawer (Background Image + Signatures + Layout Spacing) */}
+          {showDesignDrawer && (
+            <div className="space-y-2 pt-2 border-t border-slate-200/80">
+              {/* Background Image Controls */}
+              <div className="flex flex-wrap items-center gap-2">
+                <label className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-950 font-bold cursor-pointer transition shadow-2xs">
+                  <Upload className="w-3.5 h-3.5 text-amber-700" />
+                  <span>อัปโหลดภาพพื้นหลัง / ลายกรอบ</span>
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    onChange={handleUploadBgImage}
+                    className="hidden"
+                  />
+                </label>
+
+                <div className="flex items-center gap-1.5 bg-white px-2.5 py-1 rounded-xl border border-slate-200 flex-1 min-w-[180px]">
+                  <span className="font-bold text-slate-500 whitespace-nowrap">หรือ URL ภาพ:</span>
+                  <input
+                    type="text"
+                    value={bgImageUrl.startsWith('data:') ? '(ใช้ภาพที่อัปโหลดจากเครื่อง)' : bgImageUrl}
+                    onChange={(e) => setBgImageUrl(e.target.value)}
+                    readOnly={bgImageUrl.startsWith('data:')}
+                    placeholder="วางลิงก์ URL ภาพพื้นหลัง A4 แนวนอน..."
+                    className="bg-transparent outline-none text-slate-800 w-full placeholder:text-slate-400"
+                  />
+                </div>
+
+                {bgImageUrl && (
+                  <>
+                    <div className="flex items-center gap-1.5 bg-white px-2.5 py-1 rounded-xl border border-slate-200">
+                      <span className="font-bold text-slate-600 whitespace-nowrap">ความเข้ม:</span>
+                      <input
+                        type="range"
+                        min={10}
+                        max={100}
+                        step={5}
+                        value={bgOpacity}
+                        onChange={(e) => setBgOpacity(parseInt(e.target.value, 10))}
+                        className="w-20 accent-amber-600 cursor-pointer"
+                      />
+                      <span className="font-bold text-slate-800 w-8 text-right">{bgOpacity}%</span>
+                    </div>
+
+                    <select
+                      value={bgFit}
+                      onChange={(e) => setBgFit(e.target.value as 'cover' | 'contain' | 'fill')}
+                      className="bg-white px-2 py-1 rounded-xl border border-slate-200 font-bold text-slate-800 outline-none cursor-pointer"
+                      title="รูปแบบการจัดวางภาพพื้นหลัง"
+                    >
+                      <option value="cover">เต็มหน้า (Cover)</option>
+                      <option value="contain">พอดีกรอบ (Contain)</option>
+                      <option value="fill">ยืดเต็ม A4 (100%)</option>
+                    </select>
+
+                    <label className="flex items-center gap-1 bg-white px-2 py-1 rounded-xl border border-slate-200 cursor-pointer font-semibold text-slate-700">
+                      <input
+                        type="checkbox"
+                        checked={hideCssFrame}
+                        onChange={(e) => setHideCssFrame(e.target.checked)}
+                        className="rounded text-amber-600"
+                      />
+                      <span>ซ่อนกรอบ CSS เดิม</span>
+                    </label>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setBgImageUrl('');
+                        setHideCssFrame(false);
+                      }}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold cursor-pointer"
+                      title="ลบภาพพื้นหลังกลับไปใช้ธีมสีเดิม"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>ล้างภาพ</span>
+                    </button>
+                  </>
+                )}
+              </div>
+
+              {/* Signature Upload & Positioning Controls */}
+              <div className="flex flex-wrap items-center gap-2 pt-1.5 border-t border-slate-200/70">
+                <label className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl border border-indigo-300 bg-indigo-50 hover:bg-indigo-100 text-indigo-950 font-bold cursor-pointer transition shadow-2xs">
+                  <PenTool className="w-3.5 h-3.5 text-indigo-700" />
+                  <span>{signer1SigUrl ? 'เปลี่ยนลายเซ็นหลัก' : 'อัปโหลดลายเซ็นหลัก (PNG)'}</span>
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    onChange={(e) => handleUploadSignature(1, e)}
+                    className="hidden"
+                  />
+                </label>
+
+                {signer1SigUrl && (
+                  <button
+                    type="button"
+                    onClick={() => setSigner1SigUrl('')}
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold cursor-pointer"
+                    title="ลบลายเซ็นหลัก"
+                  >
+                    <Trash2 className="w-3 h-3" />
+                    <span>ลบลายเซ็น 1</span>
+                  </button>
+                )}
+
+                {showSecondSigner && (
+                  <>
+                    <label className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl border border-purple-300 bg-purple-50 hover:bg-purple-100 text-purple-950 font-bold cursor-pointer transition shadow-2xs">
+                      <PenTool className="w-3.5 h-3.5 text-purple-700" />
+                      <span>{signer2SigUrl ? 'เปลี่ยนลายเซ็นที่ 2' : 'อัปโหลดลายเซ็นที่ 2 (PNG)'}</span>
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        onChange={(e) => handleUploadSignature(2, e)}
+                        className="hidden"
+                      />
+                    </label>
+                    {signer2SigUrl && (
+                      <button
+                        type="button"
+                        onClick={() => setSigner2SigUrl('')}
+                        className="inline-flex items-center gap-1 px-2 py-1 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold cursor-pointer"
+                        title="ลบลายเซ็นที่ 2"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                        <span>ลบลายเซ็น 2</span>
+                      </button>
+                    )}
+                  </>
+                )}
+
+                {(signer1SigUrl || signer2SigUrl) && (
+                  <>
+                    <div className="flex items-center gap-1 bg-white px-2 py-1 rounded-xl border border-slate-200">
+                      <span className="font-bold text-slate-600">ขนาดลายเซ็น:</span>
+                      <button
+                        type="button"
+                        onClick={() => setSigHeightMm((v) => Math.max(10, v - 2))}
+                        className="w-5 h-5 rounded bg-slate-100 hover:bg-slate-200 font-bold cursor-pointer"
+                      >
+                        -
+                      </button>
+                      <span className="w-10 text-center font-bold text-slate-900">{sigHeightMm}mm</span>
+                      <button
+                        type="button"
+                        onClick={() => setSigHeightMm((v) => Math.min(36, v + 2))}
+                        className="w-5 h-5 rounded bg-slate-100 hover:bg-slate-200 font-bold cursor-pointer"
+                      >
+                        +
+                      </button>
+                    </div>
+
+                    <div className="flex items-center gap-1 bg-white px-2 py-1 rounded-xl border border-slate-200">
+                      <span className="font-bold text-slate-600">เลื่อนขึ้น/ลง:</span>
+                      <button
+                        type="button"
+                        onClick={() => setSigOffsetYmm((v) => Math.max(-12, v - 1))}
+                        className="w-5 h-5 rounded bg-slate-100 hover:bg-slate-200 font-bold cursor-pointer"
+                      >
+                        ▲
+                      </button>
+                      <span className="w-11 text-center font-bold text-slate-900">
+                        {sigOffsetYmm > 0 ? `+${sigOffsetYmm}` : sigOffsetYmm}mm
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setSigOffsetYmm((v) => Math.min(12, v + 1))}
+                        className="w-5 h-5 rounded bg-slate-100 hover:bg-slate-200 font-bold cursor-pointer"
+                      >
+                        ▼
+                      </button>
+                    </div>
+                  </>
+                )}
+
+                <label className="flex items-center gap-1 bg-white px-2 py-1 rounded-xl border border-slate-200 cursor-pointer font-semibold text-slate-700">
+                  <input
+                    type="checkbox"
+                    checked={hideSignDottedLine}
+                    onChange={(e) => setHideSignDottedLine(e.target.checked)}
+                    className="rounded text-indigo-600"
+                  />
+                  <span>ซ่อนเส้นจุดประลงนาม</span>
+                </label>
+              </div>
+
+              {/* Layout Margins & Element Spacing Controls */}
+              <div className="flex flex-wrap items-center gap-2 pt-1.5 border-t border-slate-200/70">
+                <span className="font-bold text-slate-600">ระยะจัดวาง:</span>
+
+                <div className="flex items-center gap-1 bg-white px-2 py-1 rounded-xl border border-slate-200">
+                  <span className="font-semibold text-slate-500">ขอบบน:</span>
+                  <button
+                    type="button"
+                    onClick={() => setPadTopMm((v) => Math.max(4, v - 2))}
+                    className="w-5 h-5 rounded bg-slate-100 hover:bg-slate-200 font-bold cursor-pointer"
+                  >
+                    -
+                  </button>
+                  <span className="w-9 text-center font-bold text-slate-900">{padTopMm}mm</span>
+                  <button
+                    type="button"
+                    onClick={() => setPadTopMm((v) => Math.min(40, v + 2))}
+                    className="w-5 h-5 rounded bg-slate-100 hover:bg-slate-200 font-bold cursor-pointer"
+                  >
+                    +
+                  </button>
+                </div>
+
+                <div className="flex items-center gap-1 bg-white px-2 py-1 rounded-xl border border-slate-200">
+                  <span className="font-semibold text-slate-500">ขอบล่าง:</span>
+                  <button
+                    type="button"
+                    onClick={() => setPadBottomMm((v) => Math.max(4, v - 2))}
+                    className="w-5 h-5 rounded bg-slate-100 hover:bg-slate-200 font-bold cursor-pointer"
+                  >
+                    -
+                  </button>
+                  <span className="w-9 text-center font-bold text-slate-900">{padBottomMm}mm</span>
+                  <button
+                    type="button"
+                    onClick={() => setPadBottomMm((v) => Math.min(40, v + 2))}
+                    className="w-5 h-5 rounded bg-slate-100 hover:bg-slate-200 font-bold cursor-pointer"
+                  >
+                    +
+                  </button>
+                </div>
+
+                <div className="flex items-center gap-1 bg-white px-2 py-1 rounded-xl border border-slate-200">
+                  <span className="font-semibold text-slate-500">ขอบข้าง:</span>
+                  <button
+                    type="button"
+                    onClick={() => setPadXMm((v) => Math.max(8, v - 2))}
+                    className="w-5 h-5 rounded bg-slate-100 hover:bg-slate-200 font-bold cursor-pointer"
+                  >
+                    -
+                  </button>
+                  <span className="w-9 text-center font-bold text-slate-900">{padXMm}mm</span>
+                  <button
+                    type="button"
+                    onClick={() => setPadXMm((v) => Math.min(40, v + 2))}
+                    className="w-5 h-5 rounded bg-slate-100 hover:bg-slate-200 font-bold cursor-pointer"
+                  >
+                    +
+                  </button>
+                </div>
+
+                <div className="flex items-center gap-1 bg-white px-2 py-1 rounded-xl border border-slate-200">
+                  <span className="font-semibold text-slate-500">เลื่อนเนื้อหา:</span>
+                  <button
+                    type="button"
+                    onClick={() => setContentShiftYmm((v) => Math.max(-15, v - 1))}
+                    className="w-5 h-5 rounded bg-slate-100 hover:bg-slate-200 font-bold cursor-pointer"
+                  >
+                    ▲
+                  </button>
+                  <span className="w-10 text-center font-bold text-slate-900">
+                    {contentShiftYmm > 0 ? `+${contentShiftYmm}` : contentShiftYmm}mm
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setContentShiftYmm((v) => Math.min(15, v + 1))}
+                    className="w-5 h-5 rounded bg-slate-100 hover:bg-slate-200 font-bold cursor-pointer"
+                  >
+                    ▼
+                  </button>
+                </div>
+
+                {showLogo && (
+                  <div className="flex items-center gap-1 bg-white px-2 py-1 rounded-xl border border-slate-200">
+                    <span className="font-semibold text-slate-500">ตรา:</span>
+                    <button
+                      type="button"
+                      onClick={() => setLogoHeightMm((v) => Math.max(12, v - 2))}
+                      className="w-5 h-5 rounded bg-slate-100 hover:bg-slate-200 font-bold cursor-pointer"
+                    >
+                      -
+                    </button>
+                    <span className="w-9 text-center font-bold text-slate-900">{logoHeightMm}mm</span>
+                    <button
+                      type="button"
+                      onClick={() => setLogoHeightMm((v) => Math.min(34, v + 2))}
+                      className="w-5 h-5 rounded bg-slate-100 hover:bg-slate-200 font-bold cursor-pointer"
+                    >
+                      +
+                    </button>
+                  </div>
+                )}
+
+                {showQrCode && (
+                  <div className="flex items-center gap-1 bg-white px-2 py-1 rounded-xl border border-slate-200">
+                    <span className="font-semibold text-slate-500">QR:</span>
+                    <button
+                      type="button"
+                      onClick={() => setQrSizeMm((v) => Math.max(14, v - 1))}
+                      className="w-5 h-5 rounded bg-slate-100 hover:bg-slate-200 font-bold cursor-pointer"
+                    >
+                      -
+                    </button>
+                    <span className="w-9 text-center font-bold text-slate-900">{qrSizeMm}mm</span>
+                    <button
+                      type="button"
+                      onClick={() => setQrSizeMm((v) => Math.min(30, v + 1))}
+                      className="w-5 h-5 rounded bg-slate-100 hover:bg-slate-200 font-bold cursor-pointer"
+                    >
+                      +
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Certificate Preview & Print Canvas */}

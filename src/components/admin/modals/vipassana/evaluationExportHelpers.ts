@@ -177,11 +177,28 @@ export interface EvaluationBroadcastStats {
 export function buildLineBroadcastText(
   eventTitle: string,
   stats: EvaluationBroadcastStats,
-  criteria?: VipassanaEvaluationCriteria
+  criteria?: VipassanaEvaluationCriteria,
+  options?: { isMeditation?: boolean; certTitleTh?: string }
 ): string {
+  const isMeditation = options?.isMeditation ?? true;
+  const certTitle = options?.certTitleTh || (isMeditation ? 'วุฒิบัตร' : 'เกียรติบัตร');
   const attendanceRuleText = criteria
     ? formatCriteriaBroadcastLine(criteria)
     : 'การบันทึกเวลา 4 ช่วงเวลาต่อวัน: ขาดได้ไม่เกิน 4 ช่วงเวลา (คิดเป็น 1 วัน) หรือเวลาปฏิบัติ >= 80%';
+
+  if (!isMeditation) {
+    return `📢 ประกาศผลการเข้าร่วมโครงการ
+คณะพุทธศาสตร์ มหาวิทยาลัยมหาจุฬาลงกรณราชวิทยาลัย
+โครงการ: ${eventTitle}
+
+📊 สรุปภาพรวม:
+• ผู้เข้าร่วมทั้งหมด: ${stats.total} รูป/คน
+• ผ่านเกณฑ์เข้าร่วมโครงการ: ${stats.passed} รูป/คน
+• อยู่ระหว่างตรวจสอบ/รอผล: ${stats.review} รูป/คน
+• ออก${certTitle}ดิจิทัลแล้ว: ${stats.certIssued} ฉบับ
+
+🔗 ตรวจสอบรายชื่อและ${certTitle}ดิจิทัลได้ที่ระบบบริการการศึกษา คณะพุทธศาสตร์`;
+  }
 
   return `📢 ประกาศผลการประเมินโครงการปฏิบัติวิปัสสนากัมมัฏฐาน
 คณะพุทธศาสตร์ มหาวิทยาลัยมหาจุฬาลงกรณราชวิทยาลัย

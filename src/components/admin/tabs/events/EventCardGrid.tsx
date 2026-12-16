@@ -15,13 +15,13 @@ import {
   Award,
   Edit3,
   Trash2,
-  QrCode,
   Smartphone,
   HelpCircle,
 } from 'lucide-react';
 import type { StudentEvent, EventRegistration } from '@/types';
 import { getAuthUser } from '@/lib/auth-client';
 import { hasProjectDuty } from '@/lib/events/projectDuty';
+import { getEventTypeProfile } from '@/lib/events/eventTypeConfig';
 import { getEventAcademicYear } from '@/hooks/admin/useAdminEvents';
 import { formatThaiDate } from '@/lib/utils';
 
@@ -113,6 +113,8 @@ export const EventCardGrid: React.FC<EventCardGridProps> = ({
             (r) => r.eventId === e.id && r.status === 'ATTENDED'
           ).length;
           const isSelected = selectedEventId === e.id;
+          const typeProfile = getEventTypeProfile(e);
+          const isMeditation = typeProfile.isMeditation;
 
           return (
             <div
@@ -127,16 +129,10 @@ export const EventCardGrid: React.FC<EventCardGridProps> = ({
               <div className="space-y-2">
                 <div className="flex items-center justify-between gap-1.5 flex-wrap">
                   <div className="flex items-center gap-1 flex-wrap">
-                    <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-200">
-                      {e.eventType === 'MEDITATION'
-                        ? '🧘 ปฏิบัติกัมมัฏฐาน'
-                        : e.eventType === 'CEREMONY'
-                        ? '🏛️ พิธีการ/วันสำคัญ'
-                        : e.eventType === 'ACADEMIC'
-                        ? '📚 วิชาการ/เสวนา'
-                        : e.eventType === 'VOLUNTEER'
-                        ? '🤝 จิตอาสา'
-                        : '🌟 กิจกรรมพิเศษ'}
+                    <span
+                      className={`px-2 py-0.5 rounded-md text-[10px] font-bold border ${typeProfile.badgeClass}`}
+                    >
+                      {typeProfile.emoji} {typeProfile.shortLabelTh}
                     </span>
                     <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-900 border border-amber-200">
                       📅 ปี {getEventAcademicYear(e)}
@@ -254,13 +250,11 @@ export const EventCardGrid: React.FC<EventCardGridProps> = ({
 
               {/* Card Action Areas (Zone 1: ปฏิบัติการหน้างานสด + Zone 2: เอกสาร & ประมวลผล & จัดการ) */}
               <div className="pt-2.5 border-t border-slate-100 space-y-2.5">
-                {/* Zone 1: จุดปฏิบัติการหน้างานสด (Live Operations Grid) */}
-                {(e.eventType === 'MEDITATION' ||
-                  e.durationFormat === 'LONG_TERM_MEDITATION' ||
-                  e.meditationConfig?.isMeditationEvent ||
-                  e.title?.includes('วิปัสสนา') ||
-                  e.title?.includes('กัมมัฏฐาน') ||
-                  e.title?.toLowerCase().includes('meditation')) && (
+                {/* Zone 1: จุดปฏิบัติการหน้างานสด (Live Operations Grid — รองรับทุกประเภทโครงการ) */}
+                {(canAccessScanner ||
+                  (canAccessSeating && onOpenVipassanaSeating) ||
+                  (isMeditation && canAccessInterview) ||
+                  onOpenVipassanaQr) && (
                   <div className="bg-slate-50/90 rounded-xl p-2 border border-slate-200/70 space-y-1.5">
                     <div className="flex items-center justify-between text-[11px] font-bold px-0.5">
                       <span className="flex items-center gap-1.5 text-slate-700">
@@ -289,7 +283,7 @@ export const EventCardGrid: React.FC<EventCardGridProps> = ({
                     </div>
 
                     <div className="grid grid-cols-2 gap-1.5">
-                      {/* 1. จุดสแกนสด (สำหรับ Admin ทุกระดับ และ อาจารย์/เจ้าหน้าที่ผู้ดูแล) */}
+                      {/* 1. จุดสแกนสด (ใช้ได้ทุกโครงการ: วิปัสสนา / ศิลปวัฒนธรรม / บริการวิชาการ / ทัศนศึกษา ฯลฯ) */}
                       {canAccessScanner && (
                         <button
                           type="button"
@@ -305,7 +299,7 @@ export const EventCardGrid: React.FC<EventCardGridProps> = ({
                         </button>
                       )}
 
-                      {/* 2. แผนผังที่นั่ง & เช็คอินที่นั่ง (สำหรับ Admin ทุกระดับ, อาจารย์/เจ้าหน้าที่ผู้ดูแล และ พระวิปัสสนาจารย์) */}
+                      {/* 2. แผนผังที่นั่ง & เช็คอิน */}
                       {canAccessSeating && onOpenVipassanaSeating && (
                         <button
                           type="button"
@@ -321,8 +315,8 @@ export const EventCardGrid: React.FC<EventCardGridProps> = ({
                         </button>
                       )}
 
-                      {/* 3. สอบอารมณ์สติปัฏฐาน 4 (สำหรับ Admin ทุกระดับ และ พระวิปัสสนาจารย์) */}
-                      {canAccessInterview && (
+                      {/* 3. สอบอารมณ์สติปัฏฐาน 4 (แสดงเฉพาะโครงการวิปัสสนากัมมัฏฐาน) */}
+                      {isMeditation && canAccessInterview && (
                         <button
                           type="button"
                           onClick={(evt) => {
@@ -345,11 +339,15 @@ export const EventCardGrid: React.FC<EventCardGridProps> = ({
                             evt.stopPropagation();
                             onOpenVipassanaQr(e);
                           }}
-                          className="px-2.5 py-1.5 text-xs rounded-lg bg-purple-600 hover:bg-purple-700 active:scale-[0.98] text-white transition font-bold flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
-                          title="สร้าง QR Code และคัดลอกลิงก์ประจำโครงการนี้ สำหรับส่งให้พระวิปัสสนาจารย์และอาจารย์ผู้ดูแลเปิดสแกนบนมือถือ"
+                          className={`px-2.5 py-1.5 text-xs rounded-lg bg-purple-600 hover:bg-purple-700 active:scale-[0.98] text-white transition font-bold flex items-center justify-center gap-1.5 cursor-pointer shadow-xs ${
+                            !isMeditation ? 'col-span-2' : ''
+                          }`}
+                          title="สร้าง QR Code และคัดลอกลิงก์ประจำโครงการนี้ สำหรับสแกนเช็คชื่อและจัดการบนมือถือ"
                         >
                           <Smartphone className="w-3.5 h-3.5 text-purple-200" />
-                          <span className="truncate">QR มือถือ</span>
+                          <span className="truncate">
+                            {isMeditation ? 'QR มือถือ' : 'QR โครงการ / มือถือ'}
+                          </span>
                         </button>
                       )}
                     </div>
@@ -376,7 +374,7 @@ export const EventCardGrid: React.FC<EventCardGridProps> = ({
                       </button>
                     )}
 
-                    {/* ปุ่มเช็คชื่อ 4 รอบ & พิมพ์ (สำหรับ Admin ทุกระดับ และ อาจารย์/เจ้าหน้าที่ผู้ดูแล) */}
+                    {/* ปุ่มเช็คชื่อ & พิมพ์ A4 */}
                     {canAccessAttendance && (
                       <button
                         type="button"
@@ -385,14 +383,18 @@ export const EventCardGrid: React.FC<EventCardGridProps> = ({
                           onOpenVipassanaModal(e);
                         }}
                         className="px-2 py-1 text-xs rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 transition font-bold flex items-center gap-1 cursor-pointer"
-                        title="เปิดแบบฟอร์มบันทึกเวลา 4 รอบ และพิมพ์เอกสาร A4"
+                        title={
+                          isMeditation
+                            ? 'เปิดแบบฟอร์มบันทึกเวลา 4 รอบ และพิมพ์เอกสาร A4'
+                            : 'เปิดใบลงทะเบียนเช็คชื่อรายวันและพิมพ์เอกสาร A4'
+                        }
                       >
                         <FileSpreadsheet className="w-3 h-3 text-slate-500" />
-                        <span>เช็คชื่อ 4 รอบ</span>
+                        <span>{typeProfile.attendanceBtnLabel}</span>
                       </button>
                     )}
 
-                    {/* ปุ่มประมวลผล & วุฒิบัตร (เฉพาะ Admin ทุกระดับ) */}
+                    {/* ปุ่มประมวลผล & วุฒิบัตร / เกียรติบัตร */}
                     {isAdmin && (
                       <button
                         type="button"
@@ -401,33 +403,16 @@ export const EventCardGrid: React.FC<EventCardGridProps> = ({
                           onOpenVipassanaEvaluation(e);
                         }}
                         className="px-2 py-1 text-xs rounded-lg border border-teal-200/80 bg-teal-50/70 hover:bg-teal-100/80 text-teal-900 transition font-bold flex items-center gap-1 cursor-pointer"
-                        title="เปิดระบบประมวลผลผ่านโครงการร่วม 2 มิติ และออกวุฒิบัตรดิจิทัล"
+                        title={
+                          isMeditation
+                            ? 'เปิดระบบประมวลผลผ่านโครงการร่วม 2 มิติ บันทึกข้อความ และออกวุฒิบัตรดิจิทัล'
+                            : 'เปิดระบบประมวลผลผู้เข้าร่วมโครงการ บันทึกข้อความเสนอผู้บริหาร และออกเกียรติบัตร/วุฒิบัตร'
+                        }
                       >
                         <Award className="w-3 h-3 text-teal-600" />
-                        <span>วุฒิบัตร</span>
+                        <span>{typeProfile.evalBtnLabel}</span>
                       </button>
                     )}
-
-                    {/* หากไม่ใช่โครงการวิปัสสนา แต่มีปุ่ม QR โครงการ */}
-                    {!(e.eventType === 'MEDITATION' ||
-                      e.durationFormat === 'LONG_TERM_MEDITATION' ||
-                      e.meditationConfig?.isMeditationEvent ||
-                      e.title?.includes('วิปัสสนา') ||
-                      e.title?.includes('กัมมัฏฐาน') ||
-                      e.title?.toLowerCase().includes('meditation')) &&
-                      onOpenVipassanaQr && (
-                        <button
-                          type="button"
-                          onClick={(evt) => {
-                            evt.stopPropagation();
-                            onOpenVipassanaQr(e);
-                          }}
-                          className="px-2 py-1 text-xs rounded-lg bg-purple-600 hover:bg-purple-700 text-white transition font-bold flex items-center gap-1 cursor-pointer"
-                        >
-                          <QrCode className="w-3 h-3 text-amber-300" />
-                          <span>QR โครงการ</span>
-                        </button>
-                      )}
                   </div>
 
                   {/* จัดการโครงการ: แอดมิน และ ผู้ช่วย สามารถแก้ไขได้ แต่เฉพาะแอดมินเท่านั้นที่ลบได้ */}

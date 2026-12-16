@@ -3,6 +3,7 @@
 import React from 'react';
 import { Calendar, CheckCircle2, Clock, MapPin, Sparkles, Users } from 'lucide-react';
 import type { StudentEvent } from '@/types';
+import { getEventTypeProfile } from '@/lib/events/eventTypeConfig';
 
 export interface SelectedEventStatsSummary {
   total: number;
@@ -247,9 +248,10 @@ export const PerEventKpiDashboard: React.FC<PerEventKpiDashboardProps> = ({
               📅 ปีการศึกษา {getEventAcademicYear(selectedEvent)}
             </span>
             <span className="px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-amber-500/30 text-amber-200 border border-amber-400/40">
-              {selectedEvent.eventType === 'MEDITATION'
-                ? '🧘 วิปัสสนากัมมัฏฐาน'
-                : '🌟 กิจกรรมนิสิต'}
+              {(() => {
+                const profile = getEventTypeProfile(selectedEvent);
+                return `${profile.emoji} ${profile.labelTh}`;
+              })()}
             </span>
           </div>
           <h3 className="text-base sm:text-lg font-black text-amber-50 tracking-tight leading-snug">

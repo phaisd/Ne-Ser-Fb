@@ -18,6 +18,7 @@ import {
   CheckSquare
 } from 'lucide-react';
 import { getAuthUser, isAdminOrOfficer, saveAuthSession } from '@/lib/auth-client';
+import { getEventTypeProfile } from '@/lib/events/eventTypeConfig';
 import type { AuthUser } from '@/types';
 
 interface StudentEvent {
@@ -295,7 +296,7 @@ export default function EventsPage() {
                     <div className="flex items-center justify-between">
                       <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200/60">
                         <Sparkles className="w-3.5 h-3.5" />
-                        {evt.eventType === 'MEDITATION' ? 'วิปัสสนากัมมัฏฐาน' : 'กิจกรรมเสริมหลักสูตร'}
+                        {getEventTypeProfile(evt).labelTh}
                       </span>
                       <span className="text-xs font-semibold text-slate-400">
                         ปีการศึกษา {evt.academicYear || '2569'}

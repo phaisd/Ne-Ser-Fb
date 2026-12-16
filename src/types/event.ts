@@ -2,7 +2,7 @@ export interface StudentEvent {
   id: string;
   title: string;
   description?: string;
-  eventType?: string; // MEDITATION, CEREMONY, ACADEMIC, VOLUNTEER, SPECIAL
+  eventType?: string; // MEDITATION, CULTURE, ACADEMIC_SERVICE, FIELD_TRIP, ACADEMIC, CEREMONY, VOLUNTEER, SPECIAL
   startDate?: string;
   endDate?: string;
   eventTime?: string; // เช่น "08:30 - 16:30 น."

@@ -17,6 +17,7 @@ import type { StudentEvent, EventRegistration, VipassanaEvaluationCriteria } fro
 import type { StudentEvaluationRow } from '../VipassanaCombinedEvaluationModal';
 import { downloadXlsx, type XlsxSheet } from '@/lib/utils/xlsx-export';
 import { formatGroupDisplay } from '@/lib/events/groupImport';
+import { getEventTypeProfile } from '@/lib/events/eventTypeConfig';
 import {
   formatCriteriaExecutiveBadge,
   formatCriteriaShortSummary,
@@ -82,15 +83,6 @@ function formatTodayThaiDate(): string {
   return `${toThaiDigits(today.getDate())} ${thMonths[today.getMonth()]} ${toThaiDigits(thYear)}`;
 }
 
-const DEFAULT_OBSERVATIONS =
-  `๑. ด้านสภาวะธรรมทางกาย (กายานุปัสสนา): นิสิตส่วนใหญ่สามารถกำหนดรู้อิริยาบถหลัก (ยืน เดิน นั่ง นอน) ได้อย่างต่อเนื่อง มีสติระลึกรู้อิริยาบถย่อยดีขึ้นตามลำดับ\n` +
-  `๒. ด้านเวทนา (เวทนานุปัสสนา): ในช่วง ๓-๕ วันแรก นิสิตส่วนใหญ่เผชิญกับทุกขเวทนาทางกาย (อาการปวดเมื่อย ชา ตึง) แต่ได้รับการแนะนำให้ใช้ขันติธรรมและการกำหนดรู้ไตรลักษณ์ จนสามารถก้าวข้ามเวทนาได้\n` +
-  `๓. ด้านจิตและนิวรณ์ (จิตตานุปัสสนา & ธัมมานุปัสสนา): พบอาการถีนมิทธะ (ความง่วงเหงาหาวนอน) และอุทธัจจะ (ความฟุ้งซ่าน) ในช่วงบ่าย พระวิปัสสนาจารย์ได้แนะนำให้ปรับการเดินจงกรมให้ถี่ขึ้นและกำหนดรู้อาการพอง-ยุบให้ละเอียด\n` +
-  `๔. ข้อเสนอแนะเชิงพัฒนา: ควรส่งเสริมการฝึกเจริญสติในชีวิตประจำวันอย่างต่อเนื่องหลังจบโครงการ และสนับสนุนสื่อการสอนปฏิบัติธรรมสองภาษาสำหรับนิสิตนานาชาติ`;
-
-const DEFAULT_SECTION4_INTRO =
-  'เพื่อให้การดำเนินงานด้านกิจการนิสิตและการรับรองมาตรฐานการปฏิบัติวิปัสสนากัมมัฏฐานเป็นไปด้วยความเรียบร้อย ถูกต้องตามระเบียบของมหาวิทยาลัย คณะทำงานจึงเห็นควรดำเนินการ ดังนี้';
-
 const DEFAULT_SECTION4_CLOSING = 'จึงเรียนมาเพื่อโปรดทราบและพิจารณาอนุมัติ';
 
 const DEFAULT_DECISION_OPTIONS: DecisionOption[] = [
@@ -154,6 +146,11 @@ export const VipassanaExecutiveReportModal: React.FC<VipassanaExecutiveReportMod
   criteria,
   initialSelectedGroups = [],
 }) => {
+  const typeProfile = useMemo(() => getEventTypeProfile(event), [event]);
+  const isMeditation = typeProfile.isMeditation;
+  const certLabel = typeProfile.certTitleTh;
+  const eventYearTh = toThaiDigits(event.academicYear || '2569');
+
   const activeCriteria = useMemo(
     () => criteria || resolveEvaluationCriteria(event),
     [criteria, event]
@@ -228,41 +225,48 @@ export const VipassanaExecutiveReportModal: React.FC<VipassanaExecutiveReportMod
   const [memoDate, setMemoDate] = useState<string>(
     () => initialDraft.memoDate || formatTodayThaiDate()
   );
+  const defaultMemoSubject = `${typeProfile.memoSubjectPrefix} ประจำปีการศึกษา ${eventYearTh} และเสนอพิจารณาอนุมัติผล`;
+
   const [memoSubject, setMemoSubject] = useState<string>(
-    initialDraft.memoSubject ||
-      'รายงานสรุปผลการประเมินโครงการปฏิบัติวิปัสสนากัมมัฏฐาน ประจำปีการศึกษา ๒๕๖๙ และเสนอพิจารณาอนุมัติผล'
+    initialDraft.memoSubject || defaultMemoSubject
   );
   const [memoRecipient, setMemoRecipient] = useState<string>(
     initialDraft.memoRecipient || 'คณบดีคณะพุทธศาสตร์'
   );
 
-  // Editable Body Paragraphs 1 & 2
+  // Editable Body Paragraphs 1 & 2 (auto-adapted to project type)
   const defaultPara1 = useMemo(
     () =>
-      `ตามที่ คณะพุทธศาสตร์ ได้ดำเนินการจัด ${event.title} ประจำปีการศึกษา ${
-        event.academicYear || '๒๕๖๙'
-      } ระหว่างวันที่ ${event.startDate || '-'} ถึงวันที่ ${event.endDate || '-'} ณ ${
-        event.location || 'อาคารปฏิบัติธรรมโพธิญาณมหาวิชชาลัย จ.นครปฐม'
-      } โดยมีวัตถุประสงค์เพื่อส่งเสริมให้นิสิตได้ฝึกอบรมจิตตภาวนาตามหลักสติปัฏฐาน ๔ และบูรณาการการประเมินผล ๒ มิติ ได้แก่ มิติเวลาปฏิบัติธรรม ${toThaiDigits(
-        activeCriteria.periodsPerDay
-      )} ช่วงเวลาต่อวัน (ฐาน ${toThaiDigits(activeCriteria.totalDays)} วัน รวม ${toThaiDigits(
-        activeCriteria.totalDays * activeCriteria.periodsPerDay
-      )} รอบ) และมิติการสอบอารมณ์สติปัฏฐาน ๔ นั้น`,
-    [event, activeCriteria]
+      isMeditation
+        ? `ตามที่ คณะพุทธศาสตร์ ได้ดำเนินการจัด ${event.title} ประจำปีการศึกษา ${eventYearTh} ระหว่างวันที่ ${
+            event.startDate || '-'
+          } ถึงวันที่ ${event.endDate || '-'} ณ ${
+            event.location || 'อาคารปฏิบัติธรรมโพธิญาณมหาวิชชาลัย จ.นครปฐม'
+          } ${typeProfile.memoObjectiveClauseTh} และบูรณาการการประเมินผล ๒ มิติ ได้แก่ มิติเวลาปฏิบัติธรรม ${toThaiDigits(
+            activeCriteria.periodsPerDay
+          )} ช่วงเวลาต่อวัน (ฐาน ${toThaiDigits(activeCriteria.totalDays)} วัน รวม ${toThaiDigits(
+            activeCriteria.totalDays * activeCriteria.periodsPerDay
+          )} รอบ) และมิติการสอบอารมณ์สติปัฏฐาน ๔ นั้น`
+        : `ตามที่ คณะพุทธศาสตร์ ได้ดำเนินการจัด ${event.title} ประจำปีการศึกษา ${eventYearTh} ระหว่างวันที่ ${
+            event.startDate || '-'
+          } ถึงวันที่ ${event.endDate || '-'} ณ ${
+            event.location || 'คณะพุทธศาสตร์ มหาวิทยาลัยมหาจุฬาลงกรณราชวิทยาลัย'
+          } ${typeProfile.memoObjectiveClauseTh} นั้น`,
+    [event, activeCriteria, isMeditation, eventYearTh, typeProfile.memoObjectiveClauseTh]
   );
-  const defaultPara2 =
-    'บัดนี้ คณะทำงานพระวิปัสสนาจารย์และผู้รับผิดชอบโครงการได้ดำเนินโครงการและประมวลผลการเข้าร่วมปฏิบัติธรรมของนิสิตเรียบร้อยแล้ว จึงขอรายงานสรุปผลการประเมินโครงการ ดังนี้';
+  const defaultPara2 = isMeditation
+    ? 'บัดนี้ คณะทำงานพระวิปัสสนาจารย์และผู้รับผิดชอบโครงการได้ดำเนินโครงการและประมวลผลการเข้าร่วมปฏิบัติธรรมของนิสิตเรียบร้อยแล้ว จึงขอรายงานสรุปผลการประเมินโครงการ ดังนี้'
+    : 'บัดนี้ คณะทำงานและผู้รับผิดชอบโครงการได้ดำเนินโครงการและประมวลผลการเข้าร่วมกิจกรรมของนิสิตและผู้เข้าร่วมเรียบร้อยแล้ว จึงขอรายงานสรุปผลการดำเนินโครงการ ดังนี้';
 
   const [para1Text, setPara1Text] = useState<string>(initialDraft.para1Text || defaultPara1);
   const [para2Text, setPara2Text] = useState<string>(initialDraft.para2Text || defaultPara2);
 
   // Section 3: Editable Observations
   const [section3Heading, setSection3Heading] = useState<string>(
-    initialDraft.section3Heading ||
-      '๓. ปัญหา อุปสรรค และข้อสังเกตจากพระวิปัสสนาจารย์ (Observations & Insights):'
+    initialDraft.section3Heading || typeProfile.defaultObservationsHeading
   );
   const [customObservations, setCustomObservations] = useState<string>(
-    initialDraft.customObservations || DEFAULT_OBSERVATIONS
+    initialDraft.customObservations || typeProfile.defaultObservationsBody
   );
 
   // Section 4: Editable Recommendations (Red Box 1)
@@ -270,7 +274,7 @@ export const VipassanaExecutiveReportModal: React.FC<VipassanaExecutiveReportMod
     initialDraft.section4Heading || '๔. ข้อเสนอเพื่อโปรดพิจารณา:'
   );
   const [section4Intro, setSection4Intro] = useState<string>(
-    initialDraft.section4Intro || DEFAULT_SECTION4_INTRO
+    initialDraft.section4Intro || typeProfile.defaultSection4Intro
   );
   const [customSection4Items, setCustomSection4Items] = useState<string[] | null>(
     Array.isArray(initialDraft.customSection4Items) && initialDraft.customSection4Items.length > 0
@@ -280,10 +284,10 @@ export const VipassanaExecutiveReportModal: React.FC<VipassanaExecutiveReportMod
   const section4Items = useMemo<string[]>(() => {
     if (customSection4Items !== null) return customSection4Items;
     return [
-      '๑. โปรดทราบผลการดำเนินโครงการปฏิบัติวิปัสสนากัมมัฏฐาน ประจำปีการศึกษา ๒๕๖๙',
-      `๒. โปรดพิจารณาอนุมัติผลการประเมินนิสิตผู้ผ่านเกณฑ์ จำนวน ${scopedStats.passed} รูป/คน และเห็นชอบการออกวุฒิบัตรดิจิทัล`,
+      `๑. โปรดทราบผลการดำเนินโครงการ ${event.title} ประจำปีการศึกษา ${eventYearTh}`,
+      `๒. โปรดพิจารณาอนุมัติผลการประเมินผู้ผ่านเกณฑ์ จำนวน ${scopedStats.passed} รูป/คน และเห็นชอบการออก${certLabel}ดิจิทัล`,
     ];
-  }, [customSection4Items, scopedStats.passed]);
+  }, [customSection4Items, scopedStats.passed, event.title, eventYearTh, certLabel]);
 
   const [section4Closing, setSection4Closing] = useState<string>(
     initialDraft.section4Closing || DEFAULT_SECTION4_CLOSING
@@ -297,7 +301,7 @@ export const VipassanaExecutiveReportModal: React.FC<VipassanaExecutiveReportMod
     initialDraft.masterChairmanName || 'พระมหาไพศาล ดิษฐพันธ์'
   );
   const [masterChairmanTitle, setMasterChairmanTitle] = useState<string>(
-    initialDraft.masterChairmanTitle || 'ประธานคณะทำงานพระวิปัสสนาจารย์'
+    initialDraft.masterChairmanTitle || typeProfile.leftSignerDefaultTitle
   );
   const [leftSignDate, setLeftSignDate] = useState<string>(
     () => initialDraft.leftSignDate || `วันที่ ${formatTodayThaiDate()}`
@@ -437,21 +441,19 @@ export const VipassanaExecutiveReportModal: React.FC<VipassanaExecutiveReportMod
     );
     setMemoNo('อว ๔๕.๐๓ / พิเศษ ๒๕๖๙');
     setMemoDate(todayStr);
-    setMemoSubject(
-      'รายงานสรุปผลการประเมินโครงการปฏิบัติวิปัสสนากัมมัฏฐาน ประจำปีการศึกษา ๒๕๖๙ และเสนอพิจารณาอนุมัติผล'
-    );
+    setMemoSubject(defaultMemoSubject);
     setMemoRecipient('คณบดีคณะพุทธศาสตร์');
     setPara1Text(defaultPara1);
     setPara2Text(defaultPara2);
-    setSection3Heading('๓. ปัญหา อุปสรรค และข้อสังเกตจากพระวิปัสสนาจารย์ (Observations & Insights):');
-    setCustomObservations(DEFAULT_OBSERVATIONS);
+    setSection3Heading(typeProfile.defaultObservationsHeading);
+    setCustomObservations(typeProfile.defaultObservationsBody);
     setSection4Heading('๔. ข้อเสนอเพื่อโปรดพิจารณา:');
-    setSection4Intro(DEFAULT_SECTION4_INTRO);
+    setSection4Intro(typeProfile.defaultSection4Intro);
     setCustomSection4Items(null);
     setSection4Closing(DEFAULT_SECTION4_CLOSING);
     setLeftSignPrefix('ลงชื่อ ...........................................................');
     setMasterChairmanName('พระมหาไพศาล ดิษฐพันธ์');
-    setMasterChairmanTitle('ประธานคณะทำงานพระวิปัสสนาจารย์');
+    setMasterChairmanTitle(typeProfile.leftSignerDefaultTitle);
     setLeftSignDate(`วันที่ ${todayStr}`);
     setRightSignPrefix('ลงชื่อ ...........................................................');
     setCoordinatorName(event.coordinatorName || 'พระมหาสุรพงษ์ อาจารวํโส');
@@ -1737,7 +1739,7 @@ export const VipassanaExecutiveReportModal: React.FC<VipassanaExecutiveReportMod
                       เวลา (%)
                     </th>
                     <th className="border border-slate-400 print:border-black py-1 px-1.5 text-center w-20">
-                      สอบอารมณ์
+                      {isMeditation ? 'สอบอารมณ์' : 'เช็คชื่อ'}
                     </th>
                     <th className="border border-slate-400 print:border-black py-1 px-1.5 text-center w-24">
                       ผลประเมิน
@@ -1773,7 +1775,13 @@ export const VipassanaExecutiveReportModal: React.FC<VipassanaExecutiveReportMod
                           {row.attendancePercent}%
                         </td>
                         <td className="border border-slate-300 print:border-black py-1 px-1.5 text-center">
-                          {row.interviewsPassed ? 'ผ่านครบ' : 'รอประเมิน'}
+                          {isMeditation
+                            ? row.interviewsPassed
+                              ? 'ผ่านครบ'
+                              : 'รอประเมิน'
+                            : row.registration.status === 'ATTENDED' || row.attendancePassed
+                            ? 'เข้าร่วมแล้ว'
+                            : 'ลงทะเบียน'}
                         </td>
                         <td className="border border-slate-300 print:border-black py-1 px-1.5 text-center font-bold">
                           {row.overallStatus === 'PASSED'

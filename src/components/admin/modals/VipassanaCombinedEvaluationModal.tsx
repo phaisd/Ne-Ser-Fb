@@ -32,6 +32,7 @@ import type { StudentEvent, EventRegistration, VipassanaEvaluationCriteria } fro
 import { toast } from '@/lib/toast';
 import { confirmDialog } from '@/lib/confirm';
 import { formatGroupDisplay } from '@/lib/events/groupImport';
+import { getEventTypeProfile } from '@/lib/events/eventTypeConfig';
 import {
   VipassanaExecutiveReportModal,
   VipassanaEvaluationPrintModal,
@@ -78,8 +79,9 @@ export const VipassanaCombinedEvaluationModal: React.FC<VipassanaCombinedEvaluat
   registrations,
   onRefresh,
 }) => {
-  const isEnglishProgram =
-    event.targetProgram === 'ENGLISH' || event.title.toLowerCase().includes('inter');
+  const typeProfile = useMemo(() => getEventTypeProfile(event), [event]);
+  const isMeditation = typeProfile.isMeditation;
+  const certLabel = typeProfile.certTitleTh;
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedGroups, setSelectedGroups] = useState<number[]>([]);
@@ -133,9 +135,11 @@ export const VipassanaCombinedEvaluationModal: React.FC<VipassanaCombinedEvaluat
   // Process rows using active evaluation criteria
   const evaluationRows: StudentEvaluationRow[] = useMemo(() => {
     return registrations.map((r) =>
-      computeStudentEvaluationRow(r, activeCriteria, statusOverrides[r.id])
+      computeStudentEvaluationRow(r, activeCriteria, statusOverrides[r.id], {
+        requireInterview: isMeditation,
+      })
     );
-  }, [registrations, activeCriteria, statusOverrides]);
+  }, [registrations, activeCriteria, statusOverrides, isMeditation]);
 
   // Available groups (plus unassigned detection)
   const { availableGroups, hasUnassignedGroup } = useMemo(() => {
@@ -453,7 +457,10 @@ export const VipassanaCombinedEvaluationModal: React.FC<VipassanaCombinedEvaluat
 
   // Copy LINE Broadcast Message
   const handleCopyLineBroadcast = () => {
-    const text = buildLineBroadcastText(event.title, stats, activeCriteria);
+    const text = buildLineBroadcastText(event.title, stats, activeCriteria, {
+      isMeditation,
+      certTitleTh: certLabel,
+    });
     navigator.clipboard.writeText(text);
     setCopiedLineMsg(true);
     setTimeout(() => setCopiedLineMsg(false), 3000);
@@ -490,14 +497,20 @@ export const VipassanaCombinedEvaluationModal: React.FC<VipassanaCombinedEvaluat
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
                 <h3 className="text-sm sm:text-lg font-black tracking-tight text-white truncate">
-                  ระบบประมวลผลผ่านโครงการ (Combined Evaluation)
+                  {isMeditation
+                    ? 'ระบบประมวลผลผ่านโครงการ (Combined Evaluation)'
+                    : `ระบบประมวลผลผู้เข้าร่วมโครงการและออก${certLabel}`}
                 </h3>
                 <span className="px-2 py-0.5 rounded-full text-[10.5px] sm:text-[11px] font-bold bg-emerald-400 text-emerald-950 whitespace-nowrap">
-                  เกณฑ์พิจารณาร่วม 2 มิติ
+                  {isMeditation
+                    ? 'เกณฑ์พิจารณาร่วม 2 มิติ'
+                    : `${typeProfile.emoji} ${typeProfile.shortLabelTh}`}
                 </span>
               </div>
               <p className="text-[11px] sm:text-xs text-emerald-200/90 truncate max-w-3xl">
-                {event.title} • บูรณาการเวลาปฏิบัติ {activeCriteria.periodsPerDay} รอบ/วัน ({activeCriteria.totalDays} วัน = {totalPeriodsRequired} รอบ) ร่วมกับผลสอบอารมณ์สติปัฏฐาน 4
+                {isMeditation
+                  ? `${event.title} • บูรณาการเวลาปฏิบัติ ${activeCriteria.periodsPerDay} รอบ/วัน (${activeCriteria.totalDays} วัน = ${totalPeriodsRequired} รอบ) ร่วมกับผลสอบอารมณ์สติปัฏฐาน 4`
+                  : `${event.title} • ประมวลผลการเช็คชื่อเข้าร่วมโครงการ บันทึกข้อความเสนอผู้บริหาร และออก${certLabel}ดิจิทัล`}
               </p>
             </div>
           </div>
@@ -558,7 +571,9 @@ export const VipassanaCombinedEvaluationModal: React.FC<VipassanaCombinedEvaluat
             </div>
             <div>
               <div className="text-lg font-black text-emerald-700">{stats.passed}</div>
-              <div className="text-[10.5px] text-slate-500">ผ่านทั้ง 2 เกณฑ์</div>
+              <div className="text-[10.5px] text-slate-500">
+                {isMeditation ? 'ผ่านทั้ง 2 เกณฑ์' : 'ผ่านเกณฑ์เข้าร่วม'}
+              </div>
             </div>
           </div>
 
@@ -588,7 +603,7 @@ export const VipassanaCombinedEvaluationModal: React.FC<VipassanaCombinedEvaluat
             </div>
             <div>
               <div className="text-lg font-black text-purple-700">{stats.certIssued}</div>
-              <div className="text-[10.5px] text-slate-500">ออกวุฒิบัตรแล้ว</div>
+              <div className="text-[10.5px] text-slate-500">ออก{certLabel}แล้ว</div>
             </div>
           </div>
         </div>
@@ -859,10 +874,10 @@ export const VipassanaCombinedEvaluationModal: React.FC<VipassanaCombinedEvaluat
                 setShowCertPreview(true);
               }}
               className="px-3.5 py-1.5 rounded-xl border border-purple-300 bg-purple-50 hover:bg-purple-100 text-purple-900 font-bold flex items-center gap-1.5 transition cursor-pointer shadow-xs"
-              title="ดูแบบฟอร์มตัวอย่าง หรือพิมพ์หน้าวุฒิบัตรดิจิทัลจริง (A4 แนวนอน • รองรับพิมพ์เดี่ยวและพิมพ์ชุด)"
+              title={`ดูแบบฟอร์มตัวอย่าง หรือพิมพ์หน้า${certLabel}ดิจิทัลจริง (A4 แนวนอน • รองรับพิมพ์เดี่ยวและพิมพ์ชุด)`}
             >
               <Eye className="w-3.5 h-3.5 text-purple-700" />
-              <span>ดูตัวอย่าง / พิมพ์วุฒิบัตร</span>
+              <span>ดูตัวอย่าง / พิมพ์{certLabel}</span>
             </button>
 
             <button
@@ -872,7 +887,7 @@ export const VipassanaCombinedEvaluationModal: React.FC<VipassanaCombinedEvaluat
               className="px-4 py-1.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-700 hover:to-teal-800 text-white font-bold flex items-center gap-1.5 transition cursor-pointer shadow-md disabled:opacity-50"
             >
               <Award className="w-4 h-4 text-emerald-200" />
-              <span>อนุมัติ & ออกวุฒิบัตร ({selectedRegIds.size})</span>
+              <span>อนุมัติ & ออก{certLabel} ({selectedRegIds.size})</span>
             </button>
           </div>
         </div>
@@ -942,6 +957,8 @@ export const VipassanaCombinedEvaluationModal: React.FC<VipassanaCombinedEvaluat
           onSelectAllFiltered={handleSelectAllFiltered}
           onToggleSelect={handleToggleSelect}
           onUpdateEvaluationStatus={handleUpdateEvaluationStatus}
+          isMeditation={isMeditation}
+          certTitleTh={certLabel}
           onPreviewCertificate={(regId) => {
             setCertPreviewFocusRowId(regId);
             setShowCertPreview(true);
@@ -1006,6 +1023,9 @@ export const VipassanaCombinedEvaluationModal: React.FC<VipassanaCombinedEvaluat
           setSignerTitleTh={setSignerTitleTh}
           isIssuingCerts={isIssuingCerts}
           onConfirm={handleConfirmIssueCertificates}
+          certTitleTh={certLabel}
+          certDocCode={typeProfile.certDocCode}
+          academicYear={event.academicYear || '2569'}
           onOpenPreview={() => {
             setShowCertDialog(false);
             setCertPreviewFocusRowId(null);

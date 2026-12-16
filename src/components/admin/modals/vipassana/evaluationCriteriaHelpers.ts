@@ -151,8 +151,10 @@ export function resolveEvaluationCriteria(
 export function computeStudentEvaluationRow(
   r: EventRegistration,
   criteria: VipassanaEvaluationCriteria,
-  statusOverride?: 'PASS' | 'NOT_PASS' | 'RESET'
+  statusOverride?: 'PASS' | 'NOT_PASS' | 'RESET',
+  options?: { requireInterview?: boolean }
 ): StudentEvaluationRow {
+  const requireInterview = options?.requireInterview ?? true;
   const activePeriodKeys = PERIOD_KEYS.slice(0, criteria.periodsPerDay);
   const totalPeriodsRequired = criteria.totalDays * criteria.periodsPerDay;
 
@@ -209,12 +211,13 @@ export function computeStudentEvaluationRow(
   const meetsPeriodFloor =
     Boolean(criteria.allowPassByAbsentLimit) &&
     effectiveTotalPeriods > 0 &&
+    attendedPeriods > 0 &&
     attendedPeriods >= Math.max(0, effectiveTotalPeriods - criteria.maxAbsentPeriodsForPass);
 
   const attendancePassed =
     absentPeriods <= criteria.maxAbsentPeriodsForPass && (meetsPercent || meetsPeriodFloor);
 
-  // 2. Calculate Interviews
+  // 2. Calculate Interviews (required only for Vipassana Meditation events)
   const s1 = r.vipassanaInterviews?.s1?.result;
   const s2 = r.vipassanaInterviews?.s2?.result;
   const s3 = r.vipassanaInterviews?.s3?.result;
@@ -222,7 +225,11 @@ export function computeStudentEvaluationRow(
   const anyFail = s1 === 'NOT_PASS' || s2 === 'NOT_PASS' || s3 === 'NOT_PASS';
   const hasPass =
     s1 === 'PASS' || s2 === 'PASS' || s3 === 'PASS' || r.passedMeditation === true;
-  const interviewsPassed = hasPass && !anyFail;
+  const interviewsPassed = requireInterview ? hasPass && !anyFail : true;
+
+  // For non-meditation events, a direct ATTENDED check-in also satisfies participation
+  const nonMeditationAttended = !requireInterview && r.status === 'ATTENDED';
+  const effectiveAttendancePassed = attendancePassed || nonMeditationAttended;
 
   // 3. Combined Decision with Committee Override
   let overallStatus: 'PASSED' | 'REVIEW' | 'FAILED' = 'REVIEW';
@@ -234,9 +241,9 @@ export function computeStudentEvaluationRow(
     (!statusOverride && r.finalMeditationResult === 'NOT_PASS')
   ) {
     overallStatus = 'FAILED';
-  } else if (attendancePassed && interviewsPassed) {
+  } else if (requireInterview ? attendancePassed && interviewsPassed : effectiveAttendancePassed) {
     overallStatus = 'PASSED';
-  } else if (anyFail || absentPeriods > criteria.maxAbsentPeriodsBeforeFail) {
+  } else if ((requireInterview && anyFail) || absentPeriods > criteria.maxAbsentPeriodsBeforeFail) {
     overallStatus = 'FAILED';
   } else {
     overallStatus = 'REVIEW';
@@ -263,8 +270,8 @@ export function computeStudentEvaluationRow(
     absentPeriods,
     sickPeriods,
     latePeriods,
-    attendancePercent,
-    attendancePassed,
+    attendancePercent: nonMeditationAttended && attendancePercent === 0 ? 100 : attendancePercent,
+    attendancePassed: effectiveAttendancePassed,
     interviewS1: s1,
     interviewS2: s2,
     interviewS3: s3,

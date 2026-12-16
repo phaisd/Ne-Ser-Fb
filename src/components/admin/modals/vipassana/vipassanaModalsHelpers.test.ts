@@ -432,4 +432,42 @@ describe('evaluationCriteriaHelpers', () => {
     expect(msg).toContain('ฐาน 12 วัน / 36 รอบ');
     expect(msg).toContain('>= 85%');
   });
+
+  it('evaluates non-meditation events (culture/service/field trip) without requiring Vipassana interviews', () => {
+    const generalCriteria = resolveEvaluationCriteria({
+      eventType: 'CULTURE',
+      totalDays: 1,
+      meditationConfig: {},
+    });
+
+    const attendedReg = makeRegWithDaily(undefined, {
+      status: 'ATTENDED',
+      vipassanaInterviews: undefined,
+    });
+    const registeredOnlyReg = makeRegWithDaily(undefined, {
+      status: 'REGISTERED',
+      vipassanaInterviews: undefined,
+    });
+
+    const passedRow = computeStudentEvaluationRow(attendedReg, generalCriteria, undefined, {
+      requireInterview: false,
+    });
+    expect(passedRow.overallStatus).toBe('PASSED');
+    expect(passedRow.attendancePercent).toBe(100);
+
+    const reviewRow = computeStudentEvaluationRow(registeredOnlyReg, generalCriteria, undefined, {
+      requireInterview: false,
+    });
+    expect(reviewRow.overallStatus).toBe('REVIEW');
+
+    const generalLine = buildLineBroadcastText(
+      'โครงการส่งเสริมศิลปวัฒนธรรม',
+      { total: 30, passed: 28, review: 2, certIssued: 25 },
+      generalCriteria,
+      { isMeditation: false, certTitleTh: 'เกียรติบัตร' }
+    );
+    expect(generalLine).toContain('โครงการส่งเสริมศิลปวัฒนธรรม');
+    expect(generalLine).toContain('เกียรติบัตรดิจิทัล');
+    expect(generalLine).not.toContain('สอบอารมณ์สติปัฏฐาน');
+  });
 });

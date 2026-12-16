@@ -14,6 +14,7 @@ import {
   Clock,
 } from 'lucide-react';
 import type { StudentEvent } from '@/types';
+import { EVENT_TYPE_OPTIONS } from '@/lib/events/eventTypeConfig';
 
 interface EventFormModalProps {
   isOpen: boolean;
@@ -93,11 +94,11 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
                     onChange={(e) => setEventForm({ ...eventForm, eventType: e.target.value })}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs bg-white font-medium"
                   >
-                    <option value="MEDITATION">🧘 วิปัสสนากัมมัฏฐาน</option>
-                    <option value="CEREMONY">🏛️ พิธีการ/วันสำคัญทางพระพุทธศาสนา</option>
-                    <option value="ACADEMIC">📚 วิชาการ / อบรม / เสวนา</option>
-                    <option value="VOLUNTEER">🤝 จิตอาสา / บำเพ็ญสาธารณประโยชน์</option>
-                    <option value="SPECIAL">🌟 กิจกรรมและโครงการทั่วไป</option>
+                    {EVENT_TYPE_OPTIONS.map((opt) => (
+                      <option key={opt.code} value={opt.code}>
+                        {opt.emoji} {opt.labelTh}
+                      </option>
+                    ))}
                   </select>
                 </div>
 

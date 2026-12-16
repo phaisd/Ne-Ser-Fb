@@ -1,5 +1,6 @@
 import { EventRegistration, SatipatthanaChecklist, SpecialSessionAttendanceEntry } from '@/types';
 import { toBuddhistYear } from '@/lib/utils/formatters';
+import { getEventTypeProfile } from '@/lib/events/eventTypeConfig';
 import { readLocalJson, writeLocalJson, getSheetsClient } from '../storageHelper';
 import { getEvents } from './eventCoreService';
 import { getEventRegistrations, invalidateEventRegistrationsCache } from './eventRegistrationService';
@@ -766,7 +767,8 @@ export async function batchApproveAndIssueVipassanaCertificates(
 
   const events = await getEvents();
   const targetEvent = events.find((e) => e.id === eventId);
-  const eventTitle = targetEvent?.title || 'โครงการปฏิบัติวิปัสสนากัมมัฏฐาน';
+  const typeProfile = getEventTypeProfile(targetEvent);
+  const eventTitle = targetEvent?.title || 'โครงการกิจกรรมคณะพุทธศาสตร์';
   const academicYear = targetEvent?.academicYear || '2569';
 
   const localRegs = readLocalJson<EventRegistration[]>('event_registrations.json', []);
@@ -785,8 +787,8 @@ export async function batchApproveAndIssueVipassanaCertificates(
 
   for (const reg of targetRegs) {
     const padSeq = String(currentDocSeq).padStart(3, '0');
-    const docNo = `มจร ${docNoPrefix}/ว.วป-${academicYear}-${padSeq}`;
-    const certId = `cert-vipassana-${Date.now().toString(36)}-${Math.random().toString(36).substring(2, 6)}`;
+    const docNo = `มจร ${docNoPrefix}/${typeProfile.certDocCode}-${academicYear}-${padSeq}`;
+    const certId = `cert-event-${Date.now().toString(36)}-${Math.random().toString(36).substring(2, 6)}`;
 
     reg.status = 'ATTENDED';
     reg.passedMeditation = true;
@@ -801,26 +803,30 @@ export async function batchApproveAndIssueVipassanaCertificates(
       studentCode: reg.studentCode,
       fullName: reg.studentName,
       monasticName: reg.studentName,
-      certType: 'CERT_VIPASSANA_MEDITATION',
+      certType: typeProfile.certTypeCode,
       degreeLevel: reg.degreeLevel || 'ปริญญาตรี',
       major: reg.major || 'พระพุทธศาสนา',
       vassa: reg.vasa || '',
-      requestPurpose: `ผ่านการปฏิบัติวิปัสสนากัมมัฏฐาน ${eventTitle}`,
+      requestPurpose: typeProfile.isMeditation
+        ? `ผ่านการปฏิบัติวิปัสสนากัมมัฏฐาน ${eventTitle}`
+        : `ผ่านการเข้าร่วม${typeProfile.labelTh}: ${eventTitle}`,
       status: 'APPROVED',
       docNo,
       docNoPrefix,
       issueDateTh: issueDateTh || `${now.getDate()} ธันวาคม ${nowYear}`,
       issueDateEn: issueDateEn || `December ${now.getDate()}, ${now.getFullYear()}`,
-      signerNameTh: signerNameTh || 'พระธรรมวชิราจารย์, ศ.ดร.',
+      signerNameTh: signerNameTh || 'พระราชอุดมวัชรเมธี, ผศ.ดร.',
       signerTitleTh: signerTitleTh || 'คณบดีคณะพุทธศาสตร์',
       targetAudience: reg.programType === 'ENGLISH' ? 'INTERNATIONAL' : 'THAI',
       applicantType: 'STUDENT',
       note: JSON.stringify({
         eventId,
         eventTitle,
+        eventType: targetEvent?.eventType || typeProfile.code,
         groupNumber: reg.groupNumber,
         groupSpecificCode: reg.groupSpecificCode,
-        autoIssuedFromVipassana: true,
+        autoIssuedFromVipassana: typeProfile.isMeditation,
+        autoIssuedFromEvent: true,
       }),
     };
 
