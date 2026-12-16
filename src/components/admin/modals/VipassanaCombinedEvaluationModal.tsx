@@ -26,6 +26,7 @@ import {
   Minimize2,
   ArrowLeft,
   Settings,
+  Eye,
 } from 'lucide-react';
 import type { StudentEvent, EventRegistration, VipassanaEvaluationCriteria } from '@/types';
 import { toast } from '@/lib/toast';
@@ -34,6 +35,7 @@ import { formatGroupDisplay } from '@/lib/events/groupImport';
 import {
   VipassanaExecutiveReportModal,
   VipassanaEvaluationPrintModal,
+  VipassanaCertificatePreviewModal,
   VipassanaCriteriaSettingsModal,
 } from './vipassana';
 import {
@@ -93,6 +95,8 @@ export const VipassanaCombinedEvaluationModal: React.FC<VipassanaCombinedEvaluat
   const [showExportMenu, setShowExportMenu] = useState(false);
   const [showExecutiveReport, setShowExecutiveReport] = useState(false);
   const [showEvaluationPrint, setShowEvaluationPrint] = useState(false);
+  const [showCertPreview, setShowCertPreview] = useState(false);
+  const [certPreviewFocusRowId, setCertPreviewFocusRowId] = useState<string | null>(null);
 
   // Evaluation Time Criteria Settings State
   const [savedCriteriaOverride, setSavedCriteriaOverride] = useState<{
@@ -472,7 +476,7 @@ export const VipassanaCombinedEvaluationModal: React.FC<VipassanaCombinedEvaluat
       >
         <div
           className={
-            showExecutiveReport || showEvaluationPrint
+            showExecutiveReport || showEvaluationPrint || showCertPreview
               ? 'print:hidden flex flex-col flex-1 min-h-0'
               : 'flex flex-col flex-1 min-h-0'
           }
@@ -850,6 +854,19 @@ export const VipassanaCombinedEvaluationModal: React.FC<VipassanaCombinedEvaluat
 
             <button
               type="button"
+              onClick={() => {
+                setCertPreviewFocusRowId(null);
+                setShowCertPreview(true);
+              }}
+              className="px-3.5 py-1.5 rounded-xl border border-purple-300 bg-purple-50 hover:bg-purple-100 text-purple-900 font-bold flex items-center gap-1.5 transition cursor-pointer shadow-xs"
+              title="ดูแบบฟอร์มตัวอย่าง หรือพิมพ์หน้าวุฒิบัตรดิจิทัลจริง (A4 แนวนอน • รองรับพิมพ์เดี่ยวและพิมพ์ชุด)"
+            >
+              <Eye className="w-3.5 h-3.5 text-purple-700" />
+              <span>ดูตัวอย่าง / พิมพ์วุฒิบัตร</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => setShowCertDialog(true)}
               disabled={selectedRegIds.size === 0}
               className="px-4 py-1.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-700 hover:to-teal-800 text-white font-bold flex items-center gap-1.5 transition cursor-pointer shadow-md disabled:opacity-50"
@@ -925,6 +942,10 @@ export const VipassanaCombinedEvaluationModal: React.FC<VipassanaCombinedEvaluat
           onSelectAllFiltered={handleSelectAllFiltered}
           onToggleSelect={handleToggleSelect}
           onUpdateEvaluationStatus={handleUpdateEvaluationStatus}
+          onPreviewCertificate={(regId) => {
+            setCertPreviewFocusRowId(regId);
+            setShowCertPreview(true);
+          }}
         />
 
         {/* Footer */}
@@ -985,7 +1006,32 @@ export const VipassanaCombinedEvaluationModal: React.FC<VipassanaCombinedEvaluat
           setSignerTitleTh={setSignerTitleTh}
           isIssuingCerts={isIssuingCerts}
           onConfirm={handleConfirmIssueCertificates}
+          onOpenPreview={() => {
+            setShowCertDialog(false);
+            setCertPreviewFocusRowId(null);
+            setShowCertPreview(true);
+          }}
         />
+
+        {/* Digital Certificate Preview & Print Modal (A4 Landscape) */}
+        {showCertPreview && (
+          <VipassanaCertificatePreviewModal
+            isOpen={showCertPreview}
+            onClose={() => {
+              setShowCertPreview(false);
+              setCertPreviewFocusRowId(null);
+            }}
+            event={event}
+            evaluationRows={groupFilteredRows}
+            selectedRegIds={selectedRegIds}
+            initialFocusRowId={certPreviewFocusRowId}
+            docNoPrefix={docNoPrefix}
+            issueDateTh={issueDateTh}
+            issueDateEn={issueDateEn}
+            signerNameTh={signerNameTh}
+            signerTitleTh={signerTitleTh}
+          />
+        )}
 
         {/* Printable Evaluation Roster Modal (Filterable by Group) */}
         {showEvaluationPrint && (

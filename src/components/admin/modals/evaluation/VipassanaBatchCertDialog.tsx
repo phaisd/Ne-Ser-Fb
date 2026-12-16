@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Award, Sparkles } from 'lucide-react';
+import { Award, Eye, Sparkles } from 'lucide-react';
 
 interface VipassanaBatchCertDialogProps {
   isOpen: boolean;
@@ -19,6 +19,7 @@ interface VipassanaBatchCertDialogProps {
   setSignerTitleTh: (val: string) => void;
   isIssuingCerts: boolean;
   onConfirm: () => void;
+  onOpenPreview?: () => void;
 }
 
 export const VipassanaBatchCertDialog: React.FC<VipassanaBatchCertDialogProps> = ({
@@ -37,6 +38,7 @@ export const VipassanaBatchCertDialog: React.FC<VipassanaBatchCertDialogProps> =
   setSignerTitleTh,
   isIssuingCerts,
   onConfirm,
+  onOpenPreview,
 }) => {
   if (!isOpen) return null;
 
@@ -118,23 +120,38 @@ export const VipassanaBatchCertDialog: React.FC<VipassanaBatchCertDialogProps> =
           </div>
         </div>
 
-        <div className="flex items-center justify-end gap-2 pt-2">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 font-bold hover:bg-slate-50 transition cursor-pointer text-xs"
-          >
-            ยกเลิก
-          </button>
-          <button
-            type="button"
-            disabled={isIssuingCerts}
-            onClick={onConfirm}
-            className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs transition cursor-pointer shadow-md disabled:opacity-50 flex items-center gap-1.5"
-          >
-            <Sparkles className="w-4 h-4" />
-            <span>{isIssuingCerts ? 'กำลังออกวุฒิบัตร...' : 'ยืนยันออกวุฒิบัตรดิจิทัล'}</span>
-          </button>
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+          {onOpenPreview ? (
+            <button
+              type="button"
+              onClick={onOpenPreview}
+              className="px-3.5 py-2 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-950 font-bold transition cursor-pointer text-xs flex items-center gap-1.5"
+              title="เปิดดูหน้าแบบฟอร์มวุฒิบัตรจริงก่อนกดยืนยันออก"
+            >
+              <Eye className="w-3.5 h-3.5 text-amber-700" />
+              <span>ดูตัวอย่างวุฒิบัตรจริง</span>
+            </button>
+          ) : (
+            <div />
+          )}
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 font-bold hover:bg-slate-50 transition cursor-pointer text-xs"
+            >
+              ยกเลิก
+            </button>
+            <button
+              type="button"
+              disabled={isIssuingCerts}
+              onClick={onConfirm}
+              className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs transition cursor-pointer shadow-md disabled:opacity-50 flex items-center gap-1.5"
+            >
+              <Sparkles className="w-4 h-4" />
+              <span>{isIssuingCerts ? 'กำลังออกวุฒิบัตร...' : 'ยืนยันออกวุฒิบัตรดิจิทัล'}</span>
+            </button>
+          </div>
         </div>
       </div>
     </div>

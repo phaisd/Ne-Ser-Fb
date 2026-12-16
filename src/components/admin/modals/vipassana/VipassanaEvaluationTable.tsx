@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Award, Check, CheckCircle2, X, XCircle } from 'lucide-react';
+import { Award, Check, CheckCircle2, Eye, X, XCircle } from 'lucide-react';
 import type { StudentEvaluationRow } from '../evaluation';
 
 interface VipassanaEvaluationTableProps {
@@ -12,6 +12,7 @@ interface VipassanaEvaluationTableProps {
   onSelectAllFiltered: () => void;
   onToggleSelect: (id: string) => void;
   onUpdateEvaluationStatus: (regId: string, result: 'PASS' | 'NOT_PASS' | 'RESET') => void;
+  onPreviewCertificate?: (regId: string) => void;
 }
 
 export const VipassanaEvaluationTable: React.FC<VipassanaEvaluationTableProps> = ({
@@ -22,6 +23,7 @@ export const VipassanaEvaluationTable: React.FC<VipassanaEvaluationTableProps> =
   onSelectAllFiltered,
   onToggleSelect,
   onUpdateEvaluationStatus,
+  onPreviewCertificate,
 }) => {
   return (
     <div className="flex-1 overflow-auto p-4 sm:p-6 bg-slate-50/40">
@@ -279,16 +281,35 @@ export const VipassanaEvaluationTable: React.FC<VipassanaEvaluationTableProps> =
                     </td>
 
                     {/* Certificate Info */}
-                    <td className="p-3 text-right">
+                    <td className="p-3 text-right" onClick={(e) => e.stopPropagation()}>
                       {row.certificateIssued ? (
-                        <div className="space-y-0.5">
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10.5px] font-mono font-bold bg-purple-100 text-purple-900 border border-purple-200">
-                            <Award className="w-3 h-3 text-purple-600" />
+                        <div className="flex items-center justify-end gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => onPreviewCertificate?.(row.id)}
+                            title="คลิกเพื่อดูและพิมพ์วุฒิบัตรดิจิทัลฉบับจริง (A4)"
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10.5px] font-mono font-bold bg-purple-100 hover:bg-purple-200 text-purple-900 border border-purple-300 transition cursor-pointer"
+                          >
+                            <Award className="w-3 h-3 text-purple-700 shrink-0" />
                             <span>{row.certificateDocNo || 'ออกแล้ว'}</span>
-                          </span>
+                            <Eye className="w-3 h-3 text-purple-600 shrink-0 ml-0.5" />
+                          </button>
                         </div>
                       ) : (
-                        <span className="text-[11px] text-slate-400">ยังไม่ออก</span>
+                        <div className="flex items-center justify-end gap-1.5">
+                          <span className="text-[11px] text-slate-400">ยังไม่ออก</span>
+                          {onPreviewCertificate && (
+                            <button
+                              type="button"
+                              onClick={() => onPreviewCertificate(row.id)}
+                              title="ดูตัวอย่างแบบฟอร์มวุฒิบัตรของนิสิตท่านนี้"
+                              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition cursor-pointer"
+                            >
+                              <Eye className="w-3 h-3" />
+                              <span>ตัวอย่าง</span>
+                            </button>
+                          )}
+                        </div>
                       )}
                     </td>
                   </tr>

@@ -5,6 +5,7 @@ export * from './VipassanaGroupAssignmentModal';
 export * from './VipassanaRapidQrScannerModal';
 export * from './VipassanaExecutiveReportModal';
 export * from './VipassanaEvaluationPrintModal';
+export * from './VipassanaCertificatePreviewModal';
 export * from './VipassanaCriteriaSettingsModal';
 export * from './VipassanaSeatMapModal';
 export * from './VipassanaSeatMapPrintModal';
