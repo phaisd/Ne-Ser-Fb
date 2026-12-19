@@ -1,38 +1,41 @@
 'use client';
 
 import React, { useState, useMemo, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import {
   X,
   Printer,
   CheckCircle2,
-  XCircle,
   Save,
   Search,
-  Filter,
   Users,
-  Calendar,
-  Sparkles,
   Award,
   ChevronDown,
   ChevronUp,
-  Info,
   LayoutGrid,
   Table as TableIcon,
   Camera,
   SlidersHorizontal,
   Lock,
   Unlock,
+  BarChart3,
 } from 'lucide-react';
 import type { StudentEvent, EventRegistration, SatipatthanaChecklist } from '@/types/event';
 import {
   VipassanaInterviewCardView,
   VipassanaInterviewTableView,
+  VipassanaInterviewSummaryView,
   EditableInterviewRow,
   VipassanaGroupAssignmentModal,
   VipassanaRapidQrScannerModal,
+  resolveInterviewMasterForGroup,
+  findSavedMasterNameForGroup,
+  filterInterviewRowsForSave,
+  buildInterviewSummaryData,
 } from './vipassana';
 import { getAuthUser } from '@/lib/auth-client';
 import { formatGroupDisplay } from '@/lib/events/groupImport';
+import { buildA4PrintCss, syncDynamicPrintStyle } from '@/lib/print';
 
 interface VipassanaInterviewSheetModalProps {
   isOpen: boolean;
@@ -50,7 +53,7 @@ const CHECKLIST_FIELDS: Array<{
   group: 'KAYA_MAIN' | 'KAYA_SUB' | 'VEDANA' | 'CITTA' | 'DHAMMA';
 }> = [
   // กายานุปัสสนา - อิริยาบถหลัก
-  { key: 'standing', labelTh: 'ขณยืน', labelEn: 'Standing', group: 'KAYA_MAIN' },
+  { key: 'standing', labelTh: 'ขณะยืน', labelEn: 'Standing', group: 'KAYA_MAIN' },
   { key: 'walking', labelTh: 'ขณะเดิน', labelEn: 'Walking', group: 'KAYA_MAIN' },
   { key: 'sitting', labelTh: 'ขณะนั่ง', labelEn: 'Sitting', group: 'KAYA_MAIN' },
   { key: 'lying', labelTh: 'ขณะนอน', labelEn: 'Lying', group: 'KAYA_MAIN' },
@@ -94,6 +97,7 @@ export const VipassanaInterviewSheetModal: React.FC<VipassanaInterviewSheetModal
   }, [programMode, event]);
 
   const [selectedSession, setSelectedSession] = useState<number>(1);
+  const [activeView, setActiveView] = useState<'SESSION' | 'SUMMARY'>('SESSION');
   const [searchQuery, setSearchQuery] = useState('');
   const [meditationMaster, setMeditationMaster] = useState('');
   const [sessionDate, setSessionDate] = useState(() => {
@@ -123,6 +127,160 @@ export const VipassanaInterviewSheetModal: React.FC<VipassanaInterviewSheetModal
     }
   }, [isOpen, initialOpenScanner]);
 
+  // Inject dedicated A4 Landscape print stylesheet and isolate portal on print so:
+  // 1) Background admin page never bleeds into the print preview
+  // 2) Multi-page tables repeat <thead> cleanly on every page
+  // 3) Student rows and signature footer never split in half across page breaks
+  useEffect(() => {
+    if (!isOpen || typeof document === 'undefined') return;
+    document.body.classList.add('vipassana-interview-print-open');
+
+    const cleanupStyle = syncDynamicPrintStyle(
+      'vipassana-interview-print-style',
+      buildA4PrintCss({
+        orientation: 'landscape',
+        margin: '7mm 6mm 8mm 6mm',
+        preserveColors: true,
+        extraPrintRules: `
+          html, body {
+            background: #ffffff !important;
+            color: #000000 !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            width: 100% !important;
+            height: auto !important;
+            min-height: 0 !important;
+            overflow: visible !important;
+          }
+          body.vipassana-interview-print-open > *:not(#vipassana-interview-print-portal) {
+            display: none !important;
+          }
+          #vipassana-interview-print-portal {
+            position: static !important;
+            inset: auto !important;
+            display: block !important;
+            width: 100% !important;
+            height: auto !important;
+            max-height: none !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            background: #ffffff !important;
+            overflow: visible !important;
+            box-shadow: none !important;
+            border: none !important;
+            animation: none !important;
+            transform: none !important;
+          }
+          #vipassana-interview-print-portal .interview-print-surface {
+            position: static !important;
+            display: block !important;
+            width: 100% !important;
+            max-width: none !important;
+            height: auto !important;
+            max-height: none !important;
+            overflow: visible !important;
+            background: #ffffff !important;
+            color: #000000 !important;
+            border: none !important;
+            border-radius: 0 !important;
+            box-shadow: none !important;
+            animation: none !important;
+            transform: none !important;
+          }
+          #vipassana-interview-print-portal .interview-print-body {
+            display: block !important;
+            overflow: visible !important;
+            height: auto !important;
+            padding: 0 !important;
+            background: #ffffff !important;
+          }
+          #vipassana-interview-print-portal .interview-print-table-wrap {
+            display: block !important;
+            overflow: visible !important;
+            border: none !important;
+            border-radius: 0 !important;
+            box-shadow: none !important;
+            background: #ffffff !important;
+          }
+          #vipassana-interview-print-portal table.interview-print-table,
+          #vipassana-interview-print-portal table.interview-print-summary-table {
+            width: 100% !important;
+            border-collapse: collapse !important;
+            background: #ffffff !important;
+            color: #000000 !important;
+            page-break-inside: auto !important;
+            break-inside: auto !important;
+          }
+          #vipassana-interview-print-portal table.interview-print-table {
+            table-layout: fixed !important;
+          }
+          #vipassana-interview-print-portal table.interview-print-table thead,
+          #vipassana-interview-print-portal table.interview-print-summary-table thead {
+            display: table-header-group !important;
+          }
+          #vipassana-interview-print-portal table.interview-print-table tfoot,
+          #vipassana-interview-print-portal table.interview-print-summary-table tfoot {
+            display: table-footer-group !important;
+          }
+          #vipassana-interview-print-portal table.interview-print-table tr,
+          #vipassana-interview-print-portal table.interview-print-summary-table tr {
+            page-break-inside: avoid !important;
+            break-inside: avoid !important;
+            background: #ffffff !important;
+          }
+          #vipassana-interview-print-portal table.interview-print-table th,
+          #vipassana-interview-print-portal table.interview-print-table td,
+          #vipassana-interview-print-portal table.interview-print-summary-table th,
+          #vipassana-interview-print-portal table.interview-print-summary-table td {
+            border: 1px solid #000000 !important;
+            background: #ffffff !important;
+            color: #000000 !important;
+            box-shadow: none !important;
+            word-wrap: break-word !important;
+            overflow-wrap: break-word !important;
+          }
+          #vipassana-interview-print-portal table.interview-print-table thead th,
+          #vipassana-interview-print-portal table.interview-print-summary-table thead th {
+            background: #f8fafc !important;
+            font-weight: 700 !important;
+          }
+          #vipassana-interview-print-portal table.interview-print-table thead tr.interview-print-context-row th,
+          #vipassana-interview-print-portal table.interview-print-summary-table thead tr.interview-print-context-row th {
+            background: #ffffff !important;
+            border-top: none !important;
+            border-left: none !important;
+            border-right: none !important;
+            border-bottom: 1.5px solid #000000 !important;
+            padding: 0 2px 4px 2px !important;
+          }
+          #vipassana-interview-print-portal table.interview-print-table col.print-col-no { width: 4.5% !important; }
+          #vipassana-interview-print-portal table.interview-print-table col.print-col-name { width: 16.5% !important; }
+          #vipassana-interview-print-portal table.interview-print-table col.print-col-age { width: 2.6% !important; }
+          #vipassana-interview-print-portal table.interview-print-table col.print-col-vasa { width: 2.9% !important; }
+          #vipassana-interview-print-portal table.interview-print-table col.print-col-group { width: 2.5% !important; }
+          #vipassana-interview-print-portal table.interview-print-table col.print-col-year { width: 3.4% !important; }
+          #vipassana-interview-print-portal table.interview-print-table col.print-col-kaya-main { width: 2.8% !important; }
+          #vipassana-interview-print-portal table.interview-print-table col.print-col-kaya-sub { width: 2.7% !important; }
+          #vipassana-interview-print-portal table.interview-print-table col.print-col-vedana { width: 2.6% !important; }
+          #vipassana-interview-print-portal table.interview-print-table col.print-col-citta { width: 2.6% !important; }
+          #vipassana-interview-print-portal table.interview-print-table col.print-col-dhamma { width: 3.4% !important; }
+          #vipassana-interview-print-portal table.interview-print-table col.print-col-result { width: 3.2% !important; }
+          #vipassana-interview-print-portal table.interview-print-table col.print-col-remarks { width: 14.1% !important; }
+          #vipassana-interview-print-portal .interview-print-footer {
+            page-break-inside: avoid !important;
+            break-inside: avoid !important;
+            color: #000000 !important;
+          }
+        `,
+      })
+    );
+
+    return () => {
+      document.body.classList.remove('vipassana-interview-print-open');
+      cleanupStyle();
+    };
+  }, [isOpen]);
+
   // Group Vipassana Masters from MeditationConfig
   const currentGroupMasters = useMemo(() => {
     if (selectedGroup === 'ALL') return [];
@@ -130,19 +288,28 @@ export const VipassanaInterviewSheetModal: React.FC<VipassanaInterviewSheetModal
     return event.meditationConfig?.groupAssignments?.[gKey]?.vipassanaMasters || [];
   }, [selectedGroup, event.meditationConfig?.groupAssignments]);
 
-  // Auto-fill master name if empty from group config or logged-in user
+  const currentGroupMastersKey = currentGroupMasters.join('|');
+
+  // Auto-sync examiner (พระวิปัสสนาจารย์ผู้สอบอารมณ์) whenever selected group, group config, or session changes.
+  // Users can still freely edit the input afterward (e.g., if a substitute master examines that day).
   useEffect(() => {
-    if (meditationMaster.trim()) return;
-    if (currentGroupMasters.length > 0) {
-      setMeditationMaster(currentGroupMasters[0]);
-      return;
-    }
+    if (!isOpen) return;
     const currentUser = typeof window !== 'undefined' ? getAuthUser() : null;
-    if (currentUser?.name) {
-      const cleanName = String(currentUser.name).replace(/\s*\(.*?\)\s*$/, '').trim();
-      if (cleanName) setMeditationMaster(cleanName);
-    }
-  }, [currentGroupMasters, meditationMaster]);
+    const groupSavedMaster = findSavedMasterNameForGroup(
+      registrations,
+      selectedGroup,
+      selectedSession
+    );
+    const resolvedMaster = resolveInterviewMasterForGroup({
+      selectedGroup,
+      groupMasters: currentGroupMasters,
+      loggedInUserName: currentUser?.name,
+      groupSavedMasterName: groupSavedMaster,
+    });
+    setMeditationMaster(resolvedMaster);
+    // Intentionally excludes `meditationMaster` and `registrations` reference noise so manual typing is preserved
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, selectedGroup, currentGroupMastersKey, selectedSession]);
 
   // Available groups
   const availableGroups = useMemo(() => {
@@ -231,9 +398,6 @@ export const VipassanaInterviewSheetModal: React.FC<VipassanaInterviewSheetModal
             : savedInterview?.remarks || '',
         };
 
-        if (!meditationMaster && savedInterview?.meditationMasterName) {
-          setMeditationMaster(savedInterview.meditationMasterName);
-        }
         if (savedInterview?.date) {
           setSessionDate(savedInterview.date);
         }
@@ -259,7 +423,7 @@ export const VipassanaInterviewSheetModal: React.FC<VipassanaInterviewSheetModal
     });
   }, [rows, selectedGroup, searchQuery]);
 
-  // Statistics
+  // Statistics (current session)
   const stats = useMemo(() => {
     const total = filteredRows.length;
     const passed = filteredRows.filter((r) => r.result === 'PASS').length;
@@ -267,6 +431,32 @@ export const VipassanaInterviewSheetModal: React.FC<VipassanaInterviewSheetModal
     const pending = total - passed - notPassed;
     return { total, passed, notPassed, pending };
   }, [filteredRows]);
+
+  // Cross-session Practice Summary (1/1, 1/2, 2/2, 1/3, 2/3, 3/3 pass rule per group)
+  const interviewSummaryData = useMemo(
+    () =>
+      buildInterviewSummaryData({
+        registrations,
+        event,
+        activeSession: selectedSession,
+        localRows: rows,
+      }),
+    [registrations, event, selectedSession, rows]
+  );
+
+  const summaryBarStats = useMemo(() => {
+    const scoped = interviewSummaryData.studentSummaries.filter(
+      (r) => selectedGroup === 'ALL' || r.groupNumber === selectedGroup
+    );
+    const total = scoped.length;
+    const passed = scoped.filter((r) => r.finalStatus === 'PASS').length;
+    const notPassed = total - passed;
+    const absent = scoped.filter(
+      (r) => r.finalStatus === 'NOT_PASS' && r.failReason === 'ABSENT_NO_EXAM'
+    ).length;
+    const percent = total > 0 ? Math.round((passed / total) * 100) : 0;
+    return { total, passed, notPassed, absent, percent };
+  }, [interviewSummaryData.studentSummaries, selectedGroup]);
 
   if (!isOpen) return null;
 
@@ -371,7 +561,9 @@ export const VipassanaInterviewSheetModal: React.FC<VipassanaInterviewSheetModal
     setSaveSuccess(false);
 
     try {
-      const entries = Object.values(rows).map((r) => ({
+      // Save only the currently selected group's rows so one group's examiner name never overwrites other groups
+      const targetRows = filterInterviewRowsForSave(Object.values(rows), selectedGroup);
+      const entries = targetRows.map((r) => ({
         registrationId: r.regId,
         checklist: r.checklist,
         result: r.result,
@@ -410,9 +602,12 @@ export const VipassanaInterviewSheetModal: React.FC<VipassanaInterviewSheetModal
     window.print();
   };
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-1 sm:p-4 bg-black/70 backdrop-blur-xs animate-in fade-in print:p-0 print:bg-white print:static print:block print:overflow-visible">
-      <div className="bg-white rounded-2xl sm:rounded-3xl w-full max-w-[98vw] 2xl:max-w-7xl h-[98vh] sm:max-h-[96vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden print:shadow-none print:border-none print:max-h-none print:h-auto print:w-full print:p-0 print:static print:block print:overflow-visible">
+  const modalContent = (
+    <div
+      id="vipassana-interview-print-portal"
+      className="fixed inset-0 z-50 flex items-center justify-center p-1 sm:p-4 bg-black/70 backdrop-blur-xs animate-in fade-in print:p-0 print:bg-white print:static print:block print:overflow-visible"
+    >
+      <div className="interview-print-surface bg-white rounded-2xl sm:rounded-3xl w-full max-w-[98vw] 2xl:max-w-7xl h-[98vh] sm:max-h-[96vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden print:shadow-none print:border-none print:max-h-none print:h-auto print:w-full print:p-0 print:static print:block print:overflow-visible">
         {/* Header - Screen only */}
         <div className="print:hidden px-4 sm:px-6 py-3 sm:py-4 bg-gradient-to-r from-amber-700 via-amber-800 to-amber-950 text-white flex items-center justify-between shadow-md shrink-0">
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
@@ -493,15 +688,18 @@ export const VipassanaInterviewSheetModal: React.FC<VipassanaInterviewSheetModal
           {/* Primary Always-Visible Row: Session, Group, Collapse/Expand & Advanced Options Toggle */}
           <div className="flex items-center justify-between gap-1.5 flex-wrap">
             <div className="flex items-center gap-1.5 flex-wrap">
-              {/* Session selector */}
-              <div className="flex items-center bg-white p-0.5 rounded-xl border border-amber-300/80 shadow-xs">
+              {/* Session & Practice Summary selector */}
+              <div className="flex items-center bg-white p-0.5 rounded-xl border border-amber-300/80 shadow-xs flex-wrap">
                 {[1, 2, 3].map((num) => (
                   <button
                     key={num}
                     type="button"
-                    onClick={() => setSelectedSession(num)}
+                    onClick={() => {
+                      setActiveView('SESSION');
+                      setSelectedSession(num);
+                    }}
                     className={`px-2 sm:px-3 py-1 rounded-lg font-black text-[11px] sm:text-xs transition cursor-pointer ${
-                      selectedSession === num
+                      activeView === 'SESSION' && selectedSession === num
                         ? 'bg-amber-600 text-white shadow-xs'
                         : 'text-amber-900 hover:bg-amber-50'
                     }`}
@@ -509,6 +707,19 @@ export const VipassanaInterviewSheetModal: React.FC<VipassanaInterviewSheetModal
                     ครั้งที่ {num}
                   </button>
                 ))}
+                <button
+                  type="button"
+                  onClick={() => setActiveView('SUMMARY')}
+                  className={`px-2 sm:px-3 py-1 rounded-lg font-black text-[11px] sm:text-xs transition cursor-pointer flex items-center gap-1 ${
+                    activeView === 'SUMMARY'
+                      ? 'bg-emerald-600 text-white shadow-xs'
+                      : 'text-emerald-900 hover:bg-emerald-50'
+                  }`}
+                  title="สรุปผลการปฏิบัติแต่ละกลุ่ม (ผ่านอย่างน้อย 1 ครั้ง = สอบผ่าน / ไม่ผ่านทุกครั้งหรือขาดสอบ = สอบไม่ผ่าน)"
+                >
+                  <BarChart3 className="w-3.5 h-3.5 shrink-0" />
+                  <span>สรุปผลปฏิบัติ</span>
+                </button>
               </div>
 
               {/* Group selector */}
@@ -593,24 +804,53 @@ export const VipassanaInterviewSheetModal: React.FC<VipassanaInterviewSheetModal
                   />
                 </div>
 
-                {/* Master Name */}
-                <div className="flex items-center gap-1.5 bg-white px-2.5 py-1 rounded-xl border border-slate-300 text-xs shadow-2xs flex-1 sm:flex-initial">
-                  <span className="font-semibold text-slate-600 text-[10.5px] shrink-0">พระวิปัสสนาจารย์:</span>
+                {/* Examiner / Vipassana Master Name (auto-synced per group, editable for substitute master) */}
+                <div
+                  className="flex items-center gap-1.5 bg-white px-2.5 py-1 rounded-xl border border-slate-300 text-xs shadow-2xs flex-1 sm:flex-initial"
+                  title="ชื่อพระวิปัสสนาจารย์ผู้สอบอารมณ์ของกลุ่มนี้ (ดึงอัตโนมัติตามกลุ่มที่เลือก และพิมพ์แก้ได้หากมีพระสอบแทน ใช้บันทึกผลและพิมพ์หัวกระดาษ A4)"
+                >
+                  <span className="font-semibold text-slate-600 text-[10.5px] shrink-0">
+                    ผู้สอบอารมณ์:
+                  </span>
                   <input
                     type="text"
-                    placeholder="ระบุชื่ออาจารย์..."
+                    placeholder="ระบุชื่อพระวิปัสสนาจารย์ผู้สอบ..."
                     value={meditationMaster}
                     onChange={(e) => setMeditationMaster(e.target.value)}
-                    className="text-xs font-bold text-amber-950 outline-none w-full sm:w-36"
+                    className="text-xs font-bold text-amber-950 outline-none w-full sm:w-56 lg:w-64 bg-transparent"
                   />
                 </div>
               </div>
 
               <div className="flex items-center gap-1.5 flex-wrap justify-between md:justify-end">
-                {/* Quick 1-Click Master selection pills if group has multiple masters */}
-                {currentGroupMasters.length > 0 && (
+                {/* Group Assigned Master Indicator / Quick Switcher */}
+                {currentGroupMasters.length === 1 ? (
+                  meditationMaster.trim() === currentGroupMasters[0].trim() ? (
+                    <span
+                      className="px-2 py-0.5 rounded-lg bg-amber-100/90 border border-amber-300/80 text-amber-900 text-[10.5px] font-bold flex items-center gap-1"
+                      title={`ตรงกับพระวิปัสสนาจารย์ประจำกลุ่มที่ ${selectedGroup}: ${currentGroupMasters[0]}`}
+                    >
+                      <CheckCircle2 className="w-3 h-3 text-amber-700 shrink-0" />
+                      <span>ตรงตามพระประจำกลุ่ม</span>
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setMeditationMaster(currentGroupMasters[0])}
+                      className="px-2 py-0.5 rounded-lg text-[10.5px] font-semibold transition cursor-pointer flex items-center gap-1 bg-white border border-amber-300 text-amber-900 hover:bg-amber-100"
+                      title={`คลิกเพื่อใช้ชื่อพระประจำกลุ่ม (${currentGroupMasters[0]})`}
+                    >
+                      <span>🧘</span>
+                      <span className="truncate max-w-[180px]">
+                        ใช้พระประจำกลุ่ม: {currentGroupMasters[0]}
+                      </span>
+                    </button>
+                  )
+                ) : currentGroupMasters.length > 1 ? (
                   <div className="flex items-center gap-1 flex-wrap">
-                    <span className="text-[10.5px] text-slate-500 font-medium hidden lg:inline">พระประจำกลุ่ม:</span>
+                    <span className="text-[10.5px] text-slate-500 font-medium hidden lg:inline">
+                      พระประจำกลุ่ม:
+                    </span>
                     {currentGroupMasters.map((mName, mIdx) => {
                       const isSelected = meditationMaster.trim() === mName.trim();
                       return (
@@ -626,23 +866,25 @@ export const VipassanaInterviewSheetModal: React.FC<VipassanaInterviewSheetModal
                           title={`คลิกเลือก "${mName}" เป็นผู้สอบอารมณ์`}
                         >
                           <span>🧘</span>
-                          <span className="truncate max-w-[130px]">{mName}</span>
+                          <span className="truncate max-w-[160px]">{mName}</span>
                         </button>
                       );
                     })}
                   </div>
-                )}
+                ) : null}
 
-                {/* Bulk pass button */}
-                <button
-                  type="button"
-                  onClick={handleBulkPass}
-                  className="px-2.5 py-1 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-900 font-bold text-[11px] flex items-center gap-1 transition cursor-pointer shrink-0"
-                  title="ตั้งผลการปฏิบัติผ่านทุกคนในกลุ่มที่แสดงอยู่"
-                >
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700" />
-                  <span>ผ่านกลุ่มนี้ทั้งหมด</span>
-                </button>
+                {/* Bulk pass button (Only in session editing mode) */}
+                {activeView === 'SESSION' && (
+                  <button
+                    type="button"
+                    onClick={handleBulkPass}
+                    className="px-2.5 py-1 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-900 font-bold text-[11px] flex items-center gap-1 transition cursor-pointer shrink-0"
+                    title="ตั้งผลการปฏิบัติผ่านทุกคนในกลุ่มที่แสดงอยู่"
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700" />
+                    <span>ผ่านกลุ่มนี้ทั้งหมด</span>
+                  </button>
+                )}
               </div>
             </div>
           )}
@@ -712,20 +954,37 @@ export const VipassanaInterviewSheetModal: React.FC<VipassanaInterviewSheetModal
 
         {/* Compact Stats Bar - Screen only */}
         <div className="print:hidden px-3 sm:px-6 py-1.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2 text-[11px] text-slate-600 shrink-0">
-          <div className="flex items-center gap-2 sm:gap-3 font-semibold text-[10.5px] sm:text-xs">
-            <span>
-              รวม: <strong className="font-bold text-slate-900">{stats.total}</strong> รูป/คน
-            </span>
-            <span className="text-emerald-700">
-              ผ่าน: <strong>{stats.passed}</strong>
-            </span>
-            <span className="text-red-700">
-              ไม่ผ่าน: <strong>{stats.notPassed}</strong>
-            </span>
-            <span className="text-amber-700">
-              รอประเมิน: <strong>{stats.pending}</strong>
-            </span>
-          </div>
+          {activeView === 'SUMMARY' ? (
+            <div className="flex items-center gap-2 sm:gap-3 font-semibold text-[10.5px] sm:text-xs flex-wrap">
+              <span>
+                รวม: <strong className="font-bold text-slate-900">{summaryBarStats.total}</strong> รูป/คน
+              </span>
+              <span className="text-emerald-700">
+                สรุปสอบผ่าน: <strong>{summaryBarStats.passed}</strong> ({summaryBarStats.percent}%)
+              </span>
+              <span className="text-red-700">
+                สรุปสอบไม่ผ่าน: <strong>{summaryBarStats.notPassed}</strong>
+              </span>
+              <span className="text-amber-700">
+                ขาดสอบ/ไม่มีผล: <strong>{summaryBarStats.absent}</strong>
+              </span>
+            </div>
+          ) : (
+            <div className="flex items-center gap-2 sm:gap-3 font-semibold text-[10.5px] sm:text-xs">
+              <span>
+                รวม: <strong className="font-bold text-slate-900">{stats.total}</strong> รูป/คน
+              </span>
+              <span className="text-emerald-700">
+                ผ่าน: <strong>{stats.passed}</strong>
+              </span>
+              <span className="text-red-700">
+                ไม่ผ่าน: <strong>{stats.notPassed}</strong>
+              </span>
+              <span className="text-amber-700">
+                รอประเมิน: <strong>{stats.pending}</strong>
+              </span>
+            </div>
+          )}
           {isToolbarCollapsed && meditationMaster && (
             <span className="text-[10.5px] font-bold text-amber-900 truncate max-w-[160px] sm:max-w-xs">
               🧘 {meditationMaster}
@@ -734,93 +993,97 @@ export const VipassanaInterviewSheetModal: React.FC<VipassanaInterviewSheetModal
         </div>
 
         {/* Scrollable Main Assessment Area */}
-        <div className="flex-1 overflow-auto p-3 sm:p-6 print:p-0 print:overflow-visible print:h-auto print:block bg-slate-50/30">
-          <style>{`
-            @media print {
-              @page {
-                size: A4 landscape;
-                margin: 8mm 6mm;
-              }
-              body {
-                -webkit-print-color-adjust: exact !important;
-                print-color-adjust: exact !important;
-                background: #ffffff !important;
-              }
-            }
-          `}</style>
-          {/* Printable Document Header (Visible ONLY when printed) */}
+        <div className="interview-print-body flex-1 overflow-auto p-3 sm:p-6 print:p-0 print:overflow-visible print:h-auto print:block bg-slate-50/30">
+          {/* Printable Document Header (Visible ONLY when printed, Page 1 top) */}
           {isEnglishProgram ? (
-            <div className="hidden print:block mb-3 text-center">
-              <h2 className="text-base font-extrabold text-black uppercase">
-                The Name List for the 1<sup>ST</sup> - 4<sup>th</sup> students of the faculty of Buddhism. (Inter)
+            <div className="hidden print:block mb-2 text-center">
+              <h2 className="text-[13px] font-extrabold text-black uppercase leading-snug">
+                {activeView === 'SUMMARY'
+                  ? 'Vipassana Practice & Interview Summary — Faculty of Buddhism (Inter)'
+                  : (
+                    <>
+                      The Name List for the 1<sup>ST</sup> - 4<sup>th</sup> students of the faculty of Buddhism. (Inter)
+                    </>
+                  )}
               </h2>
-              <h3 className="text-sm font-bold text-black mt-0.5">
-                The Insight Meditation Practice, {new Date().getFullYear()}
+              <h3 className="text-[11.5px] font-bold text-black mt-0.5">
+                The Insight Meditation Practice, {new Date().getFullYear()} • AT Bodhiyanmahavijjalai, Nakhon Pathom
               </h3>
-              <p className="text-xs font-semibold text-black">
-                AT Bodhiyanmahavijjalai, Nakhon Pathom
-              </p>
-              <div className="grid grid-cols-2 border border-black mt-2 text-xs font-bold divide-x divide-black text-left">
-                <div className="p-1.5 flex items-center justify-between">
-                  <span className="text-sm font-black">25Group : {selectedGroup === 'ALL' ? 'All' : selectedGroup}</span>
-                  <span className="font-normal text-[10.5px]">Exam Session #{selectedSession}</span>
-                </div>
-                <div className="p-1.5 text-right space-y-0.5">
-                  <div>Name: <strong>{meditationMaster || '...................................................'}</strong> : Meditation Master</div>
-                  <div className="font-normal text-[10px]">Date: ({sessionDate || '......../............/...........'}) (At Bodhiyanmahavijjalai)</div>
-                </div>
-              </div>
             </div>
           ) : (
-            <div className="hidden print:block mb-3 text-center">
-              <h2 className="text-base font-extrabold text-black">
-                แบบสอบอารมณ์สติปัฏฐาน 4 ของนิสิตคณะพุทธศาสตร์ (บรรพชิต)
+            <div className="hidden print:block mb-2 text-center">
+              <h2 className="text-[13.5px] font-extrabold text-black leading-snug">
+                {activeView === 'SUMMARY'
+                  ? 'แบบสรุปผลการปฏิบัติ / สอบอารมณ์สติปัฏฐาน 4 ของนิสิตคณะพุทธศาสตร์ (บรรพชิต)'
+                  : 'แบบสอบอารมณ์สติปัฏฐาน 4 ของนิสิตคณะพุทธศาสตร์ (บรรพชิต)'}
               </h2>
-              <h3 className="text-sm font-bold text-black mt-0.5">
-                โครงการปฏิบัติวิปัสสนากัมมัฏฐาน {event.startDate && event.endDate ? `วันที่ ${event.startDate} - ${event.endDate}` : 'ประจำปี'}
-              </h3>
-              <p className="text-xs font-semibold text-black">
+              <h3 className="text-[11.5px] font-bold text-black mt-0.5">
+                โครงการปฏิบัติวิปัสสนากัมมัฏฐาน{' '}
+                {event.startDate && event.endDate
+                  ? `วันที่ ${event.startDate} - ${event.endDate}`
+                  : 'ประจำปี'}{' '}
                 ณ อาคารปฏิบัติธรรมโพธิญาณมหาวิชชาลัย ต.ศาลายา อ.พุทธมณฑล จ.นครปฐม
-              </p>
-              <div className="text-xs font-semibold mt-1">
-                สอบอารมณ์วันที่ {sessionDate ? new Date(sessionDate).toLocaleDateString('th-TH', { day: 'numeric', month: 'long', year: 'numeric' }) : '......... เดือน ................... พ.ศ. ...........'} ครั้งที่ : {selectedSession}
-              </div>
-              <div className="flex items-center justify-between text-xs font-bold mt-2 px-2 border-b-2 border-black pb-1">
-                <span>กลุ่มที่ : {selectedGroup === 'ALL' ? 'ทั้งหมด' : selectedGroup}</span>
-                <span>พระวิปัสสนาจารย์ : {meditationMaster || '..................................................................................'}</span>
-                <span>ครั้งที่ : {selectedSession}</span>
+              </h3>
+              <div className="text-[11px] font-semibold mt-0.5 text-black">
+                {activeView === 'SUMMARY' ? 'สรุปผล ณ วันที่ ' : 'สอบอารมณ์วันที่ '}
+                {sessionDate
+                  ? new Date(sessionDate).toLocaleDateString('th-TH', {
+                      day: 'numeric',
+                      month: 'long',
+                      year: 'numeric',
+                    })
+                  : '......... เดือน ................... พ.ศ. ...........'}
               </div>
             </div>
           )}
 
-          {/* VIEW 1: MOBILE CARD VIEW (Active when layoutMode === 'CARD', hidden on print) */}
-          {layoutMode === 'CARD' && (
-            <div className="print:hidden">
-              <VipassanaInterviewCardView
+          {activeView === 'SUMMARY' ? (
+            <VipassanaInterviewSummaryView
+              studentSummaries={interviewSummaryData.studentSummaries}
+              groupSummaries={interviewSummaryData.groupSummaries}
+              selectedGroup={selectedGroup}
+              onSelectGroup={setSelectedGroup}
+              meditationMaster={meditationMaster}
+              sessionDate={sessionDate}
+              isEnglishProgram={isEnglishProgram}
+              searchQuery={searchQuery}
+            />
+          ) : (
+            <>
+              {/* VIEW 1: MOBILE CARD VIEW (Active when layoutMode === 'CARD', hidden on print) */}
+              {layoutMode === 'CARD' && (
+                <div className="print:hidden">
+                  <VipassanaInterviewCardView
+                    rows={filteredRows}
+                    isEnglishProgram={isEnglishProgram}
+                    onToggleCheck={handleToggleCheck}
+                    onSetResult={handleSetResult}
+                    onUpdateRemarks={handleUpdateRemarks}
+                    onQuickPassKaya={handleQuickPassKaya}
+                  />
+                </div>
+              )}
+
+              {/* VIEW 2: 26-COLUMN TABLE VIEW (Active when layoutMode === 'TABLE' OR when printing) */}
+              <VipassanaInterviewTableView
                 rows={filteredRows}
+                selectedSession={selectedSession}
+                selectedGroup={selectedGroup}
+                meditationMaster={meditationMaster}
+                sessionDate={sessionDate}
                 isEnglishProgram={isEnglishProgram}
+                checklistFields={CHECKLIST_FIELDS}
+                layoutMode={layoutMode}
                 onToggleCheck={handleToggleCheck}
                 onSetResult={handleSetResult}
                 onUpdateRemarks={handleUpdateRemarks}
-                onQuickPassKaya={handleQuickPassKaya}
               />
-            </div>
+            </>
           )}
 
-          {/* VIEW 2: 24-COLUMN TABLE VIEW (Active when layoutMode === 'TABLE' OR when printing) */}
-          <VipassanaInterviewTableView
-            rows={filteredRows}
-            selectedSession={selectedSession}
-            checklistFields={CHECKLIST_FIELDS}
-            layoutMode={layoutMode}
-            onToggleCheck={handleToggleCheck}
-            onSetResult={handleSetResult}
-            onUpdateRemarks={handleUpdateRemarks}
-          />
-
-          {/* Printable Document Footer (Signatures & Rules) */}
+          {/* Printable Document Footer (Signatures & Rules — never splits across page breaks) */}
           {isEnglishProgram ? (
-            <div className="hidden print:block mt-4 text-[10.5px] leading-relaxed border-t border-black pt-2">
+            <div className="interview-print-footer hidden print:block mt-3 text-[10px] leading-relaxed border-t border-black pt-2">
               <div className="flex items-start justify-between">
                 <div className="space-y-1 max-w-xl text-[10px]">
                   <p className="font-bold">หมายเหตุ (Remarks):</p>
@@ -851,7 +1114,7 @@ export const VipassanaInterviewSheetModal: React.FC<VipassanaInterviewSheetModal
               </div>
             </div>
           ) : (
-            <div className="hidden print:block mt-4 text-[10.5px] leading-relaxed border-t border-black pt-2">
+            <div className="interview-print-footer hidden print:block mt-3 text-[10px] leading-relaxed border-t border-black pt-2">
               <div className="flex items-start justify-between">
                 <div className="space-y-1 text-[10px] max-w-xl">
                   <p>
@@ -914,7 +1177,7 @@ export const VipassanaInterviewSheetModal: React.FC<VipassanaInterviewSheetModal
               className="px-4 sm:px-5 py-2 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-700 disabled:bg-slate-300 text-white shadow-md flex items-center justify-center gap-1.5 transition cursor-pointer flex-1 sm:flex-initial whitespace-nowrap"
             >
               <Save className="w-4 h-4 shrink-0" />
-              <span>{isSaving ? 'กำลังบันทึก...' : `สอบ (ครั้งที่ ${selectedSession})`}</span>
+              <span>{isSaving ? 'กำลังบันทึก...' : `บันทึกผลสอบ (ครั้งที่ ${selectedSession})`}</span>
             </button>
           </div>
         </div>
@@ -970,4 +1233,9 @@ export const VipassanaInterviewSheetModal: React.FC<VipassanaInterviewSheetModal
       )}
     </div>
   );
+
+  if (typeof document !== 'undefined') {
+    return createPortal(modalContent, document.body);
+  }
+  return modalContent;
 };

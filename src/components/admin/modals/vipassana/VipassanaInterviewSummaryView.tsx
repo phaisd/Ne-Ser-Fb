@@ -1,0 +1,503 @@
+'use client';
+
+import React, { useMemo, useState } from 'react';
+import {
+  CheckCircle2,
+  XCircle,
+  Users,
+  Award,
+  AlertTriangle,
+  ClipboardList,
+  Info,
+} from 'lucide-react';
+import type {
+  StudentInterviewSummaryRow,
+  GroupInterviewSummaryStats,
+  InterviewSessionStatus,
+} from './interviewSummaryHelpers';
+
+export interface VipassanaInterviewSummaryViewProps {
+  studentSummaries: StudentInterviewSummaryRow[];
+  groupSummaries: GroupInterviewSummaryStats[];
+  selectedGroup: number | 'ALL';
+  onSelectGroup: (group: number | 'ALL') => void;
+  meditationMaster: string;
+  sessionDate: string;
+  isEnglishProgram: boolean;
+  searchQuery: string;
+}
+
+function renderSessionCell(status: InterviewSessionStatus, sessionNumber: number, groupHeldSessions: number[]) {
+  if (status === 'PASS') {
+    return (
+      <span className="inline-flex items-center justify-center px-1.5 py-0.5 rounded-md bg-emerald-100 text-emerald-800 font-black text-[11px] print:bg-transparent print:text-black print:p-0 print:text-[9px]">
+        ✓ ผ่าน
+      </span>
+    );
+  }
+  if (status === 'NOT_PASS') {
+    return (
+      <span className="inline-flex items-center justify-center px-1.5 py-0.5 rounded-md bg-rose-100 text-rose-800 font-black text-[11px] print:bg-transparent print:text-black print:p-0 print:text-[9px]">
+        ✗ ไม่ผ่าน
+      </span>
+    );
+  }
+  const wasHeld = groupHeldSessions.includes(sessionNumber);
+  return (
+    <span
+      className={`text-[10.5px] font-medium print:text-[8.5px] ${
+        wasHeld ? 'text-amber-700 print:text-black' : 'text-slate-400 print:text-slate-600'
+      }`}
+    >
+      {wasHeld ? 'ขาดสอบ' : '—'}
+    </span>
+  );
+}
+
+export const VipassanaInterviewSummaryView: React.FC<VipassanaInterviewSummaryViewProps> = ({
+  studentSummaries,
+  groupSummaries,
+  selectedGroup,
+  onSelectGroup,
+  meditationMaster,
+  sessionDate,
+  isEnglishProgram,
+  searchQuery,
+}) => {
+  const [statusFilter, setStatusFilter] = useState<'ALL' | 'PASS' | 'NOT_PASS' | 'ABSENT'>('ALL');
+
+  // Filter by selected group and search query
+  const groupScopedStudents = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return studentSummaries.filter((r) => {
+      const matchGroup = selectedGroup === 'ALL' || r.groupNumber === selectedGroup;
+      const matchQuery =
+        !q ||
+        r.studentCode.toLowerCase().includes(q) ||
+        (r.groupSpecificCode && r.groupSpecificCode.toLowerCase().includes(q)) ||
+        r.studentName.toLowerCase().includes(q);
+      return matchGroup && matchQuery;
+    });
+  }, [studentSummaries, selectedGroup, searchQuery]);
+
+  const displayedStudents = useMemo(() => {
+    if (statusFilter === 'ALL') return groupScopedStudents;
+    if (statusFilter === 'PASS') return groupScopedStudents.filter((r) => r.finalStatus === 'PASS');
+    if (statusFilter === 'ABSENT') {
+      return groupScopedStudents.filter(
+        (r) => r.finalStatus === 'NOT_PASS' && r.failReason === 'ABSENT_NO_EXAM'
+      );
+    }
+    return groupScopedStudents.filter((r) => r.finalStatus === 'NOT_PASS');
+  }, [groupScopedStudents, statusFilter]);
+
+  const summaryStats = useMemo(() => {
+    const total = groupScopedStudents.length;
+    const passed = groupScopedStudents.filter((r) => r.finalStatus === 'PASS').length;
+    const notPassed = total - passed;
+    const failedByAbsent = groupScopedStudents.filter(
+      (r) => r.finalStatus === 'NOT_PASS' && r.failReason === 'ABSENT_NO_EXAM'
+    ).length;
+    const failedByExam = notPassed - failedByAbsent;
+    const passPercent = total > 0 ? Math.round((passed / total) * 100) : 0;
+
+    const heldSet = new Set<number>();
+    groupScopedStudents.forEach((r) => r.groupHeldSessions.forEach((s) => heldSet.add(s)));
+    const heldSessions = Array.from(heldSet).sort((a, b) => a - b);
+
+    return {
+      total,
+      passed,
+      notPassed,
+      failedByExam,
+      failedByAbsent,
+      passPercent,
+      heldSessions,
+    };
+  }, [groupScopedStudents]);
+
+  const activeGroupInfo = useMemo(() => {
+    if (selectedGroup === 'ALL') return null;
+    return groupSummaries.find((g) => g.groupNumber === selectedGroup) || null;
+  }, [groupSummaries, selectedGroup]);
+
+  return (
+    <div className="space-y-3 sm:space-y-4">
+      {/* Criteria Rule Explanation Banner */}
+      <div className="p-2.5 sm:p-3 rounded-2xl bg-amber-50/90 border border-amber-200/90 text-amber-950 text-[11px] sm:text-xs flex items-start gap-2 print:p-1.5 print:rounded-none print:border-black print:bg-white print:text-black print:text-[9px]">
+        <Info className="w-4 h-4 text-amber-700 shrink-0 mt-0.5 print:hidden" />
+        <div className="space-y-0.5 leading-snug">
+          <div className="font-extrabold">
+            เกณฑ์สรุปผลการปฏิบัติ (สอบอารมณ์สติปัฏฐาน 4 — รองรับการจัดสอบ 1, 2 หรือ 3 ครั้งตามกลุ่ม):
+          </div>
+          <div className="text-amber-900/90 print:text-black">
+            • <strong className="text-emerald-800 print:text-black">สอบผ่าน:</strong>{' '}
+            สอบผ่านอย่างน้อย 1 ครั้ง (เช่น ผ่าน 1/1, 1/2, 2/2, 1/3, 2/3 หรือ 3/3 ครั้ง) &nbsp;|&nbsp;{' '}
+            • <strong className="text-rose-800 print:text-black">สอบไม่ผ่าน:</strong>{' '}
+            ไม่ผ่านทุกครั้งที่จัดสอบ (เช่น ไม่ผ่าน 2/2 หรือ 3/3 ครั้ง) หรือขาดสอบ/ไม่มีผลสอบ
+          </div>
+        </div>
+      </div>
+
+      {/* KPI Summary Cards (Screen) */}
+      <div className="print:hidden grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
+        <div className="p-3 rounded-2xl bg-white border border-slate-200 shadow-2xs flex items-center gap-3">
+          <div className="w-9 h-9 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
+            <Users className="w-5 h-5" />
+          </div>
+          <div className="min-w-0">
+            <div className="text-[11px] font-semibold text-slate-500 truncate">ผู้ปฏิบัติทั้งหมด</div>
+            <div className="text-lg font-black text-slate-900 leading-tight">
+              {summaryStats.total}{' '}
+              <span className="text-xs font-bold text-slate-500">รูป/คน</span>
+            </div>
+            <div className="text-[10.5px] text-slate-500 truncate">
+              {activeGroupInfo ? activeGroupInfo.groupLabel : `รวม ${groupSummaries.length} กลุ่ม`}
+            </div>
+          </div>
+        </div>
+
+        <div className="p-3 rounded-2xl bg-white border border-amber-200 shadow-2xs flex items-center gap-3">
+          <div className="w-9 h-9 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center shrink-0">
+            <ClipboardList className="w-5 h-5" />
+          </div>
+          <div className="min-w-0">
+            <div className="text-[11px] font-semibold text-amber-800 truncate">รอบที่จัดสอบแล้ว</div>
+            <div className="text-lg font-black text-amber-950 leading-tight">
+              {summaryStats.heldSessions.length}{' '}
+              <span className="text-xs font-bold text-amber-700">ครั้ง</span>
+            </div>
+            <div className="text-[10.5px] text-amber-700 truncate">
+              {summaryStats.heldSessions.length > 0
+                ? `ครั้งที่ ${summaryStats.heldSessions.join(', ')}`
+                : 'ยังไม่มีผลสอบในระบบ'}
+            </div>
+          </div>
+        </div>
+
+        <div className="p-3 rounded-2xl bg-emerald-50/80 border border-emerald-200 shadow-2xs flex items-center gap-3">
+          <div className="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+            <Award className="w-5 h-5" />
+          </div>
+          <div className="min-w-0">
+            <div className="text-[11px] font-bold text-emerald-800 truncate">สรุปสอบผ่าน</div>
+            <div className="text-lg font-black text-emerald-950 leading-tight">
+              {summaryStats.passed}{' '}
+              <span className="text-xs font-extrabold text-emerald-700">
+                ({summaryStats.passPercent}%)
+              </span>
+            </div>
+            <div className="text-[10.5px] text-emerald-700 truncate">ผ่านอย่างน้อย 1 ครั้ง</div>
+          </div>
+        </div>
+
+        <div className="p-3 rounded-2xl bg-rose-50/80 border border-rose-200 shadow-2xs flex items-center gap-3">
+          <div className="w-9 h-9 rounded-xl bg-rose-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+            <AlertTriangle className="w-5 h-5" />
+          </div>
+          <div className="min-w-0">
+            <div className="text-[11px] font-bold text-rose-800 truncate">สรุปสอบไม่ผ่าน</div>
+            <div className="text-lg font-black text-rose-950 leading-tight">
+              {summaryStats.notPassed}{' '}
+              <span className="text-xs font-extrabold text-rose-700">
+                ({summaryStats.total > 0 ? 100 - summaryStats.passPercent : 0}%)
+              </span>
+            </div>
+            <div className="text-[10.5px] text-rose-700 truncate">
+              ไม่ผ่านสอบ {summaryStats.failedByExam} • ขาดสอบ {summaryStats.failedByAbsent}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Print-Only Compact KPI Bar */}
+      <div className="hidden print:flex items-center justify-between border border-black px-2 py-1 text-[9.5px] font-bold text-black">
+        <span>ผู้ปฏิบัติทั้งหมด: {summaryStats.total} รูป/คน</span>
+        <span>
+          จัดสอบแล้ว: {summaryStats.heldSessions.length} ครั้ง
+          {summaryStats.heldSessions.length > 0
+            ? ` (ครั้งที่ ${summaryStats.heldSessions.join(', ')})`
+            : ''}
+        </span>
+        <span>
+          สอบผ่าน: {summaryStats.passed} รูป/คน ({summaryStats.passPercent}%)
+        </span>
+        <span>
+          สอบไม่ผ่าน: {summaryStats.notPassed} รูป/คน (ไม่ผ่านสอบ {summaryStats.failedByExam} /
+          ขาดสอบ {summaryStats.failedByAbsent})
+        </span>
+      </div>
+
+      {/* Group-by-Group Overview Table (shown when viewing ALL groups) */}
+      {selectedGroup === 'ALL' && groupSummaries.length > 0 && (
+        <div className="interview-print-table-wrap border border-slate-300 rounded-2xl overflow-x-auto bg-white shadow-2xs print:overflow-visible print:border-none print:rounded-none print:shadow-none">
+          <div className="px-3.5 py-2 bg-amber-50/80 border-b border-amber-200/80 flex items-center justify-between print:bg-white print:border-none print:px-0 print:py-1">
+            <h4 className="font-extrabold text-xs sm:text-sm text-amber-950 print:text-black print:text-[10.5px]">
+              📊 ตารางสรุปผลการปฏิบัติแยกตามกลุ่ม ({groupSummaries.length} กลุ่ม)
+            </h4>
+            <span className="text-[11px] text-amber-800 font-semibold print:hidden">
+              คลิก &quot;ดูรายกลุ่ม&quot; เพื่อดูรายชื่อและพิมพ์ใบสรุปเฉพาะกลุ่ม
+            </span>
+          </div>
+
+          <table className="interview-print-summary-table w-full border-collapse text-left text-xs print:text-[9px]">
+            <thead className="bg-slate-100 text-slate-800 font-bold print:bg-white print:text-black">
+              <tr className="border-b border-slate-300 print:border-black text-center divide-x divide-slate-200 print:divide-black">
+                <th className="px-2.5 py-2 text-left">กลุ่ม</th>
+                <th className="px-2.5 py-2 text-left">พระวิปัสสนาจารย์ประจำกลุ่ม</th>
+                <th className="px-2 py-2 w-24">รอบที่จัดสอบ</th>
+                <th className="px-2 py-2 w-16">ทั้งหมด</th>
+                <th className="px-2 py-2 w-20 text-emerald-800 print:text-black">สอบผ่าน</th>
+                <th className="px-2 py-2 w-20 text-rose-800 print:text-black">ไม่ผ่านสอบ</th>
+                <th className="px-2 py-2 w-24 text-amber-900 print:text-black">ขาดสอบ/ไม่มีผล</th>
+                <th className="px-2 py-2 w-20">อัตราผ่าน</th>
+                <th className="px-2 py-2 w-20 print:hidden">จัดการ</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-200 print:divide-black">
+              {groupSummaries.map((g) => (
+                <tr
+                  key={g.groupNumber}
+                  className="hover:bg-amber-50/40 divide-x divide-slate-200 print:divide-black"
+                >
+                  <td className="px-2.5 py-1.5 font-extrabold text-slate-900 print:text-black whitespace-nowrap">
+                    {g.groupLabel}
+                  </td>
+                  <td className="px-2.5 py-1.5 text-slate-700 print:text-black">
+                    {g.masters.length > 0 ? g.masters.join(', ') : '—'}
+                  </td>
+                  <td className="px-2 py-1.5 text-center font-mono text-[11px]">
+                    {g.heldSessions.length > 0
+                      ? `${g.heldSessions.length} ครั้ง (${g.heldSessions.join(',')})`
+                      : 'ยังไม่สอบ'}
+                  </td>
+                  <td className="px-2 py-1.5 text-center font-mono font-bold">{g.total}</td>
+                  <td className="px-2 py-1.5 text-center font-mono font-black text-emerald-700 print:text-black">
+                    {g.passed}
+                  </td>
+                  <td className="px-2 py-1.5 text-center font-mono font-bold text-rose-700 print:text-black">
+                    {g.failedByExam}
+                  </td>
+                  <td className="px-2 py-1.5 text-center font-mono font-bold text-amber-800 print:text-black">
+                    {g.failedByAbsent}
+                  </td>
+                  <td className="px-2 py-1.5 text-center font-mono font-black">
+                    <span
+                      className={`px-1.5 py-0.5 rounded-md text-[11px] print:bg-transparent print:p-0 ${
+                        g.passPercent >= 80
+                          ? 'bg-emerald-100 text-emerald-800'
+                          : g.passPercent > 0
+                          ? 'bg-amber-100 text-amber-900'
+                          : 'bg-rose-100 text-rose-800'
+                      }`}
+                    >
+                      {g.passPercent}%
+                    </span>
+                  </td>
+                  <td className="px-2 py-1.5 text-center print:hidden">
+                    {g.groupNumber > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => onSelectGroup(g.groupNumber)}
+                        className="px-2 py-0.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 font-bold text-[11px] cursor-pointer transition whitespace-nowrap"
+                      >
+                        ดูรายกลุ่ม
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {/* Filter Bar (Screen only) */}
+      <div className="print:hidden flex items-center justify-between gap-2 flex-wrap">
+        <div className="flex items-center gap-1.5 flex-wrap">
+          <button
+            type="button"
+            onClick={() => setStatusFilter('ALL')}
+            className={`px-2.5 py-1 rounded-xl text-xs font-bold border transition cursor-pointer ${
+              statusFilter === 'ALL'
+                ? 'bg-slate-800 text-white border-slate-800'
+                : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+            }`}
+          >
+            ทั้งหมด ({summaryStats.total})
+          </button>
+          <button
+            type="button"
+            onClick={() => setStatusFilter('PASS')}
+            className={`px-2.5 py-1 rounded-xl text-xs font-bold border transition cursor-pointer flex items-center gap-1 ${
+              statusFilter === 'PASS'
+                ? 'bg-emerald-600 text-white border-emerald-600'
+                : 'bg-white text-emerald-800 border-emerald-300 hover:bg-emerald-50'
+            }`}
+          >
+            <CheckCircle2 className="w-3.5 h-3.5" />
+            <span>สอบผ่าน ({summaryStats.passed})</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setStatusFilter('NOT_PASS')}
+            className={`px-2.5 py-1 rounded-xl text-xs font-bold border transition cursor-pointer flex items-center gap-1 ${
+              statusFilter === 'NOT_PASS'
+                ? 'bg-rose-600 text-white border-rose-600'
+                : 'bg-white text-rose-800 border-rose-300 hover:bg-rose-50'
+            }`}
+          >
+            <XCircle className="w-3.5 h-3.5" />
+            <span>สอบไม่ผ่านทั้งหมด ({summaryStats.notPassed})</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setStatusFilter('ABSENT')}
+            className={`px-2.5 py-1 rounded-xl text-xs font-bold border transition cursor-pointer ${
+              statusFilter === 'ABSENT'
+                ? 'bg-amber-600 text-white border-amber-600'
+                : 'bg-white text-amber-900 border-amber-300 hover:bg-amber-50'
+            }`}
+          >
+            ขาดสอบ / ไม่มีผล ({summaryStats.failedByAbsent})
+          </button>
+        </div>
+
+        {selectedGroup !== 'ALL' && (
+          <button
+            type="button"
+            onClick={() => onSelectGroup('ALL')}
+            className="text-xs font-bold text-amber-800 hover:text-amber-950 underline cursor-pointer"
+          >
+            ดูภาพรวมทุกกลุ่ม
+          </button>
+        )}
+      </div>
+
+      {/* Detailed Student Summary Table */}
+      <div className="interview-print-table-wrap border border-slate-300 rounded-2xl overflow-x-auto bg-white shadow-xs print:overflow-visible print:border-none print:rounded-none print:shadow-none">
+        <table className="interview-print-summary-table w-full border-collapse text-left text-xs print:text-[9px]">
+          <thead className="bg-slate-100 text-slate-800 font-bold print:bg-white print:text-black">
+            {/* Print-Only Repeating Context Row */}
+            <tr className="interview-print-context-row hidden print:table-row">
+              <th colSpan={8} className="text-left font-bold text-[10px] text-black">
+                {isEnglishProgram ? (
+                  <div className="flex items-center justify-between gap-2">
+                    <span>
+                      Practice Summary • Group :{' '}
+                      <strong>{selectedGroup === 'ALL' ? 'All Groups' : selectedGroup}</strong>
+                    </span>
+                    <span>
+                      Meditation Master :{' '}
+                      <strong>{meditationMaster || '........................................'}</strong>
+                    </span>
+                    <span>Date: {sessionDate || '......../....../......'}</span>
+                  </div>
+                ) : (
+                  <div className="flex items-center justify-between gap-2">
+                    <span>
+                      สรุปผลการสอบอารมณ์ • กลุ่มที่ :{' '}
+                      <strong>{selectedGroup === 'ALL' ? 'ทุกกลุ่ม' : selectedGroup}</strong>
+                    </span>
+                    <span>
+                      พระวิปัสสนาจารย์ :{' '}
+                      <strong>
+                        {meditationMaster || '..................................................'}
+                      </strong>
+                    </span>
+                    <span>
+                      จัดสอบทั้งหมด :{' '}
+                      <strong>{summaryStats.heldSessions.length} ครั้ง</strong>
+                    </span>
+                  </div>
+                )}
+              </th>
+            </tr>
+
+            <tr className="border-b border-slate-300 print:border-black text-center divide-x divide-slate-200 print:divide-black">
+              <th className="px-2 py-2 w-16">ที่ / รหัส</th>
+              <th className="px-3 py-2 text-left min-w-[170px]">ชื่อ ฉายา / นามสกุล</th>
+              <th className="px-2 py-2 w-20">ครั้งที่ 1</th>
+              <th className="px-2 py-2 w-20">ครั้งที่ 2</th>
+              <th className="px-2 py-2 w-20">ครั้งที่ 3</th>
+              <th className="px-2 py-2 w-32">สถิติการสอบ</th>
+              <th className="px-2 py-2 w-28">สรุปผลปฏิบัติ</th>
+              <th className="px-3 py-2 text-left min-w-[140px]">หมายเหตุ / ข้อแนะนำ</th>
+            </tr>
+          </thead>
+
+          <tbody className="divide-y divide-slate-200 print:divide-black">
+            {displayedStudents.length === 0 ? (
+              <tr>
+                <td colSpan={8} className="px-4 py-8 text-center text-slate-400">
+                  ไม่พบรายชื่อผู้ปฏิบัติตามตัวกรองที่เลือก
+                </td>
+              </tr>
+            ) : (
+              displayedStudents.map((row, idx) => (
+                <tr
+                  key={row.regId}
+                  className={`divide-x divide-slate-200 print:divide-black ${
+                    row.finalStatus === 'PASS'
+                      ? 'hover:bg-emerald-50/40'
+                      : 'bg-rose-50/20 hover:bg-rose-50/50 print:bg-white'
+                  }`}
+                >
+                  <td className="px-2 py-1.5 text-center font-mono font-bold text-slate-700 print:text-black">
+                    {row.groupSpecificCode || row.studentCode || idx + 1}
+                  </td>
+                  <td className="px-2.5 py-1.5 font-bold text-slate-900 print:text-black leading-tight">
+                    <div>{row.studentName}</div>
+                    <div className="text-[10px] font-normal text-slate-500 print:text-black flex items-center gap-1.5 flex-wrap">
+                      <span className="font-mono">{row.studentCode}</span>
+                      {selectedGroup === 'ALL' && row.groupNumber && (
+                        <span>• กลุ่ม {row.groupNumber}</span>
+                      )}
+                      {row.yearLevel && <span>• ปี {row.yearLevel}</span>}
+                    </div>
+                  </td>
+                  <td className="px-1.5 py-1.5 text-center">
+                    {renderSessionCell(row.s1, 1, row.groupHeldSessions)}
+                  </td>
+                  <td className="px-1.5 py-1.5 text-center">
+                    {renderSessionCell(row.s2, 2, row.groupHeldSessions)}
+                  </td>
+                  <td className="px-1.5 py-1.5 text-center">
+                    {renderSessionCell(row.s3, 3, row.groupHeldSessions)}
+                  </td>
+                  <td className="px-2 py-1.5 text-center font-bold text-[11px] print:text-[8.5px]">
+                    <span
+                      className={
+                        row.finalStatus === 'PASS'
+                          ? 'text-emerald-800 print:text-black'
+                          : row.failReason === 'ABSENT_NO_EXAM'
+                          ? 'text-amber-800 print:text-black'
+                          : 'text-rose-800 print:text-black'
+                      }
+                    >
+                      {row.ratioLabel}
+                    </span>
+                  </td>
+                  <td className="px-2 py-1.5 text-center">
+                    {row.finalStatus === 'PASS' ? (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-600 text-white font-black text-[11px] shadow-2xs print:bg-transparent print:text-black print:border print:border-black print:px-1.5 print:text-[8.5px]">
+                        <span>✓ สอบผ่าน</span>
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-600 text-white font-black text-[11px] shadow-2xs print:bg-transparent print:text-black print:border print:border-black print:px-1.5 print:text-[8.5px]">
+                        <span>✗ สอบไม่ผ่าน</span>
+                      </span>
+                    )}
+                  </td>
+                  <td className="px-2.5 py-1.5 text-[11px] text-slate-600 print:text-black print:text-[8.5px] break-words">
+                    {row.latestRemarks || '—'}
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+};

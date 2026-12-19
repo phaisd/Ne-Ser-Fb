@@ -218,6 +218,8 @@ export function computeStudentEvaluationRow(
     absentPeriods <= criteria.maxAbsentPeriodsForPass && (meetsPercent || meetsPeriodFloor);
 
   // 2. Calculate Interviews (required only for Vipassana Meditation events)
+  // Passing at least 1 session (1/1, 1/2, 2/2, 1/3, 2/3, 3/3) counts as interview PASS;
+  // failing all taken sessions (2/2, 3/3) or having no exam results counts as NOT_PASS.
   const s1 = r.vipassanaInterviews?.s1?.result;
   const s2 = r.vipassanaInterviews?.s2?.result;
   const s3 = r.vipassanaInterviews?.s3?.result;
@@ -225,7 +227,8 @@ export function computeStudentEvaluationRow(
   const anyFail = s1 === 'NOT_PASS' || s2 === 'NOT_PASS' || s3 === 'NOT_PASS';
   const hasPass =
     s1 === 'PASS' || s2 === 'PASS' || s3 === 'PASS' || r.passedMeditation === true;
-  const interviewsPassed = requireInterview ? hasPass && !anyFail : true;
+  const interviewsPassed = requireInterview ? hasPass : true;
+  const interviewFailedAll = requireInterview && !hasPass && anyFail;
 
   // For non-meditation events, a direct ATTENDED check-in also satisfies participation
   const nonMeditationAttended = !requireInterview && r.status === 'ATTENDED';
@@ -243,7 +246,7 @@ export function computeStudentEvaluationRow(
     overallStatus = 'FAILED';
   } else if (requireInterview ? attendancePassed && interviewsPassed : effectiveAttendancePassed) {
     overallStatus = 'PASSED';
-  } else if ((requireInterview && anyFail) || absentPeriods > criteria.maxAbsentPeriodsBeforeFail) {
+  } else if (interviewFailedAll || absentPeriods > criteria.maxAbsentPeriodsBeforeFail) {
     overallStatus = 'FAILED';
   } else {
     overallStatus = 'REVIEW';

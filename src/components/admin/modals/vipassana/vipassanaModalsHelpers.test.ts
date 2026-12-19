@@ -21,6 +21,15 @@ import {
   resolveEvaluationCriteria,
   sanitizeEvaluationCriteria,
 } from './evaluationCriteriaHelpers';
+import {
+  filterInterviewRowsForSave,
+  findSavedMasterNameForGroup,
+  resolveInterviewMasterForGroup,
+} from './interviewMasterHelpers';
+import {
+  buildInterviewSummaryData,
+  evaluateStudentInterviewSummary,
+} from './interviewSummaryHelpers';
 import type { StudentEvaluationRow } from '../evaluation';
 import type { StudentAttendanceRow } from './attendance-sheet';
 import type { EventRegistration, StudentEvent } from '@/types';
@@ -469,5 +478,293 @@ describe('evaluationCriteriaHelpers', () => {
     expect(generalLine).toContain('โครงการส่งเสริมศิลปวัฒนธรรม');
     expect(generalLine).toContain('เกียรติบัตรดิจิทัล');
     expect(generalLine).not.toContain('สอบอารมณ์สติปัฏฐาน');
+  });
+});
+
+describe('interviewMasterHelpers', () => {
+  it('picks the selected group primary Vipassana Master even when another admin/master is logged in', () => {
+    const resolved = resolveInterviewMasterForGroup({
+      selectedGroup: 2,
+      groupMasters: ['พระครูปลัดภานุวัฒน์ วทฺฒโน'],
+      loggedInUserName: 'พระครูสมุห์จุติรักษ์ อภิวฑฺโฒ (Admin)',
+      groupSavedMasterName: null,
+    });
+    expect(resolved).toBe('พระครูปลัดภานุวัฒน์ วทฺฒโน');
+  });
+
+  it('prefers the matching logged-in master when a group has multiple assigned masters', () => {
+    const resolved = resolveInterviewMasterForGroup({
+      selectedGroup: 3,
+      groupMasters: ['พระอาจารย์ ก', 'พระอาจารย์ ข'],
+      loggedInUserName: 'พระอาจารย์ ข (ผู้ดูแล)',
+      groupSavedMasterName: 'พระอาจารย์ ก',
+    });
+    expect(resolved).toBe('พระอาจารย์ ข');
+  });
+
+  it('falls back to group-scoped saved master name when no group master is configured', () => {
+    const regs = [
+      {
+        id: 'reg-g1',
+        eventId: 'ev-1',
+        studentCode: '6701001',
+        studentName: 'นิสิตกลุ่ม 1',
+        groupNumber: 1,
+        status: 'REGISTERED',
+        createdAt: '2026-01-01T00:00:00.000Z',
+        vipassanaInterviews: {
+          s1: {
+            sessionNumber: 1,
+            meditationMasterName: 'พระอาจารย์กลุ่ม 1',
+            checklist: {},
+            result: 'PASS',
+          },
+        },
+      },
+      {
+        id: 'reg-g2',
+        eventId: 'ev-1',
+        studentCode: '6701002',
+        studentName: 'นิสิตกลุ่ม 2',
+        groupNumber: 2,
+        status: 'REGISTERED',
+        createdAt: '2026-01-01T00:00:00.000Z',
+        vipassanaInterviews: {
+          s1: {
+            sessionNumber: 1,
+            meditationMasterName: 'พระอาจารย์กลุ่ม 2',
+            checklist: {},
+            result: 'PASS',
+          },
+        },
+      },
+    ] as EventRegistration[];
+
+    const savedG2 = findSavedMasterNameForGroup(regs, 2, 1);
+    expect(savedG2).toBe('พระอาจารย์กลุ่ม 2');
+
+    const resolved = resolveInterviewMasterForGroup({
+      selectedGroup: 2,
+      groupMasters: [],
+      loggedInUserName: 'เจ้าหน้าที่แอดมิน',
+      groupSavedMasterName: savedG2,
+    });
+    expect(resolved).toBe('พระอาจารย์กลุ่ม 2');
+
+    const resolvedEmptyGroup = resolveInterviewMasterForGroup({
+      selectedGroup: 4,
+      groupMasters: [],
+      loggedInUserName: 'เจ้าหน้าที่แอดมิน (Admin)',
+      groupSavedMasterName: findSavedMasterNameForGroup(regs, 4, 1),
+    });
+    expect(resolvedEmptyGroup).toBe('เจ้าหน้าที่แอดมิน');
+  });
+
+  it('scopes saved rows strictly to the selected group so other groups are never overwritten', () => {
+    const rows = [
+      { regId: 'r1', groupNumber: 1 },
+      { regId: 'r2', groupNumber: 2 },
+      { regId: 'r3', groupNumber: 2 },
+      { regId: 'r4', groupNumber: 3 },
+    ];
+
+    expect(filterInterviewRowsForSave(rows, 2).map((r) => r.regId)).toEqual(['r2', 'r3']);
+    expect(filterInterviewRowsForSave(rows, 'ALL')).toHaveLength(4);
+  });
+});
+
+describe('interviewSummaryHelpers', () => {
+  it('passes students who pass 1/1, 1/2, 2/2, 1/3, 2/3, or 3/3 sessions', () => {
+    // 1 of 1
+    expect(
+      evaluateStudentInterviewSummary({ s1: 'PASS', groupHeldSessions: [1] })
+    ).toMatchObject({ finalStatus: 'PASS', passedCount: 1, denominator: 1 });
+
+    // 1 of 2 (with 1 fail)
+    expect(
+      evaluateStudentInterviewSummary({
+        s1: 'NOT_PASS',
+        s2: 'PASS',
+        groupHeldSessions: [1, 2],
+      })
+    ).toMatchObject({ finalStatus: 'PASS', passedCount: 1, denominator: 2 });
+
+    // 1 of 3 (with 2 fails)
+    expect(
+      evaluateStudentInterviewSummary({
+        s1: 'NOT_PASS',
+        s2: 'PASS',
+        s3: 'NOT_PASS',
+        groupHeldSessions: [1, 2, 3],
+      })
+    ).toMatchObject({ finalStatus: 'PASS', passedCount: 1, denominator: 3 });
+
+    // 2 of 3
+    expect(
+      evaluateStudentInterviewSummary({
+        s1: 'PASS',
+        s2: 'NOT_PASS',
+        s3: 'PASS',
+        groupHeldSessions: [1, 2, 3],
+      })
+    ).toMatchObject({ finalStatus: 'PASS', passedCount: 2, denominator: 3 });
+
+    // 3 of 3
+    expect(
+      evaluateStudentInterviewSummary({
+        s1: 'PASS',
+        s2: 'PASS',
+        s3: 'PASS',
+        groupHeldSessions: [1, 2, 3],
+      })
+    ).toMatchObject({ finalStatus: 'PASS', passedCount: 3, denominator: 3 });
+  });
+
+  it('fails students who fail 3/3, fail 2/2, fail 1/1, or are absent/have no exam results', () => {
+    // Failed 3 of 3
+    expect(
+      evaluateStudentInterviewSummary({
+        s1: 'NOT_PASS',
+        s2: 'NOT_PASS',
+        s3: 'NOT_PASS',
+        groupHeldSessions: [1, 2, 3],
+      })
+    ).toMatchObject({ finalStatus: 'NOT_PASS', failReason: 'NOT_PASS_ALL', denominator: 3 });
+
+    // Failed 2 of 2
+    expect(
+      evaluateStudentInterviewSummary({
+        s1: 'NOT_PASS',
+        s2: 'NOT_PASS',
+        groupHeldSessions: [1, 2],
+      })
+    ).toMatchObject({ finalStatus: 'NOT_PASS', failReason: 'NOT_PASS_ALL', denominator: 2 });
+
+    // Absent / no exam results in a 2-session group
+    expect(
+      evaluateStudentInterviewSummary({
+        s1: 'PENDING',
+        s2: 'PENDING',
+        s3: 'PENDING',
+        groupHeldSessions: [1, 2],
+      })
+    ).toMatchObject({ finalStatus: 'NOT_PASS', failReason: 'ABSENT_NO_EXAM', denominator: 2 });
+
+    // Absent / no exam results in a group with 0 held sessions
+    expect(
+      evaluateStudentInterviewSummary({ groupHeldSessions: [] })
+    ).toMatchObject({ finalStatus: 'NOT_PASS', failReason: 'ABSENT_NO_EXAM', denominator: 0 });
+  });
+
+  it('builds accurate per-group summary stats when Group 1 holds 2 sessions and Group 2 holds 3 sessions', () => {
+    const mockEvent = {
+      id: 'ev-1',
+      title: 'วิปัสสนากรรมฐาน',
+      meditationConfig: {
+        groupAssignments: {
+          '1': { groupName: 'ไทย', vipassanaMasters: ['พระมหาไพศาล ดิษฐพันธ์'] },
+          '2': { groupName: 'ไทย', vipassanaMasters: ['พระครูปลัดภานุวัฒน์'] },
+        },
+      },
+    } as unknown as StudentEvent;
+
+    const regs = [
+      // Group 1 (2 sessions held): 1 pass (1/2), 1 fail (0/2), 1 absent
+      {
+        id: 'g1-1',
+        eventId: 'ev-1',
+        studentCode: '6701',
+        studentName: 'พระ ก',
+        groupNumber: 1,
+        status: 'REGISTERED',
+        createdAt: '2026-01-01',
+        vipassanaInterviews: {
+          s1: { sessionNumber: 1, checklist: {}, result: 'NOT_PASS' },
+          s2: { sessionNumber: 2, checklist: {}, result: 'PASS' },
+        },
+      },
+      {
+        id: 'g1-2',
+        eventId: 'ev-1',
+        studentCode: '6702',
+        studentName: 'พระ ข',
+        groupNumber: 1,
+        status: 'REGISTERED',
+        createdAt: '2026-01-01',
+        vipassanaInterviews: {
+          s1: { sessionNumber: 1, checklist: {}, result: 'NOT_PASS' },
+          s2: { sessionNumber: 2, checklist: {}, result: 'NOT_PASS' },
+        },
+      },
+      {
+        id: 'g1-3',
+        eventId: 'ev-1',
+        studentCode: '6703',
+        studentName: 'พระ ค',
+        groupNumber: 1,
+        status: 'REGISTERED',
+        createdAt: '2026-01-01',
+      },
+      // Group 2 (3 sessions held): 1 pass (2/3), 1 fail (0/3)
+      {
+        id: 'g2-1',
+        eventId: 'ev-1',
+        studentCode: '6704',
+        studentName: 'พระ ง',
+        groupNumber: 2,
+        status: 'REGISTERED',
+        createdAt: '2026-01-01',
+        vipassanaInterviews: {
+          s1: { sessionNumber: 1, checklist: {}, result: 'PASS' },
+          s2: { sessionNumber: 2, checklist: {}, result: 'NOT_PASS' },
+          s3: { sessionNumber: 3, checklist: {}, result: 'PASS' },
+        },
+      },
+      {
+        id: 'g2-2',
+        eventId: 'ev-1',
+        studentCode: '6705',
+        studentName: 'พระ จ',
+        groupNumber: 2,
+        status: 'REGISTERED',
+        createdAt: '2026-01-01',
+        vipassanaInterviews: {
+          s1: { sessionNumber: 1, checklist: {}, result: 'NOT_PASS' },
+          s2: { sessionNumber: 2, checklist: {}, result: 'NOT_PASS' },
+          s3: { sessionNumber: 3, checklist: {}, result: 'NOT_PASS' },
+        },
+      },
+    ] as EventRegistration[];
+
+    const { studentSummaries, groupSummaries } = buildInterviewSummaryData({
+      registrations: regs,
+      event: mockEvent,
+    });
+
+    expect(groupSummaries).toHaveLength(2);
+    expect(groupSummaries[0]).toMatchObject({
+      groupNumber: 1,
+      heldSessions: [1, 2],
+      total: 3,
+      passed: 1,
+      notPassed: 2,
+      failedByExam: 1,
+      failedByAbsent: 1,
+    });
+    expect(groupSummaries[1]).toMatchObject({
+      groupNumber: 2,
+      heldSessions: [1, 2, 3],
+      total: 2,
+      passed: 1,
+      notPassed: 1,
+      failedByExam: 1,
+      failedByAbsent: 0,
+    });
+
+    expect(studentSummaries.find((s) => s.regId === 'g1-1')?.finalStatus).toBe('PASS');
+    expect(studentSummaries.find((s) => s.regId === 'g1-2')?.finalStatus).toBe('NOT_PASS');
+    expect(studentSummaries.find((s) => s.regId === 'g1-3')?.finalStatus).toBe('NOT_PASS');
+    expect(studentSummaries.find((s) => s.regId === 'g2-1')?.finalStatus).toBe('PASS');
+    expect(studentSummaries.find((s) => s.regId === 'g2-2')?.finalStatus).toBe('NOT_PASS');
   });
 });

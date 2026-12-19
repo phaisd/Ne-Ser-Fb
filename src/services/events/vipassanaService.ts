@@ -620,9 +620,14 @@ export async function saveVipassanaInterview(
       updatedAt: nowIso,
     };
 
-    if (entry.result === 'PASS') {
+    const sessionResults = [
+      reg.vipassanaInterviews?.s1?.result,
+      reg.vipassanaInterviews?.s2?.result,
+      reg.vipassanaInterviews?.s3?.result,
+    ];
+    if (sessionResults.includes('PASS')) {
       reg.passedMeditation = true;
-    } else if (entry.result === 'NOT_PASS') {
+    } else if (sessionResults.includes('NOT_PASS')) {
       reg.passedMeditation = false;
     }
 
