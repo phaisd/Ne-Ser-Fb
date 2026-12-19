@@ -12,6 +12,7 @@ import {
   updateVipassanaEvaluationStatus,
   saveSpecialSessionAttendance,
   recordSpecialSessionScanCheckin,
+  saveVipassanaRemarks,
 } from '@/services';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -39,6 +40,27 @@ export async function handleVipassanaAction(
     return NextResponse.json({
       success: true,
       message: 'บันทึกเวลาปฏิบัติวิปัสสนากัมมัฏฐาน 4 รอบเรียบร้อยแล้ว',
+    });
+  }
+
+  // Save editable participant remarks from Attendance Summary (without touching period records)
+  if (action === 'save_vipassana_remarks') {
+    const staffAuth = requireStaffOrInstructor(request);
+    if (staffAuth.response) return staffAuth.response;
+
+    const { eventId, records } = body;
+    if (!eventId || !Array.isArray(records)) {
+      return NextResponse.json(
+        { success: false, error: 'ข้อมูลไม่ครบถ้วน (ต้องการ eventId และ records)' },
+        { status: 400 }
+      );
+    }
+
+    const result = await saveVipassanaRemarks(eventId, records);
+    return NextResponse.json({
+      success: result.success,
+      data: result,
+      message: `บันทึกหมายเหตุเรียบร้อยแล้ว (${result.updatedCount} รายการ)`,
     });
   }
 

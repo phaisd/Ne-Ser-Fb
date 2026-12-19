@@ -30,6 +30,7 @@ import {
   buildInterviewSummaryData,
   evaluateStudentInterviewSummary,
 } from './interviewSummaryHelpers';
+import { buildAttendanceSummaryData } from './attendance-sheet/attendanceSummaryHelpers';
 import type { StudentEvaluationRow } from '../evaluation';
 import type { StudentAttendanceRow } from './attendance-sheet';
 import type { EventRegistration, StudentEvent } from '@/types';
@@ -650,13 +651,18 @@ describe('interviewSummaryHelpers', () => {
       })
     ).toMatchObject({ finalStatus: 'NOT_PASS', failReason: 'ABSENT_NO_EXAM', denominator: 2 });
 
-    // Absent / no exam results in a group with 0 held sessions
+    // Whole group has 0 recorded exam sessions -> NO_SYSTEM_DATA (paper ledger used instead)
     expect(
       evaluateStudentInterviewSummary({ groupHeldSessions: [] })
-    ).toMatchObject({ finalStatus: 'NOT_PASS', failReason: 'ABSENT_NO_EXAM', denominator: 0 });
+    ).toMatchObject({
+      finalStatus: 'NO_SYSTEM_DATA',
+      failReason: 'GROUP_NOT_USING_SYSTEM',
+      isGroupNotUsingSystem: true,
+      denominator: 0,
+    });
   });
 
-  it('builds accurate per-group summary stats when Group 1 holds 2 sessions and Group 2 holds 3 sessions', () => {
+  it('builds accurate per-group summary stats when Group 1 holds 2 sessions, Group 2 holds 3 sessions, and Group 7 does not use the system', () => {
     const mockEvent = {
       id: 'ev-1',
       title: 'วิปัสสนากรรมฐาน',
@@ -664,6 +670,7 @@ describe('interviewSummaryHelpers', () => {
         groupAssignments: {
           '1': { groupName: 'ไทย', vipassanaMasters: ['พระมหาไพศาล ดิษฐพันธ์'] },
           '2': { groupName: 'ไทย', vipassanaMasters: ['พระครูปลัดภานุวัฒน์'] },
+          '7': { groupName: 'กลุ่มที่ 7', vipassanaMasters: ['พระครูสังฆรักษ์ธนวัฒน์'] },
         },
       },
     } as unknown as StudentEvent;
@@ -734,6 +741,25 @@ describe('interviewSummaryHelpers', () => {
           s3: { sessionNumber: 3, checklist: {}, result: 'NOT_PASS' },
         },
       },
+      // Group 7 (0 sessions held in system -> paper ledger / NO_SYSTEM_DATA)
+      {
+        id: 'g7-1',
+        eventId: 'ev-1',
+        studentCode: '6707',
+        studentName: 'Soriya',
+        groupNumber: 7,
+        status: 'REGISTERED',
+        createdAt: '2026-01-01',
+      },
+      {
+        id: 'g7-2',
+        eventId: 'ev-1',
+        studentCode: '6708',
+        studentName: 'Wicitta',
+        groupNumber: 7,
+        status: 'REGISTERED',
+        createdAt: '2026-01-01',
+      },
     ] as EventRegistration[];
 
     const { studentSummaries, groupSummaries } = buildInterviewSummaryData({
@@ -741,24 +767,38 @@ describe('interviewSummaryHelpers', () => {
       event: mockEvent,
     });
 
-    expect(groupSummaries).toHaveLength(2);
+    expect(groupSummaries).toHaveLength(3);
     expect(groupSummaries[0]).toMatchObject({
       groupNumber: 1,
+      isNotUsingSystem: false,
       heldSessions: [1, 2],
       total: 3,
       passed: 1,
       notPassed: 2,
+      noSystemData: 0,
       failedByExam: 1,
       failedByAbsent: 1,
     });
     expect(groupSummaries[1]).toMatchObject({
       groupNumber: 2,
+      isNotUsingSystem: false,
       heldSessions: [1, 2, 3],
       total: 2,
       passed: 1,
       notPassed: 1,
+      noSystemData: 0,
       failedByExam: 1,
       failedByAbsent: 0,
+    });
+    expect(groupSummaries[2]).toMatchObject({
+      groupNumber: 7,
+      groupLabel: 'กลุ่ม 7',
+      isNotUsingSystem: true,
+      heldSessions: [],
+      total: 2,
+      passed: 0,
+      notPassed: 0,
+      noSystemData: 2,
     });
 
     expect(studentSummaries.find((s) => s.regId === 'g1-1')?.finalStatus).toBe('PASS');
@@ -766,5 +806,131 @@ describe('interviewSummaryHelpers', () => {
     expect(studentSummaries.find((s) => s.regId === 'g1-3')?.finalStatus).toBe('NOT_PASS');
     expect(studentSummaries.find((s) => s.regId === 'g2-1')?.finalStatus).toBe('PASS');
     expect(studentSummaries.find((s) => s.regId === 'g2-2')?.finalStatus).toBe('NOT_PASS');
+    expect(studentSummaries.find((s) => s.regId === 'g7-1')?.finalStatus).toBe('NO_SYSTEM_DATA');
+    expect(studentSummaries.find((s) => s.regId === 'g7-2')?.isGroupNotUsingSystem).toBe(true);
+  });
+});
+
+describe('attendanceSummaryHelpers', () => {
+  it('computes cumulative 4-period attendance per student and per group, preserving remarks and detecting non-system groups', () => {
+    const mockEvent = {
+      id: 'ev-att',
+      title: 'วิปัสสนา 2 วัน',
+      totalDays: 2,
+      meditationConfig: {
+        evaluationCriteria: {
+          totalDays: 2,
+          periodsPerDay: 4,
+          minAttendancePercent: 75,
+          maxAbsentPeriodsForPass: 2,
+          maxAbsentPeriodsBeforeFail: 4,
+          sickPolicy: 'EXCLUDE_FROM_ATTENDED',
+          latePolicy: 'COUNT_AS_PRESENT',
+          allowPassByAbsentLimit: false,
+        },
+        groupAssignments: {
+          '1': { groupName: 'ไทย', advisors: ['อ.ผู้ดูแล 1'], notes: 'บันทึกครบทุกวัน' },
+          '5': { groupName: 'กลุ่มที่ 5', advisors: ['อ.ผู้ดูแล 5'] },
+        },
+      },
+    } as unknown as StudentEvent;
+
+    const regs = [
+      {
+        id: 'a1',
+        eventId: 'ev-att',
+        studentCode: '6701',
+        studentName: 'พระ ก',
+        groupNumber: 1,
+        remarks: 'ตั้งใจปฏิบัติมาก',
+        status: 'REGISTERED',
+        createdAt: '2026-01-01',
+        dailyAttendance: {
+          day_1: {
+            p1: { status: 'PRESENT' },
+            p2: { status: 'PRESENT' },
+            p3: { status: 'PRESENT' },
+            p4: { status: 'LATE' },
+          },
+          day_2: {
+            p1: { status: 'PRESENT' },
+            p2: { status: 'PRESENT' },
+            p3: { status: 'SICK' },
+            p4: { status: 'ABSENT' },
+          },
+        },
+      },
+      {
+        id: 'a2',
+        eventId: 'ev-att',
+        studentCode: '6702',
+        studentName: 'พระ ข',
+        groupNumber: 1,
+        status: 'REGISTERED',
+        createdAt: '2026-01-01',
+        dailyAttendance: {
+          day_1: {
+            p1: { status: 'ABSENT' },
+            p2: { status: 'ABSENT' },
+            p3: { status: 'ABSENT' },
+            p4: { status: 'PRESENT' },
+          },
+        },
+      },
+      {
+        id: 'a3',
+        eventId: 'ev-att',
+        studentCode: '6703',
+        studentName: 'พระ ค',
+        groupNumber: 5,
+        status: 'REGISTERED',
+        createdAt: '2026-01-01',
+      },
+    ] as EventRegistration[];
+
+    const { studentSummaries, groupSummaries } = buildAttendanceSummaryData({
+      registrations: regs,
+      event: mockEvent,
+    });
+
+    const s1 = studentSummaries.find((s) => s.regId === 'a1')!;
+    expect(s1).toMatchObject({
+      presentCount: 5,
+      lateCount: 1,
+      sickCount: 1,
+      absentCount: 1,
+      attendedPeriods: 6,
+      attendancePercent: 75,
+      fullDaysCompleted: 1,
+      status: 'PASS',
+      remarks: 'ตั้งใจปฏิบัติมาก',
+    });
+
+    const s2 = studentSummaries.find((s) => s.regId === 'a2')!;
+    expect(s2).toMatchObject({
+      absentCount: 3,
+      status: 'NOT_PASS',
+    });
+
+    const s3 = studentSummaries.find((s) => s.regId === 'a3')!;
+    expect(s3).toMatchObject({
+      status: 'NO_SYSTEM_DATA',
+      isGroupNotUsingSystem: true,
+    });
+
+    expect(groupSummaries).toHaveLength(2);
+    expect(groupSummaries[0]).toMatchObject({
+      groupNumber: 1,
+      recordedDaysCount: 2,
+      passedCount: 1,
+      notPassedCount: 1,
+      groupNotes: 'บันทึกครบทุกวัน',
+    });
+    expect(groupSummaries[1]).toMatchObject({
+      groupNumber: 5,
+      groupLabel: 'กลุ่ม 5',
+      isNotUsingSystem: true,
+      noSystemDataCount: 1,
+    });
   });
 });

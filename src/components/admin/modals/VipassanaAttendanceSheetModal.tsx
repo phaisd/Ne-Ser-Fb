@@ -57,7 +57,9 @@ import {
   VipassanaPeriodEditDrawer,
   VipassanaAttendanceStatsBar,
   VipassanaAttendanceTable,
+  VipassanaAttendanceSummaryPanel,
 } from './vipassana/attendance-sheet';
+import { buildA4PrintCss, syncDynamicPrintStyle } from '@/lib/print';
 import { VipassanaSpecialSessionsPanel } from './vipassana/special-sessions';
 
 export { DEFAULT_PERIODS };
@@ -83,6 +85,49 @@ export function VipassanaAttendanceSheetModal({
   const [scannerInitialSpecialSessionId, setScannerInitialSpecialSessionId] = useState<string | null>(null);
   const [isToolbarCollapsed, setIsToolbarCollapsed] = useState<boolean>(false);
   const [showAdvancedControls, setShowAdvancedControls] = useState<boolean>(false);
+
+  // Sync A4 Landscape print stylesheet specifically when SUMMARY view is active
+  useEffect(() => {
+    if (!isOpen || viewMode !== 'SUMMARY') return;
+    return syncDynamicPrintStyle(
+      'vipassana-attendance-summary-print-style',
+      buildA4PrintCss({
+        orientation: 'landscape',
+        margin: '7mm 6mm',
+        preserveColors: true,
+        extraPrintRules: `
+          html, body {
+            background: #ffffff !important;
+            color: #000000 !important;
+            overflow: visible !important;
+            height: auto !important;
+          }
+          table.attendance-summary-print-table {
+            width: 100% !important;
+            border-collapse: collapse !important;
+            page-break-inside: auto !important;
+            break-inside: auto !important;
+          }
+          table.attendance-summary-print-table thead {
+            display: table-header-group !important;
+          }
+          table.attendance-summary-print-table tr {
+            page-break-inside: avoid !important;
+            break-inside: avoid !important;
+          }
+          table.attendance-summary-print-table th,
+          table.attendance-summary-print-table td {
+            border: 1px solid #000000 !important;
+            background: #ffffff !important;
+            color: #000000 !important;
+          }
+          table.attendance-summary-print-table thead th {
+            background: #f8fafc !important;
+          }
+        `,
+      })
+    );
+  }, [isOpen, viewMode]);
 
   // 2. Filter states
   const [selectedGroup, setSelectedGroup] = useState<number | 'ALL'>(3);
@@ -746,7 +791,7 @@ export function VipassanaAttendanceSheetModal({
               </div>
 
               {/* Day Selector (Only for 4-Period mode & 4-Period Print) */}
-              {viewMode !== 'SPECIAL_SESSIONS' && (
+              {viewMode !== 'SPECIAL_SESSIONS' && viewMode !== 'SUMMARY' && (
                 <div className="flex items-center gap-1 bg-white px-2 sm:px-2.5 py-1 rounded-xl border border-slate-300 shadow-2xs flex-1 sm:flex-initial min-w-0">
                   <Calendar className="w-3.5 h-3.5 text-amber-600 shrink-0" />
                   <span className="font-bold text-slate-700 hidden sm:inline">วันที่:</span>
@@ -785,8 +830,8 @@ export function VipassanaAttendanceSheetModal({
                 </div>
               )}
 
-              {/* Compact Mobile Options/Expand Trigger on the SAME row (only when not SPECIAL_SESSIONS) */}
-              {viewMode !== 'SPECIAL_SESSIONS' && (
+              {/* Compact Mobile Options/Expand Trigger on the SAME row (only when not SPECIAL_SESSIONS / SUMMARY) */}
+              {viewMode !== 'SPECIAL_SESSIONS' && viewMode !== 'SUMMARY' && (
                 <button
                   type="button"
                   onClick={() => setIsToolbarCollapsed((v) => !v)}
@@ -838,7 +883,7 @@ export function VipassanaAttendanceSheetModal({
             </div>
 
             {/* Right Controls (Desktop): Options & Collapse/Expand */}
-            {viewMode !== 'SPECIAL_SESSIONS' && (
+            {viewMode !== 'SPECIAL_SESSIONS' && viewMode !== 'SUMMARY' && (
               <div className="hidden sm:flex items-center gap-1.5 shrink-0">
                 <button
                   type="button"
@@ -883,8 +928,8 @@ export function VipassanaAttendanceSheetModal({
             )}
           </div>
 
-          {/* Collapsible Section: Search & Quick Actions (Hidden in SPECIAL_SESSIONS mode which has its own toolbar) */}
-          {!isToolbarCollapsed && viewMode !== 'SPECIAL_SESSIONS' && (
+          {/* Collapsible Section: Search & Quick Actions (Hidden in SPECIAL_SESSIONS and SUMMARY modes) */}
+          {!isToolbarCollapsed && viewMode !== 'SPECIAL_SESSIONS' && viewMode !== 'SUMMARY' && (
             <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1.5 border-t border-slate-200/70">
               {/* Search Box in interactive mode */}
               {viewMode === 'INTERACTIVE' && (
@@ -1158,6 +1203,21 @@ export function VipassanaAttendanceSheetModal({
             onDataUpdated={onAttendanceSaved}
             onPrintA4={() => window.print()}
           />
+        ) : viewMode === 'SUMMARY' ? (
+          <div className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-5 print:p-0 print:overflow-visible print:h-auto print:block">
+            <VipassanaAttendanceSummaryPanel
+              event={event}
+              registrations={uniqueRegistrations}
+              selectedGroup={selectedGroup}
+              onSelectGroup={setSelectedGroup}
+              localAttendanceByDay={attendanceStateByDay}
+              useThaiNumerals={useThaiNumerals}
+              searchQuery={searchQuery}
+              onSearchChange={setSearchQuery}
+              onDataUpdated={onAttendanceSaved}
+              onPrintSummary={() => window.print()}
+            />
+          </div>
         ) : (
         <div className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-5 print:p-0 print:overflow-visible print:h-auto print:block">
           {viewMode === 'INTERACTIVE' ? (

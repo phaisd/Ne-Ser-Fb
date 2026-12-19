@@ -1047,3 +1047,59 @@ export async function recordSpecialSessionScanCheckin(params: {
     };
   });
 }
+
+export interface SaveVipassanaRemarkRecord {
+  registrationId: string;
+  remarks: string;
+}
+
+/**
+ * Batch-save editable remarks for participants in a Vipassana event
+ * without mutating dailyAttendance, interviews, seating, or specialSessions.
+ */
+export async function saveVipassanaRemarks(
+  eventId: string,
+  records: SaveVipassanaRemarkRecord[]
+): Promise<{ success: boolean; updatedCount: number; sheetsSynced?: boolean; error?: string }> {
+  if (!eventId || !Array.isArray(records)) {
+    return { success: false, updatedCount: 0, error: 'ข้อมูลไม่ครบถ้วน' };
+  }
+
+  return withRegistrationWriteLock(async () => {
+    const local = await loadAndHydrateRegistrations();
+    const nowIso = new Date().toISOString();
+    const recordMap = new Map<string, string>();
+    records.forEach((rec) => {
+      if (rec && rec.registrationId) {
+        recordMap.set(rec.registrationId, String(rec.remarks ?? '').trim());
+      }
+    });
+
+    const updatedRegs: EventRegistration[] = [];
+    local.forEach((reg) => {
+      if (reg.eventId !== eventId) return;
+      if (!recordMap.has(reg.id)) return;
+      const nextRemarks = recordMap.get(reg.id) ?? '';
+      if ((reg.remarks || '') !== nextRemarks) {
+        reg.remarks = nextRemarks;
+        reg.updatedAt = nowIso;
+        updatedRegs.push(reg);
+      }
+    });
+
+    if (updatedRegs.length === 0) {
+      return { success: true, updatedCount: 0, sheetsSynced: true };
+    }
+
+    writeLocalJson('event_registrations.json', local);
+    const syncResult = await syncUpdatedRegistrationsToSheets(updatedRegs, {
+      columnsOnly: 'ATTENDANCE_AND_META',
+    });
+
+    return {
+      success: true,
+      updatedCount: updatedRegs.length,
+      sheetsSynced: syncResult.synced,
+    };
+  });
+}

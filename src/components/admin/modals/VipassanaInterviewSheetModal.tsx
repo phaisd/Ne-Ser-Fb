@@ -450,12 +450,14 @@ export const VipassanaInterviewSheetModal: React.FC<VipassanaInterviewSheetModal
     );
     const total = scoped.length;
     const passed = scoped.filter((r) => r.finalStatus === 'PASS').length;
-    const notPassed = total - passed;
+    const notPassed = scoped.filter((r) => r.finalStatus === 'NOT_PASS').length;
+    const noSystemData = scoped.filter((r) => r.finalStatus === 'NO_SYSTEM_DATA').length;
     const absent = scoped.filter(
       (r) => r.finalStatus === 'NOT_PASS' && r.failReason === 'ABSENT_NO_EXAM'
     ).length;
-    const percent = total > 0 ? Math.round((passed / total) * 100) : 0;
-    return { total, passed, notPassed, absent, percent };
+    const evaluatedTotal = total - noSystemData;
+    const percent = evaluatedTotal > 0 ? Math.round((passed / evaluatedTotal) * 100) : 0;
+    return { total, passed, notPassed, noSystemData, absent, percent };
   }, [interviewSummaryData.studentSummaries, selectedGroup]);
 
   if (!isOpen) return null;
@@ -965,9 +967,16 @@ export const VipassanaInterviewSheetModal: React.FC<VipassanaInterviewSheetModal
               <span className="text-red-700">
                 สรุปสอบไม่ผ่าน: <strong>{summaryBarStats.notPassed}</strong>
               </span>
-              <span className="text-amber-700">
-                ขาดสอบ/ไม่มีผล: <strong>{summaryBarStats.absent}</strong>
-              </span>
+              {summaryBarStats.absent > 0 && (
+                <span className="text-amber-700">
+                  ขาดสอบ: <strong>{summaryBarStats.absent}</strong>
+                </span>
+              )}
+              {summaryBarStats.noSystemData > 0 && (
+                <span className="text-indigo-700">
+                  ไม่ได้ใช้ระบบ (สมุดบัญชีฯ): <strong>{summaryBarStats.noSystemData}</strong>
+                </span>
+              )}
             </div>
           ) : (
             <div className="flex items-center gap-2 sm:gap-3 font-semibold text-[10.5px] sm:text-xs">

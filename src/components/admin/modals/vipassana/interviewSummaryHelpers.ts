@@ -3,11 +3,19 @@ import type { EditableInterviewRow } from './VipassanaInterviewCardView';
 
 export type InterviewSessionStatus = 'PASS' | 'NOT_PASS' | 'PENDING';
 
+export type InterviewFinalStatus = 'PASS' | 'NOT_PASS' | 'NO_SYSTEM_DATA';
+
 export type InterviewSummaryFailReason =
   | 'NONE'
   | 'NOT_PASS_ALL'
   | 'NOT_PASS_PARTIAL_ABSENT'
-  | 'ABSENT_NO_EXAM';
+  | 'ABSENT_NO_EXAM'
+  | 'GROUP_NOT_USING_SYSTEM';
+
+export const DEFAULT_NO_SYSTEM_REMARK_TH =
+  'พระวิปัสสนาจารย์ไม่ได้บันทึกผ่านระบบ (ตรวจสอบจากสมุดบัญชีสอบอารมณ์)';
+export const DEFAULT_NO_SYSTEM_REMARK_EN =
+  'Not recorded in system (check paper interview ledger)';
 
 export interface StudentInterviewSummaryRow {
   regId: string;
@@ -26,10 +34,11 @@ export interface StudentInterviewSummaryRow {
   evaluatedCount: number;
   groupHeldSessions: number[];
   denominator: number;
-  finalStatus: 'PASS' | 'NOT_PASS';
+  finalStatus: InterviewFinalStatus;
   failReason: InterviewSummaryFailReason;
   ratioLabel: string;
   latestRemarks: string;
+  isGroupNotUsingSystem: boolean;
 }
 
 export interface GroupInterviewSummaryStats {
@@ -37,9 +46,11 @@ export interface GroupInterviewSummaryStats {
   groupLabel: string;
   masters: string[];
   heldSessions: number[];
+  isNotUsingSystem: boolean;
   total: number;
   passed: number;
   notPassed: number;
+  noSystemData: number;
   failedByExam: number;
   failedByAbsent: number;
   passPercent: number;
@@ -65,7 +76,9 @@ export function extractGroupNumber(r: Pick<EventRegistration, 'groupNumber' | 'g
  *
  * Rules:
  * - Passed at least 1 session (1/1, 1/2, 2/2, 1/3, 2/3, 3/3) => PASS (สอบผ่าน)
- * - 0 passed sessions (failed 3/3, failed 2/2, failed 1/1, partial fail+absent, or absent/no exam) => NOT_PASS (สอบไม่ผ่าน)
+ * - If the entire group has 0 recorded exam sessions in the system (groupHeldSessions.length === 0)
+ *   and this student has 0 recorded evaluations => NO_SYSTEM_DATA (พระวิปัสสนาจารย์ไม่ได้บันทึกผ่านระบบ / ใช้สมุดบัญชีฯ)
+ * - Otherwise, 0 passed sessions (failed 3/3, failed 2/2, failed 1/1, partial fail+absent, or absent while group used system) => NOT_PASS (สอบไม่ผ่าน)
  */
 export function evaluateStudentInterviewSummary(params: {
   s1?: InterviewSessionStatus;
@@ -77,9 +90,10 @@ export function evaluateStudentInterviewSummary(params: {
   notPassedCount: number;
   evaluatedCount: number;
   denominator: number;
-  finalStatus: 'PASS' | 'NOT_PASS';
+  finalStatus: InterviewFinalStatus;
   failReason: InterviewSummaryFailReason;
   ratioLabel: string;
+  isGroupNotUsingSystem: boolean;
 } {
   const results: InterviewSessionStatus[] = [
     normalizeResult(params.s1),
@@ -102,6 +116,20 @@ export function evaluateStudentInterviewSummary(params: {
       finalStatus: 'PASS',
       failReason: 'NONE',
       ratioLabel: `ผ่าน ${passedCount}/${denominator} ครั้ง`,
+      isGroupNotUsingSystem: false,
+    };
+  }
+
+  if (evaluatedCount === 0 && heldCount === 0) {
+    return {
+      passedCount: 0,
+      notPassedCount: 0,
+      evaluatedCount: 0,
+      denominator: 0,
+      finalStatus: 'NO_SYSTEM_DATA',
+      failReason: 'GROUP_NOT_USING_SYSTEM',
+      ratioLabel: 'ไม่มีข้อมูลในระบบ',
+      isGroupNotUsingSystem: true,
     };
   }
 
@@ -113,7 +141,8 @@ export function evaluateStudentInterviewSummary(params: {
       denominator,
       finalStatus: 'NOT_PASS',
       failReason: 'ABSENT_NO_EXAM',
-      ratioLabel: denominator > 0 ? `ขาดสอบ (0/${denominator})` : 'ไม่มีผลสอบ / ขาดสอบ',
+      ratioLabel: `ขาดสอบ (0/${denominator})`,
+      isGroupNotUsingSystem: false,
     };
   }
 
@@ -126,6 +155,7 @@ export function evaluateStudentInterviewSummary(params: {
       finalStatus: 'NOT_PASS',
       failReason: 'NOT_PASS_ALL',
       ratioLabel: `ไม่ผ่าน ${notPassedCount}/${denominator} ครั้ง`,
+      isGroupNotUsingSystem: false,
     };
   }
 
@@ -137,6 +167,7 @@ export function evaluateStudentInterviewSummary(params: {
     finalStatus: 'NOT_PASS',
     failReason: 'NOT_PASS_PARTIAL_ABSENT',
     ratioLabel: `ไม่ผ่าน ${notPassedCount}/${denominator} (ขาดสอบบางครั้ง)`,
+    isGroupNotUsingSystem: false,
   };
 }
 
@@ -232,6 +263,7 @@ export function buildInterviewSummaryData(params: {
       failReason: evalRes.failReason,
       ratioLabel: evalRes.ratioLabel,
       latestRemarks: item.latestRemarks,
+      isGroupNotUsingSystem: evalRes.isGroupNotUsingSystem,
     };
   });
 
@@ -249,8 +281,10 @@ export function buildInterviewSummaryData(params: {
     .sort(([a], [b]) => a - b)
     .map(([gNum, members]) => {
       const heldSessions = Array.from(heldSessionsByGroup.get(gNum) || []).sort((a, b) => a - b);
+      const isNotUsingSystem = heldSessions.length === 0;
       const passed = members.filter((m) => m.finalStatus === 'PASS').length;
-      const notPassed = members.length - passed;
+      const notPassed = members.filter((m) => m.finalStatus === 'NOT_PASS').length;
+      const noSystemData = members.filter((m) => m.finalStatus === 'NO_SYSTEM_DATA').length;
       const failedByAbsent = members.filter(
         (m) => m.finalStatus === 'NOT_PASS' && m.failReason === 'ABSENT_NO_EXAM'
       ).length;
@@ -258,9 +292,12 @@ export function buildInterviewSummaryData(params: {
       const gConf = gNum > 0 ? assignments[String(gNum)] : undefined;
       const masters = (gConf?.vipassanaMasters || []).filter(Boolean);
       const customName = gConf?.groupName?.trim();
+      const isRedundantGroupName =
+        customName &&
+        new RegExp(`^(กลุ่ม(ที่)?|group)\\s*0*${gNum}$`, 'i').test(customName);
       const groupLabel =
         gNum > 0
-          ? customName
+          ? customName && !isRedundantGroupName
             ? `กลุ่ม ${gNum} (${customName})`
             : `กลุ่ม ${gNum}`
           : 'ยังไม่ระบุกลุ่ม';
@@ -270,12 +307,17 @@ export function buildInterviewSummaryData(params: {
         groupLabel,
         masters,
         heldSessions,
+        isNotUsingSystem,
         total: members.length,
         passed,
         notPassed,
+        noSystemData,
         failedByExam,
         failedByAbsent,
-        passPercent: members.length > 0 ? Math.round((passed / members.length) * 100) : 0,
+        passPercent:
+          !isNotUsingSystem && members.length > 0
+            ? Math.round((passed / members.length) * 100)
+            : 0,
       };
     });
 

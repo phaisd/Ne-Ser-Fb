@@ -28,6 +28,7 @@ import {
   recordVipassanaScanCheckin,
   saveVipassanaInterview,
   saveSpecialSessionAttendance,
+  saveVipassanaRemarks,
   recordSpecialSessionScanCheckin,
   batchVipassanaOfflineSync,
 } from './vipassanaService';
@@ -261,5 +262,29 @@ describe('vipassanaService', () => {
     expect(mockRegs[0].dailyAttendance?.day_2?.p3?.status).toBe('SICK');
     expect(mockRegs[0].specialSessions?.opening_day1?.checkedIn).toBe(true);
     expect(mockRegs[0].specialSessions?.opening_day1?.badgeReceived).toBe(true);
+  });
+
+  it('batch-saves editable remarks without modifying existing dailyAttendance or seat data', async () => {
+    mockRegs[0].seatNumber = 'A-01';
+    mockRegs[0].dailyAttendance = {
+      day_1: { p1: { status: 'PRESENT', checkInTime: '04:05:00' } },
+    };
+
+    const res = await saveVipassanaRemarks('ev-vip', [
+      { registrationId: 'reg-1', remarks: 'ลาป่วยช่วงบ่าย ยื่นใบรับรองแพทย์แล้ว' },
+    ]);
+
+    expect(res.success).toBe(true);
+    expect(res.updatedCount).toBe(1);
+    expect(mockRegs[0].remarks).toBe('ลาป่วยช่วงบ่าย ยื่นใบรับรองแพทย์แล้ว');
+    expect(mockRegs[0].seatNumber).toBe('A-01');
+    expect(mockRegs[0].dailyAttendance?.day_1?.p1?.status).toBe('PRESENT');
+
+    // Re-saving identical remark is a no-op
+    const resNoop = await saveVipassanaRemarks('ev-vip', [
+      { registrationId: 'reg-1', remarks: 'ลาป่วยช่วงบ่าย ยื่นใบรับรองแพทย์แล้ว' },
+    ]);
+    expect(resNoop.success).toBe(true);
+    expect(resNoop.updatedCount).toBe(0);
   });
 });

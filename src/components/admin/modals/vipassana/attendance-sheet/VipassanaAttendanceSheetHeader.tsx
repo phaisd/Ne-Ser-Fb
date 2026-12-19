@@ -16,10 +16,15 @@ import {
   Maximize2,
   Minimize2,
   ArrowLeft,
+  BarChart3,
 } from 'lucide-react';
 import { StudentEvent } from '@/types';
 
-export type AttendanceSheetViewMode = 'INTERACTIVE' | 'SPECIAL_SESSIONS' | 'PRINT_PREVIEW';
+export type AttendanceSheetViewMode =
+  | 'INTERACTIVE'
+  | 'SUMMARY'
+  | 'SPECIAL_SESSIONS'
+  | 'PRINT_PREVIEW';
 
 interface VipassanaAttendanceSheetHeaderProps {
   event: StudentEvent;
@@ -119,8 +124,8 @@ export const VipassanaAttendanceSheetHeader: React.FC<VipassanaAttendanceSheetHe
 
         {/* View Switcher + Desktop Controls */}
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 w-full lg:w-auto">
-          {/* View Switcher: Full-width 3-column grid on mobile so nothing overflows */}
-          <div className="grid grid-cols-3 lg:flex items-center p-0.5 bg-slate-100/90 rounded-xl text-[11px] sm:text-xs font-bold border border-slate-200/80 shadow-2xs w-full lg:w-auto">
+          {/* View Switcher: 2x2 grid on tiny mobile, 4-col on sm+, inline flex on lg+ */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 lg:flex items-center p-0.5 bg-slate-100/90 rounded-xl text-[11px] sm:text-xs font-bold border border-slate-200/80 shadow-2xs w-full lg:w-auto gap-0.5 lg:gap-0">
             <button
               type="button"
               onClick={() => setViewMode('INTERACTIVE')}
@@ -133,6 +138,19 @@ export const VipassanaAttendanceSheetHeader: React.FC<VipassanaAttendanceSheetHe
               <Clock className="w-3.5 h-3.5 text-purple-600 shrink-0" />
               <span className="sm:hidden">4 รอบ</span>
               <span className="hidden sm:inline">บันทึกเวลา 4 รอบ</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('SUMMARY')}
+              className={`px-2 sm:px-2.5 py-1.5 rounded-lg transition cursor-pointer flex items-center justify-center gap-1 whitespace-nowrap ${
+                viewMode === 'SUMMARY'
+                  ? 'bg-white text-emerald-900 shadow-xs ring-2 ring-emerald-500/30 font-extrabold'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+              title="สรุปผลรวมการเข้าปฏิบัติแต่ละกลุ่มและภาพรวมทุกกลุ่ม พร้อมช่องหมายเหตุแก้ไขได้"
+            >
+              <BarChart3 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+              <span>สรุปผลรวม</span>
             </button>
             <button
               type="button"
