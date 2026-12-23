@@ -643,13 +643,15 @@ export const AdminTimetablesTab: React.FC<AdminTimetablesTabProps> = ({
         </div>
 
         {/* Course & Timetable Excel / CSV Import Modal */}
-        <CourseImportModal
-          isOpen={isImportModalOpen}
-          onClose={() => setIsImportModalOpen(false)}
-          onSuccess={() => {
-            handleScanTimetables();
-          }}
-        />
+        {isImportModalOpen && (
+          <CourseImportModal
+            isOpen={isImportModalOpen}
+            onClose={() => setIsImportModalOpen(false)}
+            onSuccess={() => {
+              handleScanTimetables();
+            }}
+          />
+        )}
       </div>
 
       {/* ─────────────────────────────────────────────────────────────

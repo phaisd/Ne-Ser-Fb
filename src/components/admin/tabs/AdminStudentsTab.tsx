@@ -576,46 +576,56 @@ export const AdminStudentsTab: React.FC<AdminStudentsTabProps> = ({
       </div>
 
       {/* Student Import Modal */}
-      <StudentImportModal
-        isOpen={isImportModalOpen}
-        onClose={() => setIsImportModalOpen(false)}
-        existingStudents={allStudents.length > 0 ? allStudents : filteredStudents}
-        onSuccess={() => {
-          if (onRefresh) onRefresh();
-        }}
-      />
+      {isImportModalOpen && (
+        <StudentImportModal
+          isOpen={isImportModalOpen}
+          onClose={() => setIsImportModalOpen(false)}
+          existingStudents={allStudents.length > 0 ? allStudents : filteredStudents}
+          onSuccess={() => {
+            if (onRefresh) onRefresh();
+          }}
+        />
+      )}
 
       {/* Archived Students Modal (Google Sheets: Students_Archive) */}
-      <ArchivedStudentsModal
-        isOpen={isArchiveModalOpen}
-        onClose={() => setIsArchiveModalOpen(false)}
-        onStudentRestored={() => {
-          if (onRefresh) onRefresh();
-        }}
-      />
+      {isArchiveModalOpen && (
+        <ArchivedStudentsModal
+          isOpen={isArchiveModalOpen}
+          onClose={() => setIsArchiveModalOpen(false)}
+          onStudentRestored={() => {
+            if (onRefresh) onRefresh();
+          }}
+        />
+      )}
 
       {/* Single Student Access Slip Modal */}
-      <StudentAccessSlipModal
-        student={selectedStudentForSlip}
-        onClose={() => setSelectedStudentForSlip(null)}
-        settings={settings}
-      />
+      {selectedStudentForSlip && (
+        <StudentAccessSlipModal
+          student={selectedStudentForSlip}
+          onClose={() => setSelectedStudentForSlip(null)}
+          settings={settings}
+        />
+      )}
 
       {/* Batch Student Access Slips Modal */}
-      <BatchStudentAccessSlipsModal
-        isOpen={isBatchSlipsOpen}
-        onClose={() => setIsBatchSlipsOpen(false)}
-        students={allStudents.length > 0 ? allStudents : filteredStudents}
-        selectedStudentCodes={adminSelectedStudentCodes}
-        settings={settings}
-      />
+      {isBatchSlipsOpen && (
+        <BatchStudentAccessSlipsModal
+          isOpen={isBatchSlipsOpen}
+          onClose={() => setIsBatchSlipsOpen(false)}
+          students={allStudents.length > 0 ? allStudents : filteredStudents}
+          selectedStudentCodes={adminSelectedStudentCodes}
+          settings={settings}
+        />
+      )}
 
       {/* Student Self-Service Profile QR Code Modal */}
-      <StudentSelfServiceQrModal
-        isOpen={isSelfServiceQrOpen}
-        onClose={() => setIsSelfServiceQrOpen(false)}
-        settings={settings}
-      />
+      {isSelfServiceQrOpen && (
+        <StudentSelfServiceQrModal
+          isOpen={isSelfServiceQrOpen}
+          onClose={() => setIsSelfServiceQrOpen(false)}
+          settings={settings}
+        />
+      )}
     </div>
   );
 };

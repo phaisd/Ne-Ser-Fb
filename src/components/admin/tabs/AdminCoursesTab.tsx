@@ -841,82 +841,92 @@ export const AdminCoursesTab: React.FC<AdminCoursesTabProps> = ({
         )}
       </div>
 
-      <CourseEditModal
-        editingCourse={editingCourse}
-        onClose={() => setEditingCourse(null)}
-        isSaving={isSaving}
-        saveSuccessMsg={saveSuccessMsg}
-        saveErrorMsg={saveErrorMsg}
-        availableInstructors={availableInstructors}
-        primaryTeacher={primaryTeacher}
-        setPrimaryTeacher={setPrimaryTeacher}
-        coTeacher={coTeacher}
-        setCoTeacher={setCoTeacher}
-        isCoordinator={isCoordinator}
-        setIsCoordinator={setIsCoordinator}
-        isCustomInstructor={isCustomInstructor}
-        setIsCustomInstructor={setIsCustomInstructor}
-        customInstructorText={customInstructorText}
-        setCustomInstructorText={setCustomInstructorText}
-        computedInstructorString={computedInstructorString}
-        formCourseCode={formCourseCode}
-        setFormCourseCode={setFormCourseCode}
-        formCourseName={formCourseName}
-        setFormCourseName={setFormCourseName}
-        formCourseNameEn={formCourseNameEn}
-        setFormCourseNameEn={setFormCourseNameEn}
-        formCredits={formCredits}
-        setFormCredits={setFormCredits}
-        formDegreeLevel={formDegreeLevel}
-        setFormDegreeLevel={setFormDegreeLevel}
-        formProgramType={formProgramType}
-        setFormProgramType={setFormProgramType}
-        formAcademicYear={formAcademicYear}
-        setFormAcademicYear={setFormAcademicYear}
-        formSemester={formSemester}
-        setFormSemester={setFormSemester}
-        formRoom={formRoom}
-        setFormRoom={setFormRoom}
-        formDayOfWeek={formDayOfWeek}
-        setFormDayOfWeek={setFormDayOfWeek}
-        formStartTime={formStartTime}
-        setFormStartTime={setFormStartTime}
-        formEndTime={formEndTime}
-        setFormEndTime={setFormEndTime}
-        formChangeReason={formChangeReason}
-        setFormChangeReason={setFormChangeReason}
-        onSave={handleSaveCourse}
-        onOpenHistory={(course) => setHistoryCourse(course)}
-        onOpenDelete={(course) => setDeletingCourse(course)}
-      />
-      <CourseDeleteModal
-        course={deletingCourse}
-        isDeleting={isDeleting}
-        onClose={() => setDeletingCourse(null)}
-        onConfirm={handleConfirmDelete}
-      />
+      {editingCourse && (
+        <CourseEditModal
+          editingCourse={editingCourse}
+          onClose={() => setEditingCourse(null)}
+          isSaving={isSaving}
+          saveSuccessMsg={saveSuccessMsg}
+          saveErrorMsg={saveErrorMsg}
+          availableInstructors={availableInstructors}
+          primaryTeacher={primaryTeacher}
+          setPrimaryTeacher={setPrimaryTeacher}
+          coTeacher={coTeacher}
+          setCoTeacher={setCoTeacher}
+          isCoordinator={isCoordinator}
+          setIsCoordinator={setIsCoordinator}
+          isCustomInstructor={isCustomInstructor}
+          setIsCustomInstructor={setIsCustomInstructor}
+          customInstructorText={customInstructorText}
+          setCustomInstructorText={setCustomInstructorText}
+          computedInstructorString={computedInstructorString}
+          formCourseCode={formCourseCode}
+          setFormCourseCode={setFormCourseCode}
+          formCourseName={formCourseName}
+          setFormCourseName={setFormCourseName}
+          formCourseNameEn={formCourseNameEn}
+          setFormCourseNameEn={setFormCourseNameEn}
+          formCredits={formCredits}
+          setFormCredits={setFormCredits}
+          formDegreeLevel={formDegreeLevel}
+          setFormDegreeLevel={setFormDegreeLevel}
+          formProgramType={formProgramType}
+          setFormProgramType={setFormProgramType}
+          formAcademicYear={formAcademicYear}
+          setFormAcademicYear={setFormAcademicYear}
+          formSemester={formSemester}
+          setFormSemester={setFormSemester}
+          formRoom={formRoom}
+          setFormRoom={setFormRoom}
+          formDayOfWeek={formDayOfWeek}
+          setFormDayOfWeek={setFormDayOfWeek}
+          formStartTime={formStartTime}
+          setFormStartTime={setFormStartTime}
+          formEndTime={formEndTime}
+          setFormEndTime={setFormEndTime}
+          formChangeReason={formChangeReason}
+          setFormChangeReason={setFormChangeReason}
+          onSave={handleSaveCourse}
+          onOpenHistory={(course) => setHistoryCourse(course)}
+          onOpenDelete={(course) => setDeletingCourse(course)}
+        />
+      )}
+      {deletingCourse && (
+        <CourseDeleteModal
+          course={deletingCourse}
+          isDeleting={isDeleting}
+          onClose={() => setDeletingCourse(null)}
+          onConfirm={handleConfirmDelete}
+        />
+      )}
 
-      <CourseHistoryModal
-        course={historyCourse}
-        onClose={() => setHistoryCourse(null)}
-      />
+      {historyCourse && (
+        <CourseHistoryModal
+          course={historyCourse}
+          onClose={() => setHistoryCourse(null)}
+        />
+      )}
 
-      <CourseCloneModal
-        isOpen={isCloneModalOpen}
-        availableAcademicYears={availableAcademicYears}
-        onClose={() => setIsCloneModalOpen(false)}
-        onCloned={onRefreshCourses}
-      />
+      {isCloneModalOpen && (
+        <CourseCloneModal
+          isOpen={isCloneModalOpen}
+          availableAcademicYears={availableAcademicYears}
+          onClose={() => setIsCloneModalOpen(false)}
+          onCloned={onRefreshCourses}
+        />
+      )}
 
       {/* Course Import Modal */}
-      <CourseImportModal
-        isOpen={isImportModalOpen}
-        onClose={() => setIsImportModalOpen(false)}
-        existingCourses={filteredCourses}
-        onSuccess={() => {
-          if (onRefreshCourses) onRefreshCourses();
-        }}
-      />
+      {isImportModalOpen && (
+        <CourseImportModal
+          isOpen={isImportModalOpen}
+          onClose={() => setIsImportModalOpen(false)}
+          existingCourses={filteredCourses}
+          onSuccess={() => {
+            if (onRefreshCourses) onRefreshCourses();
+          }}
+        />
+      )}
     </div>
   );
 };

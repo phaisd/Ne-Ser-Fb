@@ -422,19 +422,23 @@ export const RolePermissionsMatrixView: React.FC<RolePermissionsMatrixViewProps>
       />
 
       {/* Modal 1: Add Custom Role */}
-      <AddCustomRoleModal
-        isOpen={isAddRoleOpen}
-        onClose={() => setIsAddRoleOpen(false)}
-        roleColumns={roleColumns}
-        onAddRole={handleAddRoleColumn}
-      />
+      {isAddRoleOpen && (
+        <AddCustomRoleModal
+          isOpen={isAddRoleOpen}
+          onClose={() => setIsAddRoleOpen(false)}
+          roleColumns={roleColumns}
+          onAddRole={handleAddRoleColumn}
+        />
+      )}
 
       {/* Modal 2: Add Permission Row */}
-      <AddPermissionRowModal
-        isOpen={isAddPermOpen}
-        onClose={() => setIsAddPermOpen(false)}
-        onAddPermission={handleAddPermissionRow}
-      />
+      {isAddPermOpen && (
+        <AddPermissionRowModal
+          isOpen={isAddPermOpen}
+          onClose={() => setIsAddPermOpen(false)}
+          onAddPermission={handleAddPermissionRow}
+        />
+      )}
     </div>
   );
 };

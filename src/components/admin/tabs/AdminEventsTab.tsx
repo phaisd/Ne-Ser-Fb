@@ -578,19 +578,21 @@ export const AdminEventsTab: React.FC<AdminEventsTabProps> = ({
       </div>
 
       {/* Modal: Add / Edit Event */}
-      <EventFormModal
-        isOpen={isEventModalOpen}
-        editingEventId={editingEventId}
-        eventForm={eventForm}
-        setEventForm={setEventForm}
-        isSubmittingEvent={isSubmittingEvent}
-        onClose={() => setIsEventModalOpen(false)}
-        onSubmit={async (e) => {
-          e.preventDefault();
-          await submitEventForm(false);
-        }}
-        onSubmitAndOpenGroupImport={() => submitEventForm(true)}
-      />
+      {isEventModalOpen && (
+        <EventFormModal
+          isOpen={isEventModalOpen}
+          editingEventId={editingEventId}
+          eventForm={eventForm}
+          setEventForm={setEventForm}
+          isSubmittingEvent={isSubmittingEvent}
+          onClose={() => setIsEventModalOpen(false)}
+          onSubmit={async (e) => {
+            e.preventDefault();
+            await submitEventForm(false);
+          }}
+          onSubmitAndOpenGroupImport={() => submitEventForm(true)}
+        />
+      )}
 
       {/* Modal: Confirm Delete Event */}
       {deletingEvent && (
@@ -709,10 +711,12 @@ export const AdminEventsTab: React.FC<AdminEventsTabProps> = ({
       )}
 
       {/* Events & Vipassana Usage Guide Modal */}
-      <EventsUsageGuideModal
-        isOpen={isEventsUsageGuideOpen}
-        onClose={() => setIsEventsUsageGuideOpen(false)}
-      />
+      {isEventsUsageGuideOpen && (
+        <EventsUsageGuideModal
+          isOpen={isEventsUsageGuideOpen}
+          onClose={() => setIsEventsUsageGuideOpen(false)}
+        />
+      )}
 
       {/* Vipassana Event QR & Mobile Direct Access Modal */}
       {vipassanaQrEvent && (

@@ -37,8 +37,9 @@ export const BatchStudentAccessSlipsModal: React.FC<BatchStudentAccessSlipsModal
   const [cardsPerPage, setCardsPerPage] = useState<'6' | '8' | '4' | '2' | '1'>('6');
   const [qrMap, setQrMap] = useState<Record<string, string>>({});
 
-  // Filter students based on controls
+  // Filter students based on controls (skip work when closed)
   const displayStudents = useMemo(() => {
+    if (!isOpen) return [];
     return students.filter((s) => {
       if (useSelectedOnly && selectedStudentCodes.size > 0) {
         if (!selectedStudentCodes.has(s.studentCode)) return false;
@@ -55,7 +56,7 @@ export const BatchStudentAccessSlipsModal: React.FC<BatchStudentAccessSlipsModal
       }
       return true;
     });
-  }, [students, filterYear, filterProgram, useSelectedOnly, selectedStudentCodes]);
+  }, [isOpen, students, filterYear, filterProgram, useSelectedOnly, selectedStudentCodes]);
 
   // Generate QR codes for visible students (up to 120 per batch for performance)
   useEffect(() => {

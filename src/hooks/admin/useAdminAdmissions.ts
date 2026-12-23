@@ -35,6 +35,7 @@ const STATUS_BADGES: Record<
 export interface UseAdminAdmissionsOptions {
   settings: SystemSettings;
   setSettings: React.Dispatch<React.SetStateAction<SystemSettings>>;
+  onSettingsPersisted?: (saved: SystemSettings) => void;
   onRefreshStudents?: () => void;
   setActionSuccess: (msg: string | null) => void;
 }
@@ -42,6 +43,7 @@ export interface UseAdminAdmissionsOptions {
 export function useAdminAdmissions({
   settings,
   setSettings,
+  onSettingsPersisted,
   onRefreshStudents,
   setActionSuccess,
 }: UseAdminAdmissionsOptions) {
@@ -123,6 +125,7 @@ export function useAdminAdmissions({
       });
       const data = await res.json();
       if (data.success) {
+        onSettingsPersisted?.(updatedPayload);
         setActionSuccess('บันทึกการตั้งค่าระบบรับสมัครนิสิตใหม่เรียบร้อยแล้ว');
         window.dispatchEvent(new Event('mcu_settings_updated'));
       }

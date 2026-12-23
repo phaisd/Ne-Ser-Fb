@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import {
   GraduationCap,
@@ -68,6 +68,14 @@ export function AdminAdmissionsTab({
   onRefreshStudents,
   setActionSuccess,
 }: AdminAdmissionsTabProps) {
+  // Isolate rapid form edits inside AdminAdmissionsTab so typing does not re-render AdminConsolePage
+  const [draftSettings, setDraftSettings] = useState<SystemSettings>(settings);
+  const [syncedSettings, setSyncedSettings] = useState<SystemSettings>(settings);
+  if (settings !== syncedSettings) {
+    setSyncedSettings(settings);
+    setDraftSettings(settings);
+  }
+
   const {
     subTab,
     setSubTab,
@@ -105,8 +113,9 @@ export function AdminAdmissionsTab({
     handleDeleteApplicant,
     handleExportCsv,
   } = useAdminAdmissions({
-    settings,
-    setSettings,
+    settings: draftSettings,
+    setSettings: setDraftSettings,
+    onSettingsPersisted: setSettings,
     onRefreshStudents,
     setActionSuccess,
   });
@@ -163,7 +172,7 @@ export function AdminAdmissionsTab({
           {/* Switch 1: Show/Hide on Public Homepage & Navbar */}
           <div
             className={`p-4 rounded-2xl border transition flex items-start justify-between gap-3 ${
-              settings.showEnrollmentMenu !== false
+              draftSettings.showEnrollmentMenu !== false
                 ? 'bg-emerald-50/60 border-emerald-300'
                 : 'bg-slate-50 border-slate-200'
             }`}
@@ -173,12 +182,12 @@ export function AdminAdmissionsTab({
                 <span>🎓 แสดงเมนูและการ์ด &ldquo;สมัครเรียน / นิสิตใหม่&rdquo; บนหน้าแรก (/)</span>
                 <span
                   className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                    settings.showEnrollmentMenu !== false
+                    draftSettings.showEnrollmentMenu !== false
                       ? 'bg-emerald-100 text-emerald-800'
                       : 'bg-rose-100 text-rose-800'
                   }`}
                 >
-                  {settings.showEnrollmentMenu !== false ? '🟢 เปิดแสดงหน้าเว็บ' : '🔴 ปิดซ่อนจากหน้าเว็บ'}
+                  {draftSettings.showEnrollmentMenu !== false ? '🟢 เปิดแสดงหน้าเว็บ' : '🔴 ปิดซ่อนจากหน้าเว็บ'}
                 </span>
               </div>
               <p className="text-[11px] text-slate-500 leading-relaxed">
@@ -188,7 +197,7 @@ export function AdminAdmissionsTab({
             <label className="relative inline-flex items-center cursor-pointer shrink-0 mt-1">
               <input
                 type="checkbox"
-                checked={settings.showEnrollmentMenu !== false}
+                checked={draftSettings.showEnrollmentMenu !== false}
                 onChange={(e) => {
                   const val = e.target.checked;
                   handleSaveAdmissionConfig({ showEnrollmentMenu: val });
@@ -202,7 +211,7 @@ export function AdminAdmissionsTab({
           {/* Switch 2: Open/Close Online Application Form */}
           <div
             className={`p-4 rounded-2xl border transition flex items-start justify-between gap-3 ${
-              settings.admissionOpen !== false
+              draftSettings.admissionOpen !== false
                 ? 'bg-amber-50/60 border-amber-300'
                 : 'bg-slate-50 border-slate-200'
             }`}
@@ -212,12 +221,12 @@ export function AdminAdmissionsTab({
                 <span>📝 เปิดรับการยื่นใบสมัครออนไลน์รอบปัจจุบัน</span>
                 <span
                   className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                    settings.admissionOpen !== false
+                    draftSettings.admissionOpen !== false
                       ? 'bg-amber-100 text-amber-900'
                       : 'bg-rose-100 text-rose-800'
                   }`}
                 >
-                  {settings.admissionOpen !== false ? '🟢 เปิดรับใบสมัคร' : '🔴 ปิดรับใบสมัคร'}
+                  {draftSettings.admissionOpen !== false ? '🟢 เปิดรับใบสมัคร' : '🔴 ปิดรับใบสมัคร'}
                 </span>
               </div>
               <p className="text-[11px] text-slate-500 leading-relaxed">
@@ -227,7 +236,7 @@ export function AdminAdmissionsTab({
             <label className="relative inline-flex items-center cursor-pointer shrink-0 mt-1">
               <input
                 type="checkbox"
-                checked={settings.admissionOpen !== false}
+                checked={draftSettings.admissionOpen !== false}
                 onChange={(e) => {
                   const val = e.target.checked;
                   handleSaveAdmissionConfig({ admissionOpen: val });
@@ -253,8 +262,8 @@ export function AdminAdmissionsTab({
                   <label className="block font-bold text-slate-700 mb-1">ปีการศึกษาที่เปิดรับสมัคร</label>
                   <input
                     type="text"
-                    value={settings.admissionAcademicYear || '2570'}
-                    onChange={(e) => setSettings({ ...settings, admissionAcademicYear: e.target.value })}
+                    value={draftSettings.admissionAcademicYear || '2570'}
+                    onChange={(e) => setDraftSettings({ ...draftSettings, admissionAcademicYear: e.target.value })}
                     placeholder="เช่น 2570"
                     className="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold text-slate-900 bg-white"
                   />
@@ -263,9 +272,9 @@ export function AdminAdmissionsTab({
                   <label className="block font-bold text-slate-700 mb-1">วัน-เวลาสอบสัมภาษณ์เริ่มต้น</label>
                   <input
                     type="text"
-                    value={settings.admissionDefaultInterviewDate || ''}
+                    value={draftSettings.admissionDefaultInterviewDate || ''}
                     onChange={(e) =>
-                      setSettings({ ...settings, admissionDefaultInterviewDate: e.target.value })
+                      setDraftSettings({ ...draftSettings, admissionDefaultInterviewDate: e.target.value })
                     }
                     placeholder="เช่น 20 พฤษภาคม 2570 เวลา 09.00-12.00 น."
                     className="w-full px-3 py-2 rounded-xl border border-slate-300 text-slate-900 bg-white"
@@ -276,9 +285,9 @@ export function AdminAdmissionsTab({
                 <label className="block font-bold text-slate-700 mb-1">สถานที่ / ห้องสอบสัมภาษณ์เริ่มต้น</label>
                 <input
                   type="text"
-                  value={settings.admissionDefaultInterviewRoom || ''}
+                  value={draftSettings.admissionDefaultInterviewRoom || ''}
                   onChange={(e) =>
-                    setSettings({ ...settings, admissionDefaultInterviewRoom: e.target.value })
+                    setDraftSettings({ ...draftSettings, admissionDefaultInterviewRoom: e.target.value })
                   }
                   placeholder="เช่น อาคารสมเด็จพระพุฒาจารย์ (อาคารเรียนรวม) คณะพุทธศาสตร์ มจร วังน้อย"
                   className="w-full px-3 py-2 rounded-xl border border-slate-300 text-slate-900 bg-white"
@@ -295,9 +304,9 @@ export function AdminAdmissionsTab({
                   <label className="block font-bold text-slate-700 mb-1">หัวข้อกล่องประสานงาน</label>
                   <input
                     type="text"
-                    value={settings.admissionCoordinatorTitle ?? 'ศูนย์ประสานงานการรับสมัครนิสิตใหม่'}
+                    value={draftSettings.admissionCoordinatorTitle ?? 'ศูนย์ประสานงานการรับสมัครนิสิตใหม่'}
                     onChange={(e) =>
-                      setSettings({ ...settings, admissionCoordinatorTitle: e.target.value })
+                      setDraftSettings({ ...draftSettings, admissionCoordinatorTitle: e.target.value })
                     }
                     placeholder="เช่น ศูนย์ประสานงานการรับสมัครนิสิตใหม่"
                     className="w-full px-3 py-2 rounded-xl border border-slate-300 text-slate-900 bg-white font-medium"
@@ -307,9 +316,9 @@ export function AdminAdmissionsTab({
                   <label className="block font-bold text-slate-700 mb-1">เบอร์โทรศัพท์ติดต่อ / ต่อสายใน</label>
                   <input
                     type="text"
-                    value={settings.admissionCoordinatorPhone ?? '035-248-000 ต่อ 8323'}
+                    value={draftSettings.admissionCoordinatorPhone ?? '035-248-000 ต่อ 8323'}
                     onChange={(e) =>
-                      setSettings({ ...settings, admissionCoordinatorPhone: e.target.value })
+                      setDraftSettings({ ...draftSettings, admissionCoordinatorPhone: e.target.value })
                     }
                     placeholder="เช่น 035-248-000 ต่อ 8323"
                     className="w-full px-3 py-2 rounded-xl border border-slate-300 text-slate-900 bg-white font-medium"
@@ -320,9 +329,9 @@ export function AdminAdmissionsTab({
                 <label className="block font-bold text-slate-700 mb-1">ชื่อหน่วยงาน / สำนักงานผู้รับผิดชอบ</label>
                 <input
                   type="text"
-                  value={settings.admissionCoordinatorName ?? 'สำนักงานคณบดีคณะพุทธศาสตร์ ฝ่ายทะเบียนและวัดผล'}
+                  value={draftSettings.admissionCoordinatorName ?? 'สำนักงานคณบดีคณะพุทธศาสตร์ ฝ่ายทะเบียนและวัดผล'}
                   onChange={(e) =>
-                    setSettings({ ...settings, admissionCoordinatorName: e.target.value })
+                    setDraftSettings({ ...draftSettings, admissionCoordinatorName: e.target.value })
                   }
                   placeholder="เช่น สำนักงานคณบดีคณะพุทธศาสตร์ ฝ่ายทะเบียนและวัดผล"
                   className="w-full px-3 py-2 rounded-xl border border-slate-300 text-slate-900 bg-white font-medium"
@@ -345,32 +354,32 @@ export function AdminAdmissionsTab({
                 <div className="bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl p-4 space-y-2 shadow-inner">
                   <div className="text-[11px] font-bold text-amber-300 uppercase tracking-wider flex items-center gap-1.5">
                     <Phone className="w-3.5 h-3.5" />
-                    <span>{settings.admissionCoordinatorTitle || 'ศูนย์ประสานงานการรับสมัครนิสิตใหม่'}</span>
+                    <span>{draftSettings.admissionCoordinatorTitle || 'ศูนย์ประสานงานการรับสมัครนิสิตใหม่'}</span>
                   </div>
                   <div className="text-xs sm:text-sm font-extrabold text-white leading-snug">
-                    {settings.admissionCoordinatorName || 'สำนักงานคณบดีคณะพุทธศาสตร์ ฝ่ายทะเบียนและวัดผล'}
+                    {draftSettings.admissionCoordinatorName || 'สำนักงานคณบดีคณะพุทธศาสตร์ ฝ่ายทะเบียนและวัดผล'}
                   </div>
                   <div className="text-[11px] text-slate-300 flex items-center gap-1.5">
                     <span>โทร:</span>
                     <span className="font-bold text-amber-200">
-                      {settings.admissionCoordinatorPhone || '035-248-000 ต่อ 8323'}
+                      {draftSettings.admissionCoordinatorPhone || '035-248-000 ต่อ 8323'}
                     </span>
                   </div>
                   <div className="pt-1 flex items-center gap-2">
                     <span
                       className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
-                        settings.admissionOpen !== false
+                        draftSettings.admissionOpen !== false
                           ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/30'
                           : 'bg-rose-500/20 text-rose-300 border border-rose-400/30'
                       }`}
                     >
                       <span
                         className={`w-1.5 h-1.5 rounded-full ${
-                          settings.admissionOpen !== false ? 'bg-emerald-400 animate-pulse' : 'bg-rose-400'
+                          draftSettings.admissionOpen !== false ? 'bg-emerald-400 animate-pulse' : 'bg-rose-400'
                         }`}
                       />
-                      {settings.admissionOpen !== false
-                        ? `เปิดรับสมัครออนไลน์ ปี ${settings.admissionAcademicYear || '2570'}`
+                      {draftSettings.admissionOpen !== false
+                        ? `เปิดรับสมัครออนไลน์ ปี ${draftSettings.admissionAcademicYear || '2570'}`
                         : 'ปิดรับยื่นใบสมัครรอบปัจจุบัน'}
                     </span>
                   </div>
@@ -423,8 +432,8 @@ export function AdminAdmissionsTab({
 
       {subTab === 'PORTAL' ? (
         <AdmissionPortalCustomizer
-          settings={settings}
-          setSettings={setSettings}
+          settings={draftSettings}
+          setSettings={setDraftSettings}
           onSaveSettings={handleSaveAdmissionConfig}
           savingConfig={savingConfig}
         />

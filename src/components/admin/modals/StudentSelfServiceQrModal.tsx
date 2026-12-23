@@ -37,6 +37,7 @@ export const StudentSelfServiceQrModal: React.FC<StudentSelfServiceQrModalProps>
   const fullUrl = `${originUrl}${targetPath}`;
 
   useEffect(() => {
+    if (!isOpen) return;
     if (typeof window !== 'undefined') {
       const origin = window.location.origin;
       setOriginUrl(origin);

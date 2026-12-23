@@ -751,14 +751,16 @@ export const AdminAttendanceTab: React.FC<AdminAttendanceTabProps> = ({
       )}
 
       {/* Mobile QR & Quick Access Modal */}
-      <AcademicYearQuickAccessModal
-        isOpen={isQuickAccessModalOpen}
-        onClose={() => setIsQuickAccessModalOpen(false)}
-        timetablesList={timetablesList}
-        currentUser={currentUser}
-        initialCourseCode={quickAccessCourseCode}
-        initialSemester={teachingSemesterFilter !== 'ALL' ? teachingSemesterFilter : undefined}
-      />
+      {isQuickAccessModalOpen && (
+        <AcademicYearQuickAccessModal
+          isOpen={isQuickAccessModalOpen}
+          onClose={() => setIsQuickAccessModalOpen(false)}
+          timetablesList={timetablesList}
+          currentUser={currentUser}
+          initialCourseCode={quickAccessCourseCode}
+          initialSemester={teachingSemesterFilter !== 'ALL' ? teachingSemesterFilter : undefined}
+        />
+      )}
     </div>
   );
 };

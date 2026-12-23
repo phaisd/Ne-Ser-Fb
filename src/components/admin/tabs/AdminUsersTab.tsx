@@ -447,23 +447,27 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
       )}
 
       {/* Modals */}
-      <ArchivedInstructorsModal
-        isOpen={isArchiveModalOpen}
-        onClose={() => setIsArchiveModalOpen(false)}
-        onInstructorRestored={() => {
-          window.location.reload();
-        }}
-      />
+      {isArchiveModalOpen && (
+        <ArchivedInstructorsModal
+          isOpen={isArchiveModalOpen}
+          onClose={() => setIsArchiveModalOpen(false)}
+          onInstructorRestored={() => {
+            window.location.reload();
+          }}
+        />
+      )}
 
-      <InstructorImportModal
-        isOpen={isBatchImportOpen}
-        onClose={() => setIsBatchImportOpen(false)}
-        existingUsers={users}
-        onSuccess={() => {
-          if (onRefresh) onRefresh();
-          else if (typeof window !== 'undefined') window.location.reload();
-        }}
-      />
+      {isBatchImportOpen && (
+        <InstructorImportModal
+          isOpen={isBatchImportOpen}
+          onClose={() => setIsBatchImportOpen(false)}
+          existingUsers={users}
+          onSuccess={() => {
+            if (onRefresh) onRefresh();
+            else if (typeof window !== 'undefined') window.location.reload();
+          }}
+        />
+      )}
 
       {isVipassanaMasterModalOpen && (
         <VipassanaMasterImportExportModal
