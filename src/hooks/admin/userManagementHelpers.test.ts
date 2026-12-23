@@ -140,4 +140,42 @@ describe('userManagementHelpers', () => {
     expect(actingView).toHaveLength(1);
     expect(actingView[0].role).toBe('STUDENT');
   });
+
+  it('efficiently resolves courses across multiple instructors without cross-matching', () => {
+    const pad = (n: number) => String(n).padStart(3, '0');
+    const users: UserAccount[] = Array.from({ length: 50 }, (_, i) => ({
+      id: `inst-${pad(i)}`,
+      name: `พระมหาอาจารย์${pad(i)} สุขใจ${pad(i)}`,
+      email: `teacher${pad(i)}@mcu.ac.th`,
+      role: 'INSTRUCTOR',
+      isActive: true,
+    }));
+
+    const timetables: TimetableItem[] = Array.from({ length: 200 }, (_, j) => ({
+      courseCode: `200 ${String(j).padStart(3, '0')}`,
+      courseName: `รายวิชา ${j}`,
+      academicYear: '2569',
+      semester: (j % 2) + 1,
+      dayOfWeek: (j % 5) + 1,
+      startTime: '09:00',
+      endTime: '11:30',
+      room: 'B101',
+      instructor: `พระมหาอาจารย์${pad(j % 50)} สุขใจ${pad(j % 50)}`,
+      yearLevel: 1,
+    }));
+
+    const start = performance.now();
+    const counts = users.map((user) =>
+      buildCoursesForInstructor({
+        user,
+        timetablesList: timetables,
+        coursesList: [],
+        filterYear: '2569',
+      }).length
+    );
+    const elapsedMs = performance.now() - start;
+
+    expect(counts.every((c) => c === 4)).toBe(true);
+    expect(elapsedMs).toBeLessThan(300);
+  });
 });

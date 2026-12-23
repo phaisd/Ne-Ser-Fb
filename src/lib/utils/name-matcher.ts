@@ -139,17 +139,80 @@ export function getSubstantiveTokens(
   return Array.from(substantive);
 }
 
+export type InstructorIdentityLike = {
+  name?: string;
+  nameEn?: string;
+  aliases?: string[];
+  email?: string;
+  gmail?: string;
+};
+
+export interface CompiledInstructorMatcher {
+  thaiTokens: string[];
+  latinMatchers: Array<{ token: string; regex: RegExp | null }>;
+}
+
+const COMPILED_MATCHER_CACHE_LIMIT = 500;
+const compiledMatcherCache = new Map<string, CompiledInstructorMatcher>();
+
+function buildInstructorCacheKey(user: InstructorIdentityLike): string {
+  const aliasesKey = Array.isArray(user.aliases) ? user.aliases.join('\u0001') : '';
+  return `${user.name ?? ''}\u0000${user.nameEn ?? ''}\u0000${user.email ?? ''}\u0000${user.gmail ?? ''}\u0000${aliasesKey}`;
+}
+
 /**
- * Checks if a given instructor name string matches an instructor user account strictly.
- * Supports co-instructors (separated by '/'), trailing asterisks, and multi-alias matching.
+ * Pre-compiles substantive tokens and word-boundary regexes for an instructor account.
+ * Cached by identity fields so repeated matching across hundreds of timetable/course rows is O(1) setup.
  */
-export function matchInstructorStrict(
-  user?: { name?: string; nameEn?: string; aliases?: string[]; email?: string; gmail?: string } | null,
+export function compileInstructorMatcher(
+  user?: InstructorIdentityLike | null
+): CompiledInstructorMatcher | null {
+  if (!user) return null;
+
+  const cacheKey = buildInstructorCacheKey(user);
+  const cached = compiledMatcherCache.get(cacheKey);
+  if (cached) return cached;
+
+  const tokens = getSubstantiveTokens(user);
+  const thaiTokens: string[] = [];
+  const latinMatchers: Array<{ token: string; regex: RegExp | null }> = [];
+
+  for (const token of tokens) {
+    if (/[\u0E00-\u0E7F]/.test(token)) {
+      thaiTokens.push(token);
+    } else {
+      let regex: RegExp | null = null;
+      try {
+        regex = new RegExp('\\b' + token + '\\b', 'i');
+      } catch {
+        regex = null;
+      }
+      latinMatchers.push({ token, regex });
+    }
+  }
+
+  const compiled: CompiledInstructorMatcher = { thaiTokens, latinMatchers };
+
+  if (compiledMatcherCache.size >= COMPILED_MATCHER_CACHE_LIMIT) {
+    const oldestKey = compiledMatcherCache.keys().next().value;
+    if (oldestKey !== undefined) {
+      compiledMatcherCache.delete(oldestKey);
+    }
+  }
+  compiledMatcherCache.set(cacheKey, compiled);
+
+  return compiled;
+}
+
+/**
+ * Matches a pre-compiled instructor matcher against a raw instructor string (supporting '/' co-instructors and '*').
+ */
+export function matchCompiledInstructor(
+  matcher: CompiledInstructorMatcher | null,
   instString?: string
 ): boolean {
-  if (!user || !instString) return false;
-  const tokens = getSubstantiveTokens(user);
-  if (tokens.length === 0) return false;
+  if (!matcher || !instString) return false;
+  if (matcher.thaiTokens.length === 0 && matcher.latinMatchers.length === 0) return false;
 
   // Split co-instructors by '/' and strip asterisks
   const parts = instString
@@ -159,21 +222,30 @@ export function matchInstructorStrict(
 
   if (parts.length === 0) return false;
 
-  return parts.some((targetLower) => {
-    return tokens.some((token) => {
-      if (/[\u0E00-\u0E7F]/.test(token)) {
-        // Thai text matching
-        return targetLower.includes(token);
+  for (const targetLower of parts) {
+    for (const token of matcher.thaiTokens) {
+      if (targetLower.includes(token)) return true;
+    }
+    for (const { token, regex } of matcher.latinMatchers) {
+      if (regex ? regex.test(targetLower) : targetLower.includes(token)) {
+        return true;
       }
-      // Latin / English token: match word boundary
-      try {
-        const reg = new RegExp('\\b' + token + '\\b', 'i');
-        return reg.test(targetLower);
-      } catch {
-        return targetLower.includes(token);
-      }
-    });
-  });
+    }
+  }
+
+  return false;
+}
+
+/**
+ * Checks if a given instructor name string matches an instructor user account strictly.
+ * Supports co-instructors (separated by '/'), trailing asterisks, and multi-alias matching.
+ */
+export function matchInstructorStrict(
+  user?: InstructorIdentityLike | null,
+  instString?: string
+): boolean {
+  if (!user || !instString) return false;
+  return matchCompiledInstructor(compileInstructorMatcher(user), instString);
 }
 
 /**

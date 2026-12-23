@@ -1,5 +1,9 @@
 import type { Course, Student, TimetableItem, UserAccount, UserRole } from '@/types';
-import { matchInstructorStrict, type TeachingSlipCourseRow } from '@/lib/utils';
+import {
+  compileInstructorMatcher,
+  matchCompiledInstructor,
+  type TeachingSlipCourseRow,
+} from '@/lib/utils';
 
 export type AdminUserFilterItem = Omit<UserAccount, 'role'> & {
   role?: UserRole | 'STUDENT';
@@ -69,6 +73,9 @@ export function buildCoursesForInstructor(params: {
   const { user, timetablesList, coursesList, filterYear = 'ALL', filterSemester = 'ALL' } = params;
   if (!user) return [];
 
+  const matcher = compileInstructorMatcher(user);
+  if (!matcher) return [];
+
   const normCode = (s?: string) => String(s || '').replace(/\s+/g, '').toUpperCase();
 
   const matchedTimetables = timetablesList.filter((t) => {
@@ -84,7 +91,7 @@ export function buildCoursesForInstructor(params: {
       String(t.semester).trim() !== String(filterSemester).trim()
     )
       return false;
-    return matchInstructorStrict(user, t.instructor);
+    return matchCompiledInstructor(matcher, t.instructor);
   });
 
   const matchedCourses = coursesList.filter((c) => {
@@ -100,7 +107,7 @@ export function buildCoursesForInstructor(params: {
       String(c.semester).trim() !== String(filterSemester).trim()
     )
       return false;
-    return matchInstructorStrict(user, c.instructor);
+    return matchCompiledInstructor(matcher, c.instructor);
   });
 
   const unique: TeachingSlipCourseRow[] = [];

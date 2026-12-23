@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useCallback } from 'react';
 import QRCode from 'qrcode';
 import { UserAccount, TimetableItem, Course, Student, UserRole } from '@/types';
 import { getErrorMessage, TeachingSlipCourseRow } from '@/lib/utils';
@@ -386,18 +386,21 @@ export function useAdminUsers({
     }
   };
 
-  const getCoursesForInstructor = (
-    user: UserAccount | null | undefined,
-    filterYear: string = 'ALL',
-    filterSemester: string = 'ALL'
-  ): TeachingSlipCourseRow[] =>
-    buildCoursesForInstructor({
-      user,
-      timetablesList,
-      coursesList,
-      filterYear,
-      filterSemester,
-    });
+  const getCoursesForInstructor = useCallback(
+    (
+      user: UserAccount | null | undefined,
+      filterYear: string = 'ALL',
+      filterSemester: string = 'ALL'
+    ): TeachingSlipCourseRow[] =>
+      buildCoursesForInstructor({
+        user,
+        timetablesList,
+        coursesList,
+        filterYear,
+        filterSemester,
+      }),
+    [timetablesList, coursesList]
+  );
 
   const handleOpenTeachingSlip = async (user: UserAccount) => {
     setTeachingSlipUser(user);

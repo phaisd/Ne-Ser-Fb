@@ -51,7 +51,7 @@ export interface AdminSidebarProps {
   handleLogout: () => void;
 }
 
-export function AdminSidebar({
+export const AdminSidebar = React.memo(function AdminSidebar({
   sidebarOpen,
   setSidebarOpen,
   activeTab,
@@ -444,4 +444,4 @@ export function AdminSidebar({
     </aside>
   </>
   );
-}
+});

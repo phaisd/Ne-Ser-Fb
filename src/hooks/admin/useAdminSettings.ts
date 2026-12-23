@@ -117,7 +117,10 @@ export function useAdminSettings(options?: UseAdminSettingsOptions) {
       : SIGNER_PRESETS;
   }, [settings.signatories]);
 
-  const handleAddSignatory = async (e?: React.FormEvent) => {
+  const handleAddSignatory = async (
+    e?: React.FormEvent | React.MouseEvent,
+    overrideSettings?: SystemSettings
+  ) => {
     if (e) e.preventDefault();
     if (!newSignatoryForm.label.trim()) {
       toast.warning('กรุณาระบุข้อความที่แสดงในเมนู Dropdown');
@@ -128,9 +131,10 @@ export function useAdminSettings(options?: UseAdminSettingsOptions) {
       ...newSignatoryForm,
       id,
     };
-    const currentList = settings.signatories || SIGNER_PRESETS;
+    const baseSettings = overrideSettings ?? settings;
+    const currentList = baseSettings.signatories || SIGNER_PRESETS;
     const updatedList = [...currentList, newSignatory];
-    const newSettings = { ...settings, signatories: updatedList };
+    const newSettings = { ...baseSettings, signatories: updatedList };
     setSettings(newSettings);
     setIsAddingSignatory(false);
     setNewSignatoryForm({ id: '', label: '', name: '', title: '' });
@@ -145,13 +149,14 @@ export function useAdminSettings(options?: UseAdminSettingsOptions) {
     } catch {}
   };
 
-  const handleSaveEditSignatory = async () => {
+  const handleSaveEditSignatory = async (overrideSettings?: SystemSettings) => {
     if (!editingSignatoryId) return;
-    const currentList = settings.signatories || SIGNER_PRESETS;
+    const baseSettings = overrideSettings ?? settings;
+    const currentList = baseSettings.signatories || SIGNER_PRESETS;
     const updatedList = currentList.map((item) =>
       item.id === editingSignatoryId ? { ...editSignatoryForm, id: editingSignatoryId } : item
     );
-    const newSettings = { ...settings, signatories: updatedList };
+    const newSettings = { ...baseSettings, signatories: updatedList };
     setSettings(newSettings);
     setEditingSignatoryId(null);
 
@@ -165,7 +170,11 @@ export function useAdminSettings(options?: UseAdminSettingsOptions) {
     } catch {}
   };
 
-  const handleDeleteSignatory = async (id: string, label: string) => {
+  const handleDeleteSignatory = async (
+    id: string,
+    label: string,
+    overrideSettings?: SystemSettings
+  ) => {
     const confirmed = await confirmDialog({
       title: 'ยืนยันการลบผู้ลงนาม',
       message: `ยืนยันการลบผู้ลงนาม "${label}" ออกจากเมนู Dropdown?`,
@@ -173,9 +182,10 @@ export function useAdminSettings(options?: UseAdminSettingsOptions) {
       confirmLabel: 'ลบผู้ลงนาม',
     });
     if (!confirmed) return;
-    const currentList = settings.signatories || SIGNER_PRESETS;
+    const baseSettings = overrideSettings ?? settings;
+    const currentList = baseSettings.signatories || SIGNER_PRESETS;
     const updatedList = currentList.filter((item) => item.id !== id);
-    const newSettings = { ...settings, signatories: updatedList };
+    const newSettings = { ...baseSettings, signatories: updatedList };
     setSettings(newSettings);
 
     try {
@@ -188,14 +198,15 @@ export function useAdminSettings(options?: UseAdminSettingsOptions) {
     } catch {}
   };
 
-  const handleResetSignatories = async () => {
+  const handleResetSignatories = async (overrideSettings?: SystemSettings) => {
     const confirmed = await confirmDialog({
       title: 'ยืนยันการคืนค่ารายชื่อผู้ลงนาม',
       message: 'ยืนยันการคืนค่ารายชื่อผู้ลงนามทั้งหมดเป็นชุดมาตรฐานเริ่มต้น?',
       variant: 'warning',
     });
     if (!confirmed) return;
-    const newSettings = { ...settings, signatories: SIGNER_PRESETS };
+    const baseSettings = overrideSettings ?? settings;
+    const newSettings = { ...baseSettings, signatories: SIGNER_PRESETS };
     setSettings(newSettings);
 
     try {
@@ -208,7 +219,7 @@ export function useAdminSettings(options?: UseAdminSettingsOptions) {
     } catch {}
   };
 
-  const handleLogoFileUpload = async (file: File) => {
+  const handleLogoFileUpload = async (file: File, overrideSettings?: SystemSettings) => {
     if (!file) return;
     setUploadingLogo(true);
     try {
@@ -262,7 +273,8 @@ export function useAdminSettings(options?: UseAdminSettingsOptions) {
       }
 
       if (finalUrl) {
-        const updatedSettings = { ...settings, logoUrl: finalUrl };
+        const baseSettings = overrideSettings ?? settings;
+        const updatedSettings = { ...baseSettings, logoUrl: finalUrl };
         setSettings(updatedSettings);
 
         // Step 3: Immediate Auto-Save to /api/system-settings
@@ -295,14 +307,21 @@ export function useAdminSettings(options?: UseAdminSettingsOptions) {
     }
   };
 
-  const handleSaveSettings = async (e: React.FormEvent) => {
+  const handleSaveSettings = async (
+    e: React.FormEvent,
+    overrideSettings?: SystemSettings
+  ) => {
     e.preventDefault();
+    const payload = overrideSettings ?? settings;
+    if (overrideSettings) {
+      setSettings(overrideSettings);
+    }
     setSavingSettings(true);
     try {
       const res = await fetch('/api/system-settings', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(settings),
+        body: JSON.stringify(payload),
       });
       const data = await res.json();
       if (data.success) {

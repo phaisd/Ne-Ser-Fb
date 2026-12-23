@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   Palette,
   ShieldCheck,
@@ -25,8 +25,8 @@ export interface AdminBrandingTabProps {
   setSettings: React.Dispatch<React.SetStateAction<SystemSettings>>;
   savingSettings: boolean;
   setSavingSettings: React.Dispatch<React.SetStateAction<boolean>>;
-  handleSaveSettings: (e: React.FormEvent) => void;
-  handleLogoFileUpload: (file: File) => void;
+  handleSaveSettings: (e: React.FormEvent, overrideSettings?: SystemSettings) => void;
+  handleLogoFileUpload: (file: File, overrideSettings?: SystemSettings) => void;
   uploadingLogo: boolean;
   logoFileInputRef: React.RefObject<HTMLInputElement | null>;
   setActionSuccess: (msg: string | null) => void;
@@ -35,14 +35,14 @@ export interface AdminBrandingTabProps {
   setIsAddingSignatory: (open: boolean) => void;
   newSignatoryForm: SignatoryItem;
   setNewSignatoryForm: React.Dispatch<React.SetStateAction<SignatoryItem>>;
-  handleAddSignatory: (e?: React.FormEvent | React.MouseEvent) => void;
-  handleResetSignatories: () => void;
+  handleAddSignatory: (e?: React.FormEvent | React.MouseEvent, overrideSettings?: SystemSettings) => void;
+  handleResetSignatories: (overrideSettings?: SystemSettings) => void;
   editingSignatoryId: string | null;
   setEditingSignatoryId: (id: string | null) => void;
   editSignatoryForm: SignatoryItem;
   setEditSignatoryForm: React.Dispatch<React.SetStateAction<SignatoryItem>>;
-  handleSaveEditSignatory: () => void;
-  handleDeleteSignatory: (id: string, label: string) => void;
+  handleSaveEditSignatory: (overrideSettings?: SystemSettings) => void;
+  handleDeleteSignatory: (id: string, label: string, overrideSettings?: SystemSettings) => void;
 }
 
 export function AdminBrandingTab({
@@ -73,6 +73,20 @@ export function AdminBrandingTab({
     'identity' | 'hero' | 'signatories' | 'timetables' | 'security' | 'all'
   >('identity');
 
+  // Isolate rapid form edits inside AdminBrandingTab so typing never triggers re-renders of AdminConsolePage/AdminModalStack
+  const [draftSettings, setDraftSettings] = useState<SystemSettings>(settings);
+  const [syncedSettings, setSyncedSettings] = useState<SystemSettings>(settings);
+  if (settings !== syncedSettings) {
+    setSyncedSettings(settings);
+    setDraftSettings(settings);
+  }
+
+  const draftSignatoriesList = useMemo(() => {
+    return draftSettings.signatories && draftSettings.signatories.length > 0
+      ? draftSettings.signatories
+      : activeSignatoriesList;
+  }, [draftSettings.signatories, activeSignatoriesList]);
+
   const subTabs = [
     {
       id: 'identity' as const,
@@ -81,7 +95,7 @@ export function AdminBrandingTab({
       icon: Palette,
       color: 'bg-pink-600',
       activeBorder: 'border-pink-600',
-      badge: settings.themePreset ? (THEME_PRESETS[settings.themePreset]?.badgeTh || 'สีธีม/ฟอนต์') : 'โลโก้/ฟอนต์',
+      badge: draftSettings.themePreset ? (THEME_PRESETS[draftSettings.themePreset]?.badgeTh || 'สีธีม/ฟอนต์') : 'โลโก้/ฟอนต์',
     },
     {
       id: 'hero' as const,
@@ -90,7 +104,7 @@ export function AdminBrandingTab({
       icon: Sparkles,
       color: 'bg-amber-600',
       activeBorder: 'border-amber-600',
-      badge: settings.heroWildEnabled !== false ? 'Wild ON' : 'Classic',
+      badge: draftSettings.heroWildEnabled !== false ? 'Wild ON' : 'Classic',
     },
     {
       id: 'signatories' as const,
@@ -99,7 +113,7 @@ export function AdminBrandingTab({
       icon: UserCog,
       color: 'bg-indigo-600',
       activeBorder: 'border-indigo-600',
-      badge: `${activeSignatoriesList.length} ท่าน`,
+      badge: `${draftSignatoriesList.length} ท่าน`,
     },
     {
       id: 'timetables' as const,
@@ -152,7 +166,7 @@ export function AdminBrandingTab({
         </div>
       </div>
 
-      <form onSubmit={handleSaveSettings} className="space-y-5">
+      <form onSubmit={(e) => handleSaveSettings(e, draftSettings)} className="space-y-5">
         {/* Sub-Tabs Pill Navigation Bar */}
         <div className="bg-white p-2 rounded-2xl border border-slate-200/80 shadow-sm flex flex-wrap items-center justify-between gap-2 sticky top-2 z-30 backdrop-blur-md bg-white/95">
           <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold">
@@ -198,59 +212,60 @@ export function AdminBrandingTab({
         {/* TAB 1: Brand Identity, Logo, Theme, Typography & Contact */}
         {(activeSubTab === 'identity' || activeSubTab === 'all') && (
           <BrandIdentitySection
-            settings={settings}
-            setSettings={setSettings}
+            settings={draftSettings}
+            setSettings={setDraftSettings}
             savingSettings={savingSettings}
             setSavingSettings={setSavingSettings}
-            handleLogoFileUpload={handleLogoFileUpload}
+            handleLogoFileUpload={(file) => handleLogoFileUpload(file, draftSettings)}
             uploadingLogo={uploadingLogo}
             logoFileInputRef={logoFileInputRef}
             setActionSuccess={setActionSuccess}
+            onQuickSaved={setSettings}
           />
         )}
 
         {/* TAB 2: Hero Banner & Portal Feature Visibility */}
         {(activeSubTab === 'hero' || activeSubTab === 'all') && (
           <BrandHeroSection
-            settings={settings}
-            setSettings={setSettings}
+            settings={draftSettings}
+            setSettings={setDraftSettings}
           />
         )}
 
         {/* TAB 3: Authorized Signatories & Dropdown Management */}
         {(activeSubTab === 'signatories' || activeSubTab === 'all') && (
           <BrandSignatoriesSection
-            settings={settings}
-            setSettings={setSettings}
-            activeSignatoriesList={activeSignatoriesList}
+            settings={draftSettings}
+            setSettings={setDraftSettings}
+            activeSignatoriesList={draftSignatoriesList}
             isAddingSignatory={isAddingSignatory}
             setIsAddingSignatory={setIsAddingSignatory}
             newSignatoryForm={newSignatoryForm}
             setNewSignatoryForm={setNewSignatoryForm}
-            handleAddSignatory={handleAddSignatory}
-            handleResetSignatories={handleResetSignatories}
+            handleAddSignatory={(e) => handleAddSignatory(e, draftSettings)}
+            handleResetSignatories={() => handleResetSignatories(draftSettings)}
             editingSignatoryId={editingSignatoryId}
             setEditingSignatoryId={setEditingSignatoryId}
             editSignatoryForm={editSignatoryForm}
             setEditSignatoryForm={setEditSignatoryForm}
-            handleSaveEditSignatory={handleSaveEditSignatory}
-            handleDeleteSignatory={handleDeleteSignatory}
+            handleSaveEditSignatory={() => handleSaveEditSignatory(draftSettings)}
+            handleDeleteSignatory={(id, label) => handleDeleteSignatory(id, label, draftSettings)}
           />
         )}
 
         {/* TAB 4: Timetable Periods & Degree Notes */}
         {(activeSubTab === 'timetables' || activeSubTab === 'all') && (
           <BrandTimetableSection
-            settings={settings}
-            setSettings={setSettings}
+            settings={draftSettings}
+            setSettings={setDraftSettings}
           />
         )}
 
         {/* TAB 5: Security & Notices */}
         {(activeSubTab === 'security' || activeSubTab === 'all') && (
           <BrandSecuritySection
-            settings={settings}
-            setSettings={setSettings}
+            settings={draftSettings}
+            setSettings={setDraftSettings}
           />
         )}
 

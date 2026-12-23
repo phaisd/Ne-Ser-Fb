@@ -2,6 +2,8 @@ import { describe, it, expect } from 'vitest';
 import {
   getSubstantiveTokens,
   matchInstructorStrict,
+  compileInstructorMatcher,
+  matchCompiledInstructor,
   cleanInstructorName,
 } from './name-matcher';
 
@@ -121,5 +123,59 @@ describe('name-matcher utility', () => {
     expect(cleanInstructorName('พระมหาไพศาล')).toBe('ไพศาล');
     expect(cleanInstructorName('Dr. John Doe')).toBe('John Doe');
     expect(cleanInstructorName('')).toBe('');
+  });
+
+  it('produces identical results with compileInstructorMatcher and handles special regex characters safely', () => {
+    const user = {
+      name: 'ผศ.ดร.สมชาย (พิเศษ+) ใจดี',
+      nameEn: 'Asst. Prof. Dr. Somchai [Jaidee]',
+      email: 'somchai.j@mcu.ac.th',
+      aliases: ['อ.สมชาย', 'Somchai+1'],
+    };
+
+    const matcher = compileInstructorMatcher(user);
+    expect(matcher).not.toBeNull();
+
+    const samples = [
+      'ผศ.ดร.สมชาย ใจดี',
+      'Dr. Somchai/อ.ท่านอื่น',
+      'Asst. Prof. Somchai*',
+      'พระมหาท่านอื่น',
+      '',
+    ];
+
+    for (const s of samples) {
+      expect(matchCompiledInstructor(matcher, s)).toBe(matchInstructorStrict(user, s));
+    }
+  });
+
+  it('matches 100 instructors against 500 instructor strings well within performance budget', () => {
+    const pad = (n: number) => String(n).padStart(3, '0');
+    const instructors = Array.from({ length: 100 }, (_, i) => ({
+      name: `ผศ.ดร.อาจารย์ทดสอบ${pad(i)} นามสกุล${pad(i)}`,
+      nameEn: `Asst. Prof. Dr. Instructor${pad(i)} Family${pad(i)}`,
+      email: `inst${pad(i)}@mcu.ac.th`,
+      aliases: [`อ.ทดสอบ${pad(i)}`, `Inst${pad(i)}`],
+    }));
+
+    const rows = Array.from({ length: 500 }, (_, j) =>
+      j % 2 === 0
+        ? `ผศ.ดร.อาจารย์ทดสอบ${pad(j % 100)} นามสกุล${pad(j % 100)}/อ.ร่วมสอน`
+        : `Dr. Instructor${pad(j % 100)} Family${pad(j % 100)}*`
+    );
+
+    const start = performance.now();
+    let matches = 0;
+    for (const user of instructors) {
+      const matcher = compileInstructorMatcher(user);
+      for (const row of rows) {
+        if (matchCompiledInstructor(matcher, row)) matches++;
+      }
+    }
+    const elapsedMs = performance.now() - start;
+
+    expect(matches).toBe(500);
+    // Regression guardrail: previously took 2,500–6,000+ ms due to O(N*M) tokenization & RegExp compilation
+    expect(elapsedMs).toBeLessThan(500);
   });
 });

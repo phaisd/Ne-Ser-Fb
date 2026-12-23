@@ -17,6 +17,7 @@ export interface BrandIdentitySectionProps {
   uploadingLogo: boolean;
   logoFileInputRef: React.RefObject<HTMLInputElement | null>;
   setActionSuccess: (msg: string | null) => void;
+  onQuickSaved?: (saved: SystemSettings) => void;
 }
 
 export function BrandIdentitySection({
@@ -28,6 +29,7 @@ export function BrandIdentitySection({
   uploadingLogo,
   logoFileInputRef,
   setActionSuccess,
+  onQuickSaved,
 }: BrandIdentitySectionProps) {
   return (
     <div className="space-y-5">
@@ -41,6 +43,7 @@ export function BrandIdentitySection({
         uploadingLogo={uploadingLogo}
         logoFileInputRef={logoFileInputRef}
         setActionSuccess={setActionSuccess}
+        onQuickSaved={onQuickSaved}
       />
 
       {/* 2. University & Faculty Names */}
@@ -62,6 +65,7 @@ export function BrandIdentitySection({
         savingSettings={savingSettings}
         setSavingSettings={setSavingSettings}
         setActionSuccess={setActionSuccess}
+        onQuickSaved={onQuickSaved}
       />
 
       {/* 5. Contact, Announcements, Portal Footer & Social Media */}

@@ -20,6 +20,7 @@ interface LogoSettingsCardProps {
   uploadingLogo: boolean;
   logoFileInputRef: React.RefObject<HTMLInputElement | null>;
   setActionSuccess: (msg: string | null) => void;
+  onQuickSaved?: (saved: SystemSettings) => void;
 }
 
 export function LogoSettingsCard({
@@ -31,6 +32,7 @@ export function LogoSettingsCard({
   uploadingLogo,
   logoFileInputRef,
   setActionSuccess,
+  onQuickSaved,
 }: LogoSettingsCardProps) {
   return (
     <div className="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm space-y-4">
@@ -231,9 +233,13 @@ export function LogoSettingsCard({
                   });
                   const data = await res.json();
                   if (data.success) {
+                    const merged = data.data?.logoUrl
+                      ? { ...settings, logoUrl: data.data.logoUrl }
+                      : settings;
                     if (data.data?.logoUrl) {
                       setSettings((prev) => ({ ...prev, logoUrl: data.data.logoUrl }));
                     }
+                    onQuickSaved?.(merged);
                     if (typeof window !== 'undefined') {
                       window.dispatchEvent(new Event('mcu_settings_updated'));
                     }

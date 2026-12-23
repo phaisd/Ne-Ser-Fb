@@ -46,49 +46,49 @@ const TabLoadingFallback = () => (
   </div>
 );
 
-// Dynamic Tab Components
+// Dynamic Tab Components (direct imports so Next.js code-splits each tab independently)
 const AdminDashboardTab = dynamic(
-  () => import('@/components/admin/tabs').then((m) => m.AdminDashboardTab),
+  () => import('@/components/admin/tabs/AdminDashboardTab').then((m) => m.AdminDashboardTab),
   { loading: TabLoadingFallback, ssr: false }
 );
 const AdminCertificatesTab = dynamic(
-  () => import('@/components/admin/tabs').then((m) => m.AdminCertificatesTab),
+  () => import('@/components/admin/tabs/AdminCertificatesTab').then((m) => m.AdminCertificatesTab),
   { loading: TabLoadingFallback, ssr: false }
 );
 const AdminAdmissionsTab = dynamic(
-  () => import('@/components/admin/tabs').then((m) => m.AdminAdmissionsTab),
+  () => import('@/components/admin/tabs/AdminAdmissionsTab').then((m) => m.AdminAdmissionsTab),
   { loading: TabLoadingFallback, ssr: false }
 );
 const AdminUsersTab = dynamic(
-  () => import('@/components/admin/tabs').then((m) => m.AdminUsersTab),
+  () => import('@/components/admin/tabs/AdminUsersTab').then((m) => m.AdminUsersTab),
   { loading: TabLoadingFallback, ssr: false }
 );
 const AdminBrandingTab = dynamic(
-  () => import('@/components/admin/tabs').then((m) => m.AdminBrandingTab),
+  () => import('@/components/admin/tabs/AdminBrandingTab').then((m) => m.AdminBrandingTab),
   { loading: TabLoadingFallback, ssr: false }
 );
 const AdminSheetsTab = dynamic(
-  () => import('@/components/admin/tabs').then((m) => m.AdminSheetsTab),
+  () => import('@/components/admin/tabs/AdminSheetsTab').then((m) => m.AdminSheetsTab),
   { loading: TabLoadingFallback, ssr: false }
 );
 const AdminStudentsTab = dynamic(
-  () => import('@/components/admin/tabs').then((m) => m.AdminStudentsTab),
+  () => import('@/components/admin/tabs/AdminStudentsTab').then((m) => m.AdminStudentsTab),
   { loading: TabLoadingFallback, ssr: false }
 );
 const AdminCoursesTab = dynamic(
-  () => import('@/components/admin/tabs').then((m) => m.AdminCoursesTab),
+  () => import('@/components/admin/tabs/AdminCoursesTab').then((m) => m.AdminCoursesTab),
   { loading: TabLoadingFallback, ssr: false }
 );
 const AdminTimetablesTab = dynamic(
-  () => import('@/components/admin/tabs').then((m) => m.AdminTimetablesTab),
+  () => import('@/components/admin/tabs/AdminTimetablesTab').then((m) => m.AdminTimetablesTab),
   { loading: TabLoadingFallback, ssr: false }
 );
 const AdminAttendanceTab = dynamic(
-  () => import('@/components/admin/tabs').then((m) => m.AdminAttendanceTab),
+  () => import('@/components/admin/tabs/AdminAttendanceTab').then((m) => m.AdminAttendanceTab),
   { loading: TabLoadingFallback, ssr: false }
 );
 const AdminEventsTab = dynamic(
-  () => import('@/components/admin/tabs').then((m) => m.AdminEventsTab),
+  () => import('@/components/admin/tabs/AdminEventsTab').then((m) => m.AdminEventsTab),
   { loading: TabLoadingFallback, ssr: false }
 );
 

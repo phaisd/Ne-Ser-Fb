@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import QRCode from 'qrcode';
 import {
   Printer,
@@ -63,8 +63,9 @@ export const BatchTeachingSlipsModal: React.FC<BatchTeachingSlipsModalProps> = (
   const [qrScale, setQrScale] = useState<number>(1.5);
   const [signMode, setSignMode] = useState<'OFFICER' | 'DEAN' | 'NONE'>('OFFICER');
 
-  // Generate Attendance QR Code with dynamic domain and high resolution
+  // Generate Attendance QR Code only when modal is open
   useEffect(() => {
+    if (!isOpen) return;
     let active = true;
     const targetUrl =
       typeof window !== 'undefined'
@@ -85,31 +86,47 @@ export const BatchTeachingSlipsModal: React.FC<BatchTeachingSlipsModalProps> = (
     return () => {
       active = false;
     };
-  }, []);
+  }, [isOpen]);
 
-  // Filter instructors list
-  const filteredInstructors = instructors.filter((user) => {
-    if (filterDept !== 'ALL' && user.department && user.department !== filterDept) {
-      return false;
+  // Pre-compute courses per instructor once when modal is open (avoids running while closed & 3x duplicate lookups)
+  const coursesByInstructorId = useMemo(() => {
+    const map = new Map<string, ReturnType<typeof getCoursesForInstructor>>();
+    if (!isOpen) return map;
+    for (const user of instructors) {
+      map.set(user.id, getCoursesForInstructor(user, selectedYear, selectedSemester));
     }
-    if (onlyWithCourses) {
-      const courses = getCoursesForInstructor(user, selectedYear, selectedSemester);
-      if (courses.length === 0) return false;
-    }
-    return true;
-  });
+    return map;
+  }, [isOpen, instructors, getCoursesForInstructor, selectedYear, selectedSemester]);
+
+  // Filter instructors list (memoized; skips work when closed)
+  const filteredInstructors = useMemo(() => {
+    if (!isOpen) return [];
+    return instructors.filter((user) => {
+      if (filterDept !== 'ALL' && user.department && user.department !== filterDept) {
+        return false;
+      }
+      if (onlyWithCourses) {
+        const courses = coursesByInstructorId.get(user.id) ?? [];
+        if (courses.length === 0) return false;
+      }
+      return true;
+    });
+  }, [isOpen, instructors, filterDept, onlyWithCourses, coursesByInstructorId]);
 
   // Unique departments for filter dropdown
-  const departments = Array.from(
-    new Set(instructors.map((u) => u.department).filter(Boolean))
-  ) as string[];
+  const departments = useMemo(() => {
+    if (!isOpen) return [];
+    return Array.from(
+      new Set(instructors.map((u) => u.department).filter(Boolean))
+    ) as string[];
+  }, [isOpen, instructors]);
 
   // Auto-select all filtered instructors on initial open or filter change
   useEffect(() => {
     if (isOpen) {
       setSelectedUserIds(new Set(filteredInstructors.map((u) => u.id)));
     }
-  }, [isOpen, selectedYear, selectedSemester, filterDept, onlyWithCourses]);
+  }, [isOpen, filteredInstructors]);
 
   if (!isOpen) return null;
 
@@ -475,7 +492,7 @@ export const BatchTeachingSlipsModal: React.FC<BatchTeachingSlipsModalProps> = (
           <div className="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto pr-1">
             {filteredInstructors.map((u) => {
               const isSelected = selectedUserIds.has(u.id);
-              const count = getCoursesForInstructor(u, selectedYear, selectedSemester).length;
+              const count = (coursesByInstructorId.get(u.id) ?? []).length;
               return (
                 <button
                   key={u.id}
@@ -533,7 +550,7 @@ export const BatchTeachingSlipsModal: React.FC<BatchTeachingSlipsModalProps> = (
                       <FullCard
                         key={user.id}
                         user={user}
-                        courses={getCoursesForInstructor(user, selectedYear, selectedSemester)}
+                        courses={coursesByInstructorId.get(user.id) ?? []}
                         qrCodeDataUrl={qrCodeDataUrl}
                         academicYearText={academicYearText}
                         semesterText={semesterText}
@@ -561,7 +578,7 @@ export const BatchTeachingSlipsModal: React.FC<BatchTeachingSlipsModalProps> = (
                         )}
                         <HalfCard
                           user={user}
-                          courses={getCoursesForInstructor(user, selectedYear, selectedSemester)}
+                          courses={coursesByInstructorId.get(user.id) ?? []}
                           qrCodeDataUrl={qrCodeDataUrl}
                           academicYearText={academicYearText}
                           semesterText={semesterText}
@@ -586,7 +603,7 @@ export const BatchTeachingSlipsModal: React.FC<BatchTeachingSlipsModalProps> = (
                       <div key={user.id} className="p-2 sm:p-2.5 flex flex-col justify-between overflow-hidden">
                         <QuarterCard
                           user={user}
-                          courses={getCoursesForInstructor(user, selectedYear, selectedSemester)}
+                          courses={coursesByInstructorId.get(user.id) ?? []}
                           qrCodeDataUrl={qrCodeDataUrl}
                           academicYearText={academicYearText}
                           semesterText={semesterText}
@@ -608,7 +625,7 @@ export const BatchTeachingSlipsModal: React.FC<BatchTeachingSlipsModalProps> = (
                       <div key={user.id} className="p-1.5 flex flex-col justify-between overflow-hidden">
                         <MiniSlipCard
                           user={user}
-                          courses={getCoursesForInstructor(user, selectedYear, selectedSemester)}
+                          courses={coursesByInstructorId.get(user.id) ?? []}
                           qrCodeDataUrl={qrCodeDataUrl}
                           academicYearText={academicYearText}
                           semesterText={semesterText}
@@ -631,7 +648,7 @@ export const BatchTeachingSlipsModal: React.FC<BatchTeachingSlipsModalProps> = (
                       <div key={user.id} className="p-1 flex flex-col justify-between overflow-hidden">
                         <EightCard
                           user={user}
-                          courses={getCoursesForInstructor(user, selectedYear, selectedSemester)}
+                          courses={coursesByInstructorId.get(user.id) ?? []}
                           qrCodeDataUrl={qrCodeDataUrl}
                           academicYearText={academicYearText}
                           semesterText={semesterText}

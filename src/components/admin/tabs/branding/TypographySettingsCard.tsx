@@ -11,6 +11,7 @@ interface TypographySettingsCardProps {
   savingSettings: boolean;
   setSavingSettings: React.Dispatch<React.SetStateAction<boolean>>;
   setActionSuccess: (msg: string | null) => void;
+  onQuickSaved?: (saved: SystemSettings) => void;
 }
 
 export function TypographySettingsCard({
@@ -19,6 +20,7 @@ export function TypographySettingsCard({
   savingSettings,
   setSavingSettings,
   setActionSuccess,
+  onQuickSaved,
 }: TypographySettingsCardProps) {
   return (
     <div className="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm space-y-5">
@@ -238,6 +240,7 @@ export function TypographySettingsCard({
               const data = await res.json();
               if (data.success) {
                 applyTypographySettings(settings);
+                onQuickSaved?.(settings);
                 if (typeof window !== 'undefined') {
                   window.dispatchEvent(new Event('mcu_settings_updated'));
                 }
