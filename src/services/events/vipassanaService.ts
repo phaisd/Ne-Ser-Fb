@@ -602,12 +602,18 @@ export async function saveVipassanaInterview(
     if (!entry) return;
 
     const prevInterview = reg.vipassanaInterviews?.[sessionKey];
-    const hasChecklistKeys = entry.checklist && Object.keys(entry.checklist).length > 0;
+    const hasChecklistKeys = Boolean(
+      entry.checklist &&
+        Object.values(entry.checklist).some((v) => v === true || v === false)
+    );
     const isModified =
       Boolean(prevInterview) ||
       entry.result !== 'PENDING' ||
       Boolean(entry.remarks && entry.remarks.trim()) ||
       hasChecklistKeys;
+
+    // Never write blank/untouched PENDING stubs into another session (e.g., s2/s3)
+    if (!isModified) return;
 
     if (!reg.vipassanaInterviews) reg.vipassanaInterviews = {};
     reg.vipassanaInterviews[sessionKey] = {
@@ -629,17 +635,17 @@ export async function saveVipassanaInterview(
       reg.passedMeditation = true;
     } else if (sessionResults.includes('NOT_PASS')) {
       reg.passedMeditation = false;
+    } else {
+      reg.passedMeditation = undefined;
     }
 
     reg.updatedAt = nowIso;
-    if (isModified) {
-      updatedRegs.push(reg);
-    }
+    updatedRegs.push(reg);
   });
 
   writeLocalJson('event_registrations.json', local);
   await syncUpdatedRegistrationsToSheets(updatedRegs);
-  return { success: true, updatedCount: entries.length };
+  return { success: true, updatedCount: updatedRegs.length };
 }
 
 export interface OfflineScanItem {

@@ -40,6 +40,7 @@ interface VipassanaRapidQrScannerModalProps {
   event: StudentEvent;
   registrations: EventRegistration[];
   rows: Record<string, EditableInterviewRow>;
+  rowsSession?: number;
   selectedSession: number;
   onChangeSession?: (sessionNumber: number) => void;
   sessionDate: string;
@@ -135,6 +136,7 @@ export const VipassanaRapidQrScannerModal: React.FC<VipassanaRapidQrScannerModal
   event,
   registrations,
   rows,
+  rowsSession,
   selectedSession,
   onChangeSession,
   sessionDate,
@@ -237,7 +239,7 @@ export const VipassanaRapidQrScannerModal: React.FC<VipassanaRapidQrScannerModal
   // Camera should run only when open, active, and NOT hidden behind mobile evaluation form
   const shouldRunCamera = isOpen && isCameraActive && !(isMobileViewport && Boolean(activeDraft));
 
-  // When activeRegId or selectedSession changes, initialize draft cleanly
+  // When activeRegId or selectedSession changes, initialize draft cleanly for THAT session only
   useEffect(() => {
     if (!activeRegId) {
       setActiveDraft(null);
@@ -246,7 +248,8 @@ export const VipassanaRapidQrScannerModal: React.FC<VipassanaRapidQrScannerModal
     const reg = registrations.find((r) => r.id === activeRegId);
     const localSessionEntry = localSavedInterviews[activeRegId]?.[`s${selectedSession}`];
     const regSessionEntry = reg?.vipassanaInterviews?.[`s${selectedSession}`];
-    const parentRow = rows[activeRegId];
+    const parentRow =
+      rowsSession === undefined || rowsSession === selectedSession ? rows[activeRegId] : undefined;
 
     if (localSessionEntry && reg) {
       setActiveDraft({
@@ -266,6 +269,7 @@ export const VipassanaRapidQrScannerModal: React.FC<VipassanaRapidQrScannerModal
     } else if (parentRow) {
       setActiveDraft({
         ...parentRow,
+        checklist: { ...(parentRow.checklist || {}) },
         major: parentRow.major || reg?.major,
         yearLevel: parentRow.yearLevel ?? reg?.yearLevel,
       });
@@ -285,7 +289,7 @@ export const VipassanaRapidQrScannerModal: React.FC<VipassanaRapidQrScannerModal
         remarks: regSessionEntry?.remarks || '',
       });
     }
-  }, [activeRegId, selectedSession, rows, registrations, localSavedInterviews]);
+  }, [activeRegId, selectedSession, rows, rowsSession, registrations, localSavedInterviews]);
 
   // Process a Scanned String
   const processScanCode = useCallback(

@@ -31,6 +31,7 @@ import {
   resolveInterviewMasterForGroup,
   findSavedMasterNameForGroup,
   filterInterviewRowsForSave,
+  buildInterviewRowsForSession,
   buildInterviewSummaryData,
 } from './vipassana';
 import { getAuthUser } from '@/lib/auth-client';
@@ -112,7 +113,15 @@ export const VipassanaInterviewSheetModal: React.FC<VipassanaInterviewSheetModal
   // Lock Screen / Kiosk Mode (Enabled by default to prevent accidental exit when placing phone down)
   const [isScreenLocked, setIsScreenLocked] = useState<boolean>(true);
 
-  const [rows, setRows] = useState<Record<string, EditableInterviewRow>>({});
+  const [rowsState, setRowsState] = useState<{
+    sessionNumber: number;
+    data: Record<string, EditableInterviewRow>;
+  }>({ sessionNumber: 1, data: {} });
+  // Cache recently saved entries per session until parent registrations prop refreshes
+  const [recentlySavedBySession, setRecentlySavedBySession] = useState<
+    Record<number, Record<string, EditableInterviewRow>>
+  >({});
+  const prevRegistrationsRef = useRef(registrations);
   const [isSaving, setIsSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -350,66 +359,75 @@ export const VipassanaInterviewSheetModal: React.FC<VipassanaInterviewSheetModal
     }
   }, [availableGroups, selectedGroup, event.meditationConfig?.groupAssignments]);
 
-  // Initialize row data from registrations when session or event changes,
-  // while preserving unsaved local edits if registrations prop refreshes with identical IDs.
+  // Clear local save cache once parent refreshes registrations from server
+  useEffect(() => {
+    if (prevRegistrationsRef.current !== registrations) {
+      prevRegistrationsRef.current = registrations;
+      setRecentlySavedBySession({});
+    }
+  }, [registrations]);
+
+  // Initialize row data strictly for the active session (s1 / s2 / s3).
+  // Switching to another session NEVER carries over results/checklist/remarks from the previous session.
+  useEffect(() => {
+    setRowsState((prev) => ({
+      sessionNumber: selectedSession,
+      data: buildInterviewRowsForSession({
+        registrations,
+        sessionNumber: selectedSession,
+        previousRows: prev.data,
+        previousSessionNumber: prev.sessionNumber,
+        recentlySavedForSession: recentlySavedBySession[selectedSession],
+      }),
+    }));
+  }, [registrations, selectedSession, recentlySavedBySession]);
+
+  // Keep sessionDate scoped to the active session & group (never leak Session 1's date into Session 2/3)
   useEffect(() => {
     const sessionKey = `s${selectedSession}`;
-    setRows((prev) => {
-      const nextRows: Record<string, EditableInterviewRow> = {};
+    let matchedDate: string | undefined;
 
-      registrations.forEach((r) => {
-        const savedInterview = r.vipassanaInterviews?.[sessionKey];
-        const gNum = r.groupNumber || (r.groupName ? parseInt(r.groupName.replace(/\D/g, ''), 10) : undefined);
-        const existingLocal = prev[r.id];
+    for (const r of registrations) {
+      const gNum =
+        r.groupNumber ||
+        (r.groupName ? parseInt(r.groupName.replace(/\D/g, ''), 10) : undefined);
+      if (selectedGroup !== 'ALL' && gNum !== selectedGroup) continue;
+      const savedDate = r.vipassanaInterviews?.[sessionKey]?.date;
+      if (savedDate) {
+        matchedDate = savedDate;
+        break;
+      }
+    }
 
-        // Use saved server interview if present; otherwise preserve existing local draft if same registration
-        const hasSavedServerData = Boolean(
-          savedInterview &&
-            (savedInterview.result !== 'PENDING' ||
-              (savedInterview.checklist && Object.keys(savedInterview.checklist).length > 0) ||
-              (savedInterview.remarks && savedInterview.remarks.trim()))
-        );
-
-        nextRows[r.id] = {
-          regId: r.id,
-          studentCode: r.studentCode,
-          groupSpecificCode: r.groupSpecificCode,
-          studentName: r.studentName,
-          age: r.age,
-          vasa: r.vasa,
-          groupNumber: gNum,
-          major: r.major,
-          yearLevel: r.yearLevel,
-          programType: r.programType,
-          checklist: hasSavedServerData
-            ? { ...(savedInterview?.checklist || {}) }
-            : existingLocal?.checklist && Object.keys(existingLocal.checklist).length > 0
-            ? { ...existingLocal.checklist }
-            : { ...(savedInterview?.checklist || {}) },
-          result: hasSavedServerData
-            ? savedInterview?.result || 'PENDING'
-            : existingLocal?.result && existingLocal.result !== 'PENDING'
-            ? existingLocal.result
-            : savedInterview?.result || 'PENDING',
-          remarks: hasSavedServerData
-            ? savedInterview?.remarks || ''
-            : existingLocal?.remarks
-            ? existingLocal.remarks
-            : savedInterview?.remarks || '',
-        };
-
-        if (savedInterview?.date) {
-          setSessionDate(savedInterview.date);
+    if (!matchedDate) {
+      for (const r of registrations) {
+        const savedDate = r.vipassanaInterviews?.[sessionKey]?.date;
+        if (savedDate) {
+          matchedDate = savedDate;
+          break;
         }
-      });
+      }
+    }
 
-      return nextRows;
+    setSessionDate(matchedDate || new Date().toISOString().split('T')[0]);
+  }, [registrations, selectedSession, selectedGroup]);
+
+  // Always expose rows synchronously matching selectedSession so even the first render frame
+  // after clicking Session 2/3 never leaks Session 1's rows to child views, summary, or QR scanner.
+  const activeRows = useMemo(() => {
+    if (rowsState.sessionNumber === selectedSession) {
+      return rowsState.data;
+    }
+    return buildInterviewRowsForSession({
+      registrations,
+      sessionNumber: selectedSession,
+      recentlySavedForSession: recentlySavedBySession[selectedSession],
     });
-  }, [registrations, selectedSession]);
+  }, [rowsState, selectedSession, registrations, recentlySavedBySession]);
 
   // Filtered rows by group and search query
   const filteredRows = useMemo(() => {
-    const list = Object.values(rows);
+    const list = Object.values(activeRows);
     return list.filter((r) => {
       const matchGroup = selectedGroup === 'ALL' || r.groupNumber === selectedGroup;
       const q = searchQuery.trim().toLowerCase();
@@ -421,7 +439,7 @@ export const VipassanaInterviewSheetModal: React.FC<VipassanaInterviewSheetModal
 
       return matchGroup && matchQuery;
     });
-  }, [rows, selectedGroup, searchQuery]);
+  }, [activeRows, selectedGroup, searchQuery]);
 
   // Statistics (current session)
   const stats = useMemo(() => {
@@ -439,9 +457,10 @@ export const VipassanaInterviewSheetModal: React.FC<VipassanaInterviewSheetModal
         registrations,
         event,
         activeSession: selectedSession,
-        localRows: rows,
+        localRows: activeRows,
+        recentlySavedBySession,
       }),
-    [registrations, event, selectedSession, rows]
+    [registrations, event, selectedSession, activeRows, recentlySavedBySession]
   );
 
   const summaryBarStats = useMemo(() => {
@@ -462,9 +481,30 @@ export const VipassanaInterviewSheetModal: React.FC<VipassanaInterviewSheetModal
 
   if (!isOpen) return null;
 
+  const updateSessionRows = (
+    updater: (
+      prev: Record<string, EditableInterviewRow>
+    ) => Record<string, EditableInterviewRow>
+  ) => {
+    setRowsState((prev) => {
+      const base =
+        prev.sessionNumber === selectedSession
+          ? prev.data
+          : buildInterviewRowsForSession({
+              registrations,
+              sessionNumber: selectedSession,
+              recentlySavedForSession: recentlySavedBySession[selectedSession],
+            });
+      return {
+        sessionNumber: selectedSession,
+        data: updater(base),
+      };
+    });
+  };
+
   // Toggle checklist value: null/undefined -> true (/) -> false (X) -> undefined
   const handleToggleCheck = (regId: string, field: keyof SatipatthanaChecklist) => {
-    setRows((prev) => {
+    updateSessionRows((prev) => {
       const current = prev[regId];
       if (!current) return prev;
       const currentVal = current.checklist[field];
@@ -492,7 +532,7 @@ export const VipassanaInterviewSheetModal: React.FC<VipassanaInterviewSheetModal
   };
 
   const handleSetResult = (regId: string, result: 'PASS' | 'NOT_PASS' | 'PENDING') => {
-    setRows((prev) => {
+    updateSessionRows((prev) => {
       const current = prev[regId];
       if (!current) return prev;
       return {
@@ -506,7 +546,7 @@ export const VipassanaInterviewSheetModal: React.FC<VipassanaInterviewSheetModal
   };
 
   const handleUpdateRemarks = (regId: string, remarks: string) => {
-    setRows((prev) => {
+    updateSessionRows((prev) => {
       const current = prev[regId];
       if (!current) return prev;
       return {
@@ -521,7 +561,7 @@ export const VipassanaInterviewSheetModal: React.FC<VipassanaInterviewSheetModal
 
   // Quick action: Pass all main Kaya for a specific practitioner
   const handleQuickPassKaya = (regId: string) => {
-    setRows((prev) => {
+    updateSessionRows((prev) => {
       const current = prev[regId];
       if (!current) return prev;
       return {
@@ -543,7 +583,7 @@ export const VipassanaInterviewSheetModal: React.FC<VipassanaInterviewSheetModal
 
   // Bulk actions: Set all filtered to PASS
   const handleBulkPass = () => {
-    setRows((prev) => {
+    updateSessionRows((prev) => {
       const next = { ...prev };
       filteredRows.forEach((r) => {
         if (next[r.regId]) {
@@ -564,7 +604,7 @@ export const VipassanaInterviewSheetModal: React.FC<VipassanaInterviewSheetModal
 
     try {
       // Save only the currently selected group's rows so one group's examiner name never overwrites other groups
-      const targetRows = filterInterviewRowsForSave(Object.values(rows), selectedGroup);
+      const targetRows = filterInterviewRowsForSave(Object.values(activeRows), selectedGroup);
       const entries = targetRows.map((r) => ({
         registrationId: r.regId,
         checklist: r.checklist,
@@ -589,6 +629,22 @@ export const VipassanaInterviewSheetModal: React.FC<VipassanaInterviewSheetModal
       if (!res.ok || !data.success) {
         throw new Error(data.error || 'ไม่สามารถบันทึกข้อมูลได้');
       }
+
+      // Cache saved rows strictly under this session so switching to another session & back
+      // or opening Summary immediately reflects saved results even before parent re-fetch finishes.
+      setRecentlySavedBySession((prev) => {
+        const nextForSession = { ...(prev[selectedSession] || {}) };
+        targetRows.forEach((r) => {
+          nextForSession[r.regId] = {
+            ...r,
+            checklist: { ...r.checklist },
+          };
+        });
+        return {
+          ...prev,
+          [selectedSession]: nextForSession,
+        };
+      });
 
       setSaveSuccess(true);
       if (onSaved) onSaved();
@@ -1218,14 +1274,26 @@ export const VipassanaInterviewSheetModal: React.FC<VipassanaInterviewSheetModal
           }}
           event={event}
           registrations={registrations}
-          rows={rows}
+          rows={activeRows}
+          rowsSession={selectedSession}
           selectedSession={selectedSession}
           onChangeSession={setSelectedSession}
           sessionDate={sessionDate}
           meditationMaster={meditationMaster}
           onInterviewSaved={(regId, updatedRow, savedSessionNumber) => {
-            if (!savedSessionNumber || savedSessionNumber === selectedSession) {
-              setRows((prev) => ({
+            const targetSession = savedSessionNumber || selectedSession;
+            setRecentlySavedBySession((prev) => ({
+              ...prev,
+              [targetSession]: {
+                ...(prev[targetSession] || {}),
+                [regId]: {
+                  ...updatedRow,
+                  checklist: { ...updatedRow.checklist },
+                },
+              },
+            }));
+            if (targetSession === selectedSession) {
+              updateSessionRows((prev) => ({
                 ...prev,
                 [regId]: updatedRow,
               }));

@@ -1,5 +1,106 @@
-import type { EventRegistration, StudentEvent, VipassanaInterviewEntry } from '@/types/event';
+import type {
+  EventRegistration,
+  SatipatthanaChecklist,
+  StudentEvent,
+  VipassanaInterviewEntry,
+} from '@/types/event';
 import type { EditableInterviewRow } from './VipassanaInterviewCardView';
+
+export function hasMeaningfulChecklistValues(checklist?: SatipatthanaChecklist | null): boolean {
+  if (!checklist) return false;
+  return Object.values(checklist).some((v) => v === true || v === false);
+}
+
+export function hasMeaningfulInterviewData(entry?: {
+  result?: string | null;
+  checklist?: SatipatthanaChecklist | null;
+  remarks?: string | null;
+}): boolean {
+  if (!entry) return false;
+  return (
+    entry.result === 'PASS' ||
+    entry.result === 'NOT_PASS' ||
+    hasMeaningfulChecklistValues(entry.checklist) ||
+    Boolean(entry.remarks && entry.remarks.trim())
+  );
+}
+
+/**
+ * Build editable interview rows strictly scoped to `sessionNumber` (s1, s2, or s3).
+ *
+ * Isolation guarantee:
+ * - When switching to a different session (`previousSessionNumber !== sessionNumber`),
+ *   `previousRows` from the old session are NEVER carried over. Every student starts
+ *   fresh from `r.vipassanaInterviews[s{sessionNumber}]` (or `recentlySavedForSession`
+ *   if just saved before parent registrations re-fetched), defaulting to `PENDING`
+ *   with an empty checklist and remarks if that session has not been examined yet.
+ * - Only when `previousSessionNumber === sessionNumber` (same session while
+ *   registrations refresh) are unsaved local drafts preserved.
+ */
+export function buildInterviewRowsForSession(params: {
+  registrations: EventRegistration[];
+  sessionNumber: number;
+  previousRows?: Record<string, EditableInterviewRow>;
+  previousSessionNumber?: number | null;
+  recentlySavedForSession?: Record<string, EditableInterviewRow>;
+}): Record<string, EditableInterviewRow> {
+  const {
+    registrations,
+    sessionNumber,
+    previousRows,
+    previousSessionNumber,
+    recentlySavedForSession,
+  } = params;
+  const sessionKey = `s${sessionNumber}`;
+  const isSameSession = previousSessionNumber === sessionNumber;
+  const nextRows: Record<string, EditableInterviewRow> = {};
+
+  registrations.forEach((r) => {
+    const savedInterview = r.vipassanaInterviews?.[sessionKey];
+    const recentlySaved = recentlySavedForSession?.[r.id];
+    const existingLocal = isSameSession ? previousRows?.[r.id] : undefined;
+    const gNum = extractGroupNumber(r);
+
+    const hasSavedServerData = hasMeaningfulInterviewData(savedInterview);
+    const hasLocalDraft = hasMeaningfulInterviewData(existingLocal);
+
+    let checklist: SatipatthanaChecklist = {};
+    let result: 'PASS' | 'NOT_PASS' | 'PENDING' = 'PENDING';
+    let remarks = '';
+
+    if (recentlySaved !== undefined) {
+      checklist = { ...(recentlySaved.checklist || {}) };
+      result = recentlySaved.result || 'PENDING';
+      remarks = recentlySaved.remarks || '';
+    } else if (hasSavedServerData && savedInterview) {
+      checklist = { ...(savedInterview.checklist || {}) };
+      result = savedInterview.result || 'PENDING';
+      remarks = savedInterview.remarks || '';
+    } else if (hasLocalDraft && existingLocal) {
+      checklist = { ...(existingLocal.checklist || {}) };
+      result = existingLocal.result || 'PENDING';
+      remarks = existingLocal.remarks || '';
+    }
+
+    nextRows[r.id] = {
+      regId: r.id,
+      studentCode: r.studentCode,
+      groupSpecificCode: r.groupSpecificCode,
+      studentName: r.studentName,
+      age: r.age,
+      vasa: r.vasa,
+      groupNumber: gNum,
+      major: r.major,
+      yearLevel: r.yearLevel,
+      programType: r.programType,
+      checklist,
+      result,
+      remarks,
+    };
+  });
+
+  return nextRows;
+}
 
 export type InterviewSessionStatus = 'PASS' | 'NOT_PASS' | 'PENDING';
 
@@ -180,11 +281,12 @@ export function buildInterviewSummaryData(params: {
   event: StudentEvent;
   activeSession?: number;
   localRows?: Record<string, EditableInterviewRow>;
+  recentlySavedBySession?: Record<number, Record<string, EditableInterviewRow>>;
 }): {
   studentSummaries: StudentInterviewSummaryRow[];
   groupSummaries: GroupInterviewSummaryStats[];
 } {
-  const { registrations, event, activeSession, localRows } = params;
+  const { registrations, event, activeSession, localRows, recentlySavedBySession } = params;
 
   const resolveSessionEntry = (
     r: EventRegistration,
@@ -196,6 +298,13 @@ export function buildInterviewSummaryData(params: {
       return {
         result: normalizeResult(local.result),
         remarks: local.remarks || saved?.remarks || '',
+      };
+    }
+    const recentSaved = recentlySavedBySession?.[sessionNum]?.[r.id];
+    if (recentSaved) {
+      return {
+        result: normalizeResult(recentSaved.result),
+        remarks: recentSaved.remarks || saved?.remarks || '',
       };
     }
     return {

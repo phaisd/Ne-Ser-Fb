@@ -214,56 +214,84 @@ export default function EventsPage() {
   return (
     <div className="space-y-6">
       {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 flex items-center gap-3">
-            <Award className="w-8 h-8 text-amber-600" />
-            ระบบเข้าร่วมกิจกรรมของนิสิต (Student Activities)
+      <div className="flex flex-col gap-4">
+        <div className="min-w-0">
+          <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-slate-900 flex items-start sm:items-center gap-2.5 sm:gap-3 leading-tight">
+            <Award className="w-7 h-7 sm:w-8 sm:h-8 text-amber-600 shrink-0 mt-0.5 sm:mt-0" />
+            <span>
+              ระบบเข้าร่วมกิจกรรมของนิสิต{' '}
+              <span className="text-slate-600 font-bold text-base sm:text-xl lg:text-2xl inline-block">
+                (Student Activities)
+              </span>
+            </span>
           </h1>
-          <p className="text-sm text-slate-500 mt-1">
+          <p className="text-xs sm:text-sm text-slate-500 mt-1.5 leading-relaxed">
             โครงการปฏิบัติวิปัสสนากัมมัฏฐาน ค่ายคุณธรรม ตรวจสอบชั่วโมงกิจกรรม และเช็คชื่อเข้าร่วม
           </p>
         </div>
 
-        {/* Tab switch (Responsive Touch-Friendly) */}
-        <div className="w-full sm:w-auto flex items-center p-1 bg-slate-200/80 rounded-2xl overflow-x-auto no-scrollbar scroll-smooth text-xs sm:text-sm font-semibold">
+        {/* Tab switch (PC: single-row segmented bar without scrollbar/clipping; Mobile: 2-column touch grid) */}
+        <div
+          role="tablist"
+          aria-label="เมนูระบบเข้าร่วมกิจกรรม"
+          className="w-full lg:w-fit grid grid-cols-2 sm:flex sm:flex-wrap items-stretch sm:items-center gap-1.5 p-1.5 bg-slate-200/80 border border-slate-200/90 rounded-2xl text-xs sm:text-sm font-semibold"
+        >
           <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'EVENTS'}
             onClick={() => setActiveTab('EVENTS')}
-            className={`flex-1 sm:flex-initial whitespace-nowrap shrink-0 min-h-[40px] px-3.5 py-2 rounded-xl transition cursor-pointer text-center ${
+            className={`${
+              !canManageCheckin ? 'col-span-2 sm:col-span-1' : ''
+            } min-h-[44px] sm:min-h-[40px] px-3 sm:px-4 py-2 rounded-xl transition cursor-pointer flex items-center justify-center gap-1.5 text-center leading-snug ${
               activeTab === 'EVENTS'
-                ? 'bg-white text-amber-700 shadow-sm font-bold'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-white text-amber-700 shadow-sm font-bold ring-1 ring-amber-200/80'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
             }`}
           >
-            โครงการ/กิจกรรม ({events.length})
+            <Calendar className="w-4 h-4 shrink-0 text-amber-600" />
+            <span>โครงการ/กิจกรรม ({events.length})</span>
           </button>
+
           <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'STUDENT_TRANSCRIPT'}
             onClick={() => setActiveTab('STUDENT_TRANSCRIPT')}
-            className={`flex-1 sm:flex-initial whitespace-nowrap shrink-0 min-h-[40px] px-3.5 py-2 rounded-xl transition cursor-pointer text-center ${
+            className={`min-h-[44px] sm:min-h-[40px] px-3 sm:px-4 py-2 rounded-xl transition cursor-pointer flex items-center justify-center gap-1.5 text-center leading-snug ${
               activeTab === 'STUDENT_TRANSCRIPT'
-                ? 'bg-white text-amber-700 shadow-sm font-bold'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-white text-amber-700 shadow-sm font-bold ring-1 ring-amber-200/80'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
             }`}
           >
-            ตรวจสอบกิจกรรมรายบุคคล
+            <FileText className="w-4 h-4 shrink-0 text-amber-600" />
+            <span className="sm:hidden">ตรวจสอบรายบุคคล</span>
+            <span className="hidden sm:inline">ตรวจสอบกิจกรรมรายบุคคล</span>
           </button>
+
           <Link
             href="/events/seating"
-            className="flex-1 sm:flex-initial whitespace-nowrap shrink-0 min-h-[40px] px-3.5 py-2 rounded-xl transition cursor-pointer text-center text-slate-600 hover:text-amber-700 font-bold flex items-center justify-center gap-1.5"
+            className="min-h-[44px] sm:min-h-[40px] px-3 sm:px-4 py-2 rounded-xl transition cursor-pointer flex items-center justify-center gap-1.5 text-center leading-snug text-slate-600 hover:text-amber-700 hover:bg-white/60 font-semibold"
           >
-            <MapPin className="w-4 h-4 text-amber-600" />
+            <MapPin className="w-4 h-4 shrink-0 text-amber-600" />
             <span>ค้นหาผังที่นั่ง</span>
           </Link>
+
           {canManageCheckin && (
             <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'CHECKIN'}
               onClick={() => setActiveTab('CHECKIN')}
-              className={`flex-1 sm:flex-initial whitespace-nowrap shrink-0 min-h-[40px] px-3.5 py-2 rounded-xl transition cursor-pointer text-center ${
+              className={`min-h-[44px] sm:min-h-[40px] px-3 sm:px-4 py-2 rounded-xl transition cursor-pointer flex items-center justify-center gap-1.5 text-center leading-snug ${
                 activeTab === 'CHECKIN'
-                  ? 'bg-white text-amber-700 shadow-sm font-bold'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-white text-amber-700 shadow-sm font-bold ring-1 ring-amber-200/80'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
               }`}
             >
-              เช็คชื่อเข้าร่วมกิจกรรม
+              <CheckSquare className="w-4 h-4 shrink-0 text-amber-600" />
+              <span className="sm:hidden">เช็คชื่อกิจกรรม</span>
+              <span className="hidden sm:inline">เช็คชื่อเข้าร่วมกิจกรรม</span>
             </button>
           )}
         </div>

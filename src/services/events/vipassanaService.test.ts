@@ -147,6 +147,76 @@ describe('vipassanaService', () => {
     expect(mockRegs[0].vipassanaInterviews?.s1?.meditationMasterName).toBe('พระครูวิปัสสนา');
   });
 
+  it('keeps session 1, 2, and 3 interview results completely separate and skips untouched PENDING rows', async () => {
+    mockRegs.push(
+      {
+        id: 'reg-2',
+        eventId: 'ev-vip',
+        studentCode: '6701501002',
+        studentName: 'พระสมศักดิ์ ธมฺมธโร',
+        groupSpecificCode: 'B01T02',
+        status: 'REGISTERED',
+        createdAt: '2026-11-01',
+      },
+      {
+        id: 'reg-3',
+        eventId: 'ev-vip',
+        studentCode: '6701501003',
+        studentName: 'พระอานนท์ อานนฺโท',
+        groupSpecificCode: 'B01T03',
+        status: 'REGISTERED',
+        createdAt: '2026-11-01',
+      }
+    );
+
+    // Session 1: reg-1 PASS, reg-2 NOT_PASS, reg-3 NOT_PASS
+    await saveVipassanaInterview({
+      eventId: 'ev-vip',
+      sessionNumber: 1,
+      sessionDate: '2026-12-10',
+      meditationMasterName: 'พระครู ก',
+      entries: [
+        { registrationId: 'reg-1', checklist: { sitting: true }, result: 'PASS', remarks: 'รอบ 1 ผ่าน' },
+        { registrationId: 'reg-2', checklist: { sitting: false }, result: 'NOT_PASS', remarks: 'รอบ 1 ไม่ผ่าน' },
+        { registrationId: 'reg-3', checklist: { sitting: false }, result: 'NOT_PASS', remarks: 'รอบ 1 ไม่ผ่าน' },
+      ],
+    });
+
+    // Session 2: reg-1 NOT_PASS, reg-2 PASS, reg-3 untouched PENDING
+    const resS2 = await saveVipassanaInterview({
+      eventId: 'ev-vip',
+      sessionNumber: 2,
+      sessionDate: '2026-12-15',
+      meditationMasterName: 'พระครู ข',
+      entries: [
+        { registrationId: 'reg-1', checklist: { walking: false }, result: 'NOT_PASS', remarks: 'รอบ 2 ไม่ผ่าน' },
+        { registrationId: 'reg-2', checklist: { walking: true }, result: 'PASS', remarks: 'รอบ 2 ผ่าน' },
+        { registrationId: 'reg-3', checklist: {}, result: 'PENDING', remarks: '' },
+      ],
+    });
+
+    expect(resS2.success).toBe(true);
+    // Only reg-1 and reg-2 were modified in Session 2; untouched PENDING reg-3 must not get a blank s2 stub
+    expect(resS2.updatedCount).toBe(2);
+
+    // Session 1 remains completely intact
+    expect(mockRegs[0].vipassanaInterviews?.s1?.result).toBe('PASS');
+    expect(mockRegs[0].vipassanaInterviews?.s1?.remarks).toBe('รอบ 1 ผ่าน');
+    expect(mockRegs[1].vipassanaInterviews?.s1?.result).toBe('NOT_PASS');
+    expect(mockRegs[2].vipassanaInterviews?.s1?.result).toBe('NOT_PASS');
+
+    // Session 2 has its own independent results
+    expect(mockRegs[0].vipassanaInterviews?.s2?.result).toBe('NOT_PASS');
+    expect(mockRegs[0].vipassanaInterviews?.s2?.remarks).toBe('รอบ 2 ไม่ผ่าน');
+    expect(mockRegs[1].vipassanaInterviews?.s2?.result).toBe('PASS');
+    expect(mockRegs[2].vipassanaInterviews?.s2).toBeUndefined();
+
+    // Pass rule: pass at least 1 session => passedMeditation = true
+    expect(mockRegs[0].passedMeditation).toBe(true);
+    expect(mockRegs[1].passedMeditation).toBe(true);
+    expect(mockRegs[2].passedMeditation).toBe(false);
+  });
+
   it('saves and scans special sessions (opening/badge/executive lecture) without disturbing existing attendance or seating data', async () => {
     mockRegs[0].seatNumber = 'MA-01';
     mockRegs[0].vasa = '12';

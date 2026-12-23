@@ -27,6 +27,7 @@ import {
   resolveInterviewMasterForGroup,
 } from './interviewMasterHelpers';
 import {
+  buildInterviewRowsForSession,
   buildInterviewSummaryData,
   evaluateStudentInterviewSummary,
 } from './interviewSummaryHelpers';
@@ -808,6 +809,116 @@ describe('interviewSummaryHelpers', () => {
     expect(studentSummaries.find((s) => s.regId === 'g2-2')?.finalStatus).toBe('NOT_PASS');
     expect(studentSummaries.find((s) => s.regId === 'g7-1')?.finalStatus).toBe('NO_SYSTEM_DATA');
     expect(studentSummaries.find((s) => s.regId === 'g7-2')?.isGroupNotUsingSystem).toBe(true);
+  });
+
+  it('strictly isolates session 1, 2, and 3 rows so switching to session 2 starts fresh for all 10 students without leaking session 1 results', () => {
+    // 10 students in Group 1: Session 1 has 7 PASS and 3 NOT_PASS; Session 2 has not been recorded yet
+    const regs: EventRegistration[] = Array.from({ length: 10 }, (_, idx) => {
+      const n = idx + 1;
+      const isPassS1 = n <= 7;
+      return {
+        id: `s-${n}`,
+        eventId: 'ev-1',
+        studentCode: `67010${String(n).padStart(2, '0')}`,
+        studentName: `นิสิต ${n}`,
+        groupNumber: 1,
+        status: 'REGISTERED',
+        createdAt: '2026-01-01',
+        vipassanaInterviews: {
+          s1: {
+            sessionNumber: 1,
+            date: '2026-12-10',
+            checklist: { standing: true, sitting: isPassS1 },
+            result: isPassS1 ? 'PASS' : 'NOT_PASS',
+            remarks: isPassS1 ? 'ผ่านรอบ 1' : 'ยังไม่ผ่านรอบ 1',
+          },
+        },
+      } as EventRegistration;
+    });
+
+    // Load Session 1
+    const s1Rows = buildInterviewRowsForSession({
+      registrations: regs,
+      sessionNumber: 1,
+    });
+    expect(Object.values(s1Rows).filter((r) => r.result === 'PASS')).toHaveLength(7);
+    expect(Object.values(s1Rows).filter((r) => r.result === 'NOT_PASS')).toHaveLength(3);
+
+    // Switch to Session 2 passing Session 1's rows as previousRows -> MUST NOT leak Session 1!
+    const s2Rows = buildInterviewRowsForSession({
+      registrations: regs,
+      sessionNumber: 2,
+      previousRows: s1Rows,
+      previousSessionNumber: 1,
+    });
+    expect(Object.values(s2Rows)).toHaveLength(10);
+    expect(Object.values(s2Rows).filter((r) => r.result === 'PENDING')).toHaveLength(10);
+    expect(Object.values(s2Rows).filter((r) => r.result === 'PASS')).toHaveLength(0);
+    expect(Object.values(s2Rows).filter((r) => r.result === 'NOT_PASS')).toHaveLength(0);
+    expect(s2Rows['s-1'].checklist).toEqual({});
+    expect(s2Rows['s-1'].remarks).toBe('');
+    expect(s2Rows['s-10'].remarks).toBe('');
+
+    // Refreshing registrations while STAYING on Session 2 preserves unsaved Session 2 drafts
+    const s2Drafts = {
+      ...s2Rows,
+      's-8': {
+        ...s2Rows['s-8'],
+        result: 'PASS' as const,
+        checklist: { sitting: true },
+        remarks: 'ผ่านในครั้งที่ 2',
+      },
+    };
+    const s2AfterSameSessionRefresh = buildInterviewRowsForSession({
+      registrations: regs,
+      sessionNumber: 2,
+      previousRows: s2Drafts,
+      previousSessionNumber: 2,
+    });
+    expect(s2AfterSameSessionRefresh['s-8'].result).toBe('PASS');
+    expect(s2AfterSameSessionRefresh['s-8'].remarks).toBe('ผ่านในครั้งที่ 2');
+    expect(s2AfterSameSessionRefresh['s-1'].result).toBe('PENDING');
+
+    // Switching from Session 2 (with draft) to Session 3 MUST start clean again
+    const s3Rows = buildInterviewRowsForSession({
+      registrations: regs,
+      sessionNumber: 3,
+      previousRows: s2Drafts,
+      previousSessionNumber: 2,
+    });
+    expect(Object.values(s3Rows).filter((r) => r.result === 'PENDING')).toHaveLength(10);
+    expect(s3Rows['s-8'].result).toBe('PENDING');
+
+    // Summary reflects Session 1 (saved) + Session 2 (independent draft) without cross-contamination
+    const mockEvent = { id: 'ev-1', title: 'วิปัสสนา' } as StudentEvent;
+    const summary = buildInterviewSummaryData({
+      registrations: regs,
+      event: mockEvent,
+      activeSession: 2,
+      localRows: s2Drafts,
+    });
+    // s-1 passed S1, still PENDING (absent so far) in S2 -> PASS (1/2)
+    expect(summary.studentSummaries.find((s) => s.regId === 's-1')).toMatchObject({
+      s1: 'PASS',
+      s2: 'PENDING',
+      s3: 'PENDING',
+      finalStatus: 'PASS',
+      passedCount: 1,
+    });
+    // s-8 failed S1, passed S2 -> PASS (1/2)
+    expect(summary.studentSummaries.find((s) => s.regId === 's-8')).toMatchObject({
+      s1: 'NOT_PASS',
+      s2: 'PASS',
+      s3: 'PENDING',
+      finalStatus: 'PASS',
+      passedCount: 1,
+    });
+    // s-9 failed S1, PENDING in S2 -> NOT_PASS
+    expect(summary.studentSummaries.find((s) => s.regId === 's-9')).toMatchObject({
+      s1: 'NOT_PASS',
+      s2: 'PENDING',
+      finalStatus: 'NOT_PASS',
+    });
   });
 });
 
