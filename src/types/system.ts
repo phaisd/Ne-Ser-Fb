@@ -91,6 +91,9 @@ export interface SystemSettings {
   showVisitorCounter?: boolean; // เปิด/ปิด กล่องแสดงจำนวนผู้เข้าชมเว็บไซต์ในส่วน Footer
   visitorCount?: number; // จำนวนผู้เข้าชมเว็บไซต์สะสม
   showEnrollmentMenu?: boolean; // เปิด/ปิด ระบบรับสมัครเรียนและขึ้นทะเบียนนิสิตใหม่ (/enroll) บนหน้าแรกและเมนูหลัก
+  showAdvisorMenu?: boolean; // เปิด/ปิด เมนูระบบอาจารย์ที่ปรึกษา (/advisor)
+  visaWarningDays?: number; // จำนวนวันล่วงหน้าสำหรับแจ้งเตือนวีซ่า/พาสปอร์ตใกล้หมดอายุ (ค่าเริ่มต้น 60 วัน)
+  gpaWarningThreshold?: number; // เกณฑ์ GPA เฝ้าระวัง ป.ตรี (ค่าเริ่มต้น 2.00)
   admissionOpen?: boolean; // เปิด/ปิด การรับยื่นใบสมัครออนไลน์ตามฤดูกาล
   admissionAcademicYear?: string; // ปีการศึกษาที่เปิดรับสมัครนิสิตใหม่ (เช่น 2570)
   admissionDefaultInterviewDate?: string; // วันเวลาสอบสัมภาษณ์เริ่มต้น

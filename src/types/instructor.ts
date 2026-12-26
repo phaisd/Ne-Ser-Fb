@@ -42,6 +42,9 @@ export interface InstructorAccount {
   isActingOfficer?: boolean;
   isProjectCoordinator?: boolean;
   isMeditationStaff?: boolean;
+  advisorOfficeHours?: string; // วัน-เวลาที่สะดวกให้นิสิตเข้าพบปรึกษา
+  advisorContactNote?: string; // ช่องทางติดต่อเพิ่มเติมสำหรับนิสิตในที่ปรึกษา
+  showPhoneToAdvisees?: boolean; // อนุญาตให้แสดงเบอร์โทรต่อนิสิตในที่ปรึกษา (ค่าเริ่มต้น false)
   aliases?: string[];
   previousIds?: string[];
   hasChangedPassword?: boolean;

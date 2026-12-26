@@ -75,6 +75,10 @@ const AdminStudentsTab = dynamic(
   () => import('@/components/admin/tabs/AdminStudentsTab').then((m) => m.AdminStudentsTab),
   { loading: TabLoadingFallback, ssr: false }
 );
+const AdminAdvisorsTab = dynamic(
+  () => import('@/components/admin/tabs/AdminAdvisorsTab').then((m) => m.AdminAdvisorsTab),
+  { loading: TabLoadingFallback, ssr: false }
+);
 const AdminCoursesTab = dynamic(
   () => import('@/components/admin/tabs/AdminCoursesTab').then((m) => m.AdminCoursesTab),
   { loading: TabLoadingFallback, ssr: false }
@@ -98,6 +102,7 @@ const VALID_ADMIN_TABS: AdminTab[] = [
   'DASHBOARD',
   'CERTIFICATES',
   'STUDENTS',
+  'ADVISORS',
   'ADMISSIONS',
   'COURSES',
   'TIMETABLES',
@@ -903,6 +908,16 @@ export default function AdminConsolePage() {
               openDeleteBulkStudentsModal={adminStudents.openDeleteBulkStudentsModal}
               openDeleteSingleStudentModal={adminStudents.openDeleteSingleStudentModal}
               settings={adminSettings.settings}
+            />
+          )}
+
+          {/* TAB F.5: ACADEMIC ADVISORS MANAGEMENT */}
+          {activeTab === 'ADVISORS' && (
+            <AdminAdvisorsTab
+              instructors={adminUsers.users}
+              students={studentsList}
+              isSuperAdmin={isSuperAdmin}
+              setActionSuccess={setActionSuccess}
             />
           )}
 

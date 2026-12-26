@@ -13,8 +13,17 @@ import {
   Edit3,
   FileText,
   ArrowRightLeft,
+  UserCheck,
 } from 'lucide-react';
 import { Student, getStatusBadge, formatPassportMask } from './types';
+
+export interface StudentAdvisorBadgeInfo {
+  advisorId: string;
+  name: string;
+  roleType: string;
+  mode: string;
+  assignmentTitle: string;
+}
 
 interface StudentDetailModalProps {
   student: Student | null;
@@ -22,6 +31,7 @@ interface StudentDetailModalProps {
   onEdit: (student: Student) => void;
   unmaskPassport: boolean;
   setUnmaskPassport: (val: boolean) => void;
+  advisors?: StudentAdvisorBadgeInfo[];
 }
 
 export function StudentDetailModal({
@@ -30,6 +40,7 @@ export function StudentDetailModal({
   onEdit,
   unmaskPassport,
   setUnmaskPassport,
+  advisors = [],
 }: StudentDetailModalProps) {
   if (!student) return null;
 
@@ -96,6 +107,48 @@ export function StudentDetailModal({
             <span className="text-xs text-slate-500 block">เกรดเฉลี่ย (GPA)</span>
             <span className="font-semibold text-slate-800">{student.gpa || '-'}</span>
           </div>
+        </div>
+
+        {/* Academic Advisor Info */}
+        <div className="p-3.5 bg-teal-50/70 rounded-xl border border-teal-200/80 space-y-2">
+          <div className="flex items-center justify-between">
+            <div className="text-xs font-bold text-teal-900 flex items-center gap-1.5">
+              <UserCheck className="w-4 h-4 text-teal-700" />
+              อาจารย์ที่ปรึกษา
+            </div>
+            <Link
+              href="/admin?tab=ADVISORS"
+              className="text-[11px] font-bold text-teal-700 hover:underline"
+            >
+              จัดการอาจารย์ที่ปรึกษา →
+            </Link>
+          </div>
+          {advisors.length > 0 ? (
+            <div className="space-y-1.5">
+              {advisors.map((adv, idx) => (
+                <div
+                  key={`${adv.advisorId}-${idx}`}
+                  className="bg-white/90 px-3 py-2 rounded-lg border border-teal-100 flex flex-wrap items-center justify-between gap-2 text-xs"
+                >
+                  <div>
+                    <div className="font-bold text-slate-800">{adv.name}</div>
+                    <div className="text-[10px] text-slate-500">{adv.assignmentTitle}</div>
+                  </div>
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-100 text-teal-800">
+                    {adv.mode === 'FIXED_YEAR'
+                      ? 'ประจำชั้นปี'
+                      : adv.mode === 'COHORT_UNTIL_GRAD'
+                      ? 'ดูแลตามรุ่นจนจบ'
+                      : 'รายบุคคล'}
+                  </span>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="text-xs text-amber-800 bg-amber-50/80 px-3 py-2 rounded-lg border border-amber-200">
+              ยังไม่ได้กำหนดอาจารย์ที่ปรึกษาสำหรับนิสิตรายนี้
+            </div>
+          )}
         </div>
 
         {/* Remarks Callout (if filled) */}

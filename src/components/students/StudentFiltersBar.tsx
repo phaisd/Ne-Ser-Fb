@@ -15,6 +15,9 @@ interface StudentFiltersBarProps {
   setYearFilter: (val: string) => void;
   nationalityFilter: 'ALL' | 'THAI' | 'INTERNATIONAL';
   setNationalityFilter: (val: 'ALL' | 'THAI' | 'INTERNATIONAL') => void;
+  advisorFilter?: string;
+  setAdvisorFilter?: (val: string) => void;
+  advisorOptions?: Array<{ id: string; name: string }>;
   unmaskPassport: boolean;
   setUnmaskPassport: (val: boolean) => void;
   filteredCount: number;
@@ -31,6 +34,9 @@ export function StudentFiltersBar({
   setYearFilter,
   nationalityFilter,
   setNationalityFilter,
+  advisorFilter = 'ALL',
+  setAdvisorFilter,
+  advisorOptions = [],
   unmaskPassport,
   setUnmaskPassport,
   filteredCount,
@@ -40,7 +46,8 @@ export function StudentFiltersBar({
     programFilter !== 'ALL' ||
     statusFilter !== 'ALL' ||
     yearFilter !== 'ALL' ||
-    nationalityFilter !== 'ALL';
+    nationalityFilter !== 'ALL' ||
+    advisorFilter !== 'ALL';
 
   const handleResetFilters = () => {
     setSearch('');
@@ -48,6 +55,7 @@ export function StudentFiltersBar({
     setStatusFilter('ALL');
     setYearFilter('ALL');
     setNationalityFilter('ALL');
+    setAdvisorFilter?.('ALL');
   };
 
   return (
@@ -139,13 +147,30 @@ export function StudentFiltersBar({
         {/* Nationality Filter */}
         <select
           value={nationalityFilter}
-          onChange={(e) => setNationalityFilter(e.target.value as any)}
+          onChange={(e) => setNationalityFilter(e.target.value as 'ALL' | 'THAI' | 'INTERNATIONAL')}
           className="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-slate-700 font-medium focus:outline-none focus:ring-2 focus:ring-orange-500/20 cursor-pointer"
         >
           <option value="ALL">สัญชาติ: ทั้งหมด</option>
           <option value="THAI">🇹🇭 สัญชาติไทย</option>
           <option value="INTERNATIONAL">🌐 สัญชาติต่างชาติ</option>
         </select>
+
+        {/* Advisor Filter */}
+        {setAdvisorFilter && (
+          <select
+            value={advisorFilter}
+            onChange={(e) => setAdvisorFilter(e.target.value)}
+            className="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-slate-700 font-medium focus:outline-none focus:ring-2 focus:ring-orange-500/20 cursor-pointer max-w-[220px]"
+          >
+            <option value="ALL">อาจารย์ที่ปรึกษา: ทั้งหมด</option>
+            <option value="UNASSIGNED">⚠️ ยังไม่มีอาจารย์ที่ปรึกษา</option>
+            {advisorOptions.map((adv) => (
+              <option key={adv.id} value={adv.id}>
+                {adv.name}
+              </option>
+            ))}
+          </select>
+        )}
 
         {isAnyFilterActive && (
           <button

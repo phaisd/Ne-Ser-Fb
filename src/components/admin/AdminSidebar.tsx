@@ -17,6 +17,7 @@ import {
   LogOut,
   Award,
   GraduationCap,
+  UserCheck,
 } from 'lucide-react';
 import { SystemSettings, AuthUser } from '@/types';
 import { isAdminOrOfficer, canAccessAdminConsole } from '@/lib/auth-client';
@@ -25,6 +26,7 @@ export type AdminTab =
   | 'DASHBOARD'
   | 'CERTIFICATES'
   | 'STUDENTS'
+  | 'ADVISORS'
   | 'ADMISSIONS'
   | 'COURSES'
   | 'TIMETABLES'
@@ -194,6 +196,23 @@ export const AdminSidebar = React.memo(function AdminSidebar({
                   <span className="text-[10px] text-slate-400 font-mono">
                     {studentsTotalCount}
                   </span>
+                </button>
+
+                <button
+                  onClick={() => {
+                    setActiveTab('ADVISORS');
+                    setSidebarOpen(false);
+                  }}
+                  className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
+                    activeTab === 'ADVISORS'
+                      ? 'bg-orange-600 text-white shadow-md shadow-orange-600/30 font-bold'
+                      : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+                  }`}
+                >
+                  <div className="flex items-center gap-3">
+                    <UserCheck className="w-4 h-4 text-emerald-400" />
+                    <span>อาจารย์ที่ปรึกษา</span>
+                  </div>
                 </button>
 
                 <button

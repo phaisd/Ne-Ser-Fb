@@ -104,6 +104,20 @@ export default function StudentsPage() {
   const [programFilter, setProgramFilter] = useState<'ALL' | 'THAI' | 'ENGLISH'>('ALL');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [nationalityFilter, setNationalityFilter] = useState<'ALL' | 'THAI' | 'INTERNATIONAL'>('ALL');
+  const [advisorFilter, setAdvisorFilter] = useState<string>('ALL');
+  const [studentAdvisorMap, setStudentAdvisorMap] = useState<
+    Record<
+      string,
+      Array<{
+        advisorId: string;
+        name: string;
+        roleType: string;
+        mode: string;
+        assignmentId: string;
+        assignmentTitle: string;
+      }>
+    >
+  >({});
   const [loading, setLoading] = useState(true);
   const [unmaskPassport, setUnmaskPassport] = useState(false);
 
@@ -184,6 +198,30 @@ export default function StudentsPage() {
   }, []);
 
   useEffect(() => {
+    if (!isAdmin) return;
+    fetch('/api/advisors/assignments?includeStudentMap=true')
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success && data.studentAdvisorMap) {
+          setStudentAdvisorMap(data.studentAdvisorMap);
+        }
+      })
+      .catch(() => {});
+  }, [isAdmin]);
+
+  const advisorOptions = useMemo(() => {
+    const map = new Map<string, string>();
+    Object.values(studentAdvisorMap).forEach((list) => {
+      list.forEach((a) => {
+        if (a.advisorId && a.name) map.set(a.advisorId, a.name);
+      });
+    });
+    return Array.from(map.entries())
+      .map(([id, name]) => ({ id, name }))
+      .sort((a, b) => a.name.localeCompare(b.name, 'th'));
+  }, [studentAdvisorMap]);
+
+  useEffect(() => {
     let result = students;
 
     if (search.trim()) {
@@ -220,8 +258,16 @@ export default function StudentsPage() {
       result = result.filter((s) => s.nationality !== 'ไทย' && s.nationality !== 'Thai');
     }
 
+    if (advisorFilter === 'UNASSIGNED') {
+      result = result.filter((s) => !(studentAdvisorMap[s.studentCode]?.length > 0));
+    } else if (advisorFilter !== 'ALL') {
+      result = result.filter((s) =>
+        (studentAdvisorMap[s.studentCode] || []).some((a) => a.advisorId === advisorFilter)
+      );
+    }
+
     setFiltered(result);
-  }, [search, yearFilter, programFilter, statusFilter, nationalityFilter, students]);
+  }, [search, yearFilter, programFilter, statusFilter, nationalityFilter, advisorFilter, studentAdvisorMap, students]);
 
   // Open Edit Modal
   const startEdit = (student: Student) => {
@@ -651,6 +697,9 @@ export default function StudentsPage() {
         setYearFilter={setYearFilter}
         nationalityFilter={nationalityFilter}
         setNationalityFilter={setNationalityFilter}
+        advisorFilter={advisorFilter}
+        setAdvisorFilter={setAdvisorFilter}
+        advisorOptions={advisorOptions}
         unmaskPassport={unmaskPassport}
         setUnmaskPassport={setUnmaskPassport}
         filteredCount={filtered.length}
@@ -722,6 +771,7 @@ export default function StudentsPage() {
         onEdit={(s) => startEdit(s)}
         unmaskPassport={unmaskPassport}
         setUnmaskPassport={setUnmaskPassport}
+        advisors={selectedStudent ? studentAdvisorMap[selectedStudent.studentCode] || [] : []}
       />
 
       {/* 2. Edit Student Profile Modal */}

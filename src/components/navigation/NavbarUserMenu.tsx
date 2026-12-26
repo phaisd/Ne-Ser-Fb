@@ -132,14 +132,24 @@ export const NavbarUserMenu: React.FC<NavbarUserMenuProps> = ({
               {/* Dropdown Items */}
               <div className="p-1 space-y-0.5 text-xs font-semibold">
                 {isStaffOrInstructor && (
-                  <Link
-                    href="/workload"
-                    onClick={() => setIsUserMenuOpen(false)}
-                    className="w-full px-3 py-2 text-left rounded-xl hover:bg-indigo-50 hover:text-indigo-900 flex items-center gap-2.5 transition cursor-pointer"
-                  >
-                    <Briefcase className="w-4 h-4 text-indigo-600" />
-                    <span>ภาระงานสอนของฉัน</span>
-                  </Link>
+                  <>
+                    <Link
+                      href="/workload"
+                      onClick={() => setIsUserMenuOpen(false)}
+                      className="w-full px-3 py-2 text-left rounded-xl hover:bg-indigo-50 hover:text-indigo-900 flex items-center gap-2.5 transition cursor-pointer"
+                    >
+                      <Briefcase className="w-4 h-4 text-indigo-600" />
+                      <span>ภาระงานสอนของฉัน</span>
+                    </Link>
+                    <Link
+                      href="/advisor"
+                      onClick={() => setIsUserMenuOpen(false)}
+                      className="w-full px-3 py-2 text-left rounded-xl hover:bg-teal-50 hover:text-teal-900 flex items-center gap-2.5 transition cursor-pointer"
+                    >
+                      <UserCheck className="w-4 h-4 text-teal-600" />
+                      <span>นิสิตในที่ปรึกษาของฉัน</span>
+                    </Link>
+                  </>
                 )}
 
                 {isStudent ? (

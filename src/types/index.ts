@@ -6,3 +6,4 @@ export * from './certificate';
 export * from './system';
 export * from './event';
 export * from './admission';
+export * from './advisor';

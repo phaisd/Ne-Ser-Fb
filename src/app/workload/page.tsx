@@ -28,6 +28,7 @@ import {
 } from 'lucide-react';
 import { AttendanceRecord, AuthUser, Course, CourseEnrollment, CourseGradeSheet, InstructorAccount, LoginAuditRecord, Student, TimetableItem, UserRole } from '@/types';
 import { InstructorWorkloadDashboard } from '@/components/workload/InstructorWorkloadDashboard';
+import { WorkloadAdvisorShortcutCard } from '@/components/workload/WorkloadAdvisorShortcutCard';
 import { getAuthUser, saveAuthSession } from '@/lib/auth-client';
 import {
   buildInstructorWorkloadCourses,
@@ -434,6 +435,9 @@ export default function InstructorWorkloadPage() {
           </div>
         </div>
       </div>
+
+      {/* 1.5 Academic Advisor Quick Access Card */}
+      <WorkloadAdvisorShortcutCard />
 
       {/* 2. Instructor Operational Dashboard (Collapsible on mobile, visible on md+) */}
       <div className={`${showDashboardOnMobile ? 'block' : 'hidden md:block'}`}>

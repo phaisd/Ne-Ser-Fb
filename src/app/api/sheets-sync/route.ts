@@ -7,9 +7,12 @@ import { readLocalJson } from '@/services/storageHelper';
 import { requireAdminOrOfficer } from '@/lib/server-auth-guard';
 import { getEvents } from '@/services/eventService';
 import { getEventRegistrations } from '@/services/events/eventRegistrationService';
+import { getAdvisorAssignments, getAdvisingLogs } from '@/services/advisorService';
 import type { InstructorAccount } from '@/types';
 import {
   STUDENTS_ARCHIVE_HEADERS,
+  buildAdvisorAssignmentSheetRows,
+  buildAdvisingLogSheetRows,
   buildEventSheetRows,
   buildEventRegistrationSheetRows,
   buildInstructorSheetRows,
@@ -151,6 +154,8 @@ export async function POST(request: Request) {
       'Settings',
       'Events',
       'EventRegistrations',
+      'AdvisorAssignments',
+      'AdvisingLogs',
     ];
     await client.ensureSheetsExist(requiredTabs);
 
@@ -185,6 +190,22 @@ export async function POST(request: Request) {
       await client.updateValues('EventRegistrations!A1', buildEventRegistrationSheetRows(localRegs));
     }
 
+    const localAdvisorAssignments = await getAdvisorAssignments();
+    if (localAdvisorAssignments.length > 0) {
+      await client.updateValues(
+        'AdvisorAssignments!A1',
+        buildAdvisorAssignmentSheetRows(localAdvisorAssignments)
+      );
+    }
+
+    const localAdvisingLogs = await getAdvisingLogs();
+    if (localAdvisingLogs.length > 0) {
+      await client.updateValues(
+        'AdvisingLogs!A1',
+        buildAdvisingLogSheetRows(localAdvisingLogs)
+      );
+    }
+
     const currentSettings = await getSystemSettings();
     await client.updateValues('Settings!A1', buildSettingsSheetRows(currentSettings));
 
@@ -201,6 +222,8 @@ export async function POST(request: Request) {
         'Settings',
         'Events',
         'EventRegistrations',
+        'AdvisorAssignments',
+        'AdvisingLogs',
       ],
     });
   } catch (err: unknown) {

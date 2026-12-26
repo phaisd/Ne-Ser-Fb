@@ -1,6 +1,13 @@
 import fs from 'fs';
 import path from 'path';
-import type { EventRegistration, InstructorAccount, StudentEvent, SystemSettings } from '@/types';
+import type {
+  AdvisorAssignment,
+  AdvisingLogEntry,
+  EventRegistration,
+  InstructorAccount,
+  StudentEvent,
+  SystemSettings,
+} from '@/types';
 
 export const STUDENTS_ARCHIVE_HEADERS = [
   'รหัสนิสิต',
@@ -228,4 +235,91 @@ export function readCsvRowsFromDataDir(dataDir: string, filename: string): strin
     .map((line) => line.trim())
     .filter(Boolean)
     .map((line) => line.split(',').map((c) => c.replace(/^"|"$/g, '').trim()));
+}
+
+export const ADVISOR_ASSIGNMENTS_HEADERS = [
+  'id',
+  'title',
+  'mode',
+  'roleType',
+  'overridePolicy',
+  'advisorIds',
+  'advisorNames',
+  'criteriaJson',
+  'orderNumber',
+  'effectiveFromYear',
+  'effectiveToYear',
+  'isActive',
+  'notes',
+  'updatedAt',
+];
+
+export function buildAdvisorAssignmentSheetRows(assignments: AdvisorAssignment[]): string[][] {
+  return [
+    ADVISOR_ASSIGNMENTS_HEADERS,
+    ...assignments.map((a) => [
+      a.id || '',
+      a.title || '',
+      a.mode || 'FIXED_YEAR',
+      a.roleType || 'PRIMARY',
+      a.overridePolicy || '',
+      (a.advisorIds || []).join(';'),
+      (a.advisorNamesSnapshot || []).join(';'),
+      JSON.stringify(a.criteria || {}),
+      a.orderNumber || '',
+      a.effectiveFromYear || '',
+      a.effectiveToYear || '',
+      a.isActive ? 'TRUE' : 'FALSE',
+      a.notes || '',
+      a.updatedAt || a.createdAt || '',
+    ]),
+  ];
+}
+
+export const ADVISING_LOGS_HEADERS = [
+  'id',
+  'studentCode',
+  'studentName',
+  'advisorId',
+  'advisorName',
+  'academicYear',
+  'semester',
+  'sessionDate',
+  'channel',
+  'category',
+  'topic',
+  'summary',
+  'actionPlan',
+  'nextFollowUpDate',
+  'status',
+  'visibility',
+  'updatedAt',
+];
+
+export function buildAdvisingLogSheetRows(logs: AdvisingLogEntry[]): string[][] {
+  return [
+    ADVISING_LOGS_HEADERS,
+    ...logs.map((l) => {
+      const isPrivate = l.visibility === 'ADVISOR_ONLY';
+      return [
+        l.id || '',
+        l.studentCode || '',
+        l.studentNameSnapshot || '',
+        l.advisorId || '',
+        l.advisorNameSnapshot || '',
+        l.academicYear || '',
+        String(l.semester || 1),
+        l.sessionDate || '',
+        l.channel || 'IN_PERSON',
+        l.category || 'ACADEMIC',
+        isPrivate ? '[บันทึกความลับอาจารย์ที่ปรึกษา]' : l.topic || '',
+        isPrivate ? '[ซ่อนเนื้อหาตามนโยบายความลับ PDPA]' : l.summary || '',
+        isPrivate ? '' : l.actionPlan || '',
+        l.nextFollowUpDate || '',
+        l.status || 'RESOLVED',
+        l.visibility || 'SHARED_WITH_STUDENT',
+        l.updatedAt || l.createdAt || '',
+      ];
+    }),
+  ];
 }

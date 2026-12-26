@@ -10,4 +10,5 @@ export * from './courseEnrollmentService';
 export * from './admissionService';
 export * from './visitorService';
 export * from './systemSettingsService';
+export * from './advisorService';
 

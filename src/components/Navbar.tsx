@@ -45,7 +45,12 @@ import {
 
 export default function Navbar() {
   const pathname = usePathname();
-  const isAdminRoute = pathname.startsWith('/admin') || pathname === '/attendance' || pathname === '/workload' || pathname === '/settings';
+  const isAdminRoute =
+    pathname.startsWith('/admin') ||
+    pathname === '/attendance' ||
+    pathname === '/workload' ||
+    pathname === '/advisor' ||
+    pathname === '/settings';
 
   const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
@@ -410,6 +415,9 @@ export default function Navbar() {
   const publicNavItems = [
     { href: '/', label: t.navHome, icon: LayoutDashboard },
     ...(isStaffOrInstructor ? [{ href: '/workload', label: 'ภาระงานสอนของฉัน', icon: Briefcase }] : []),
+    ...(isStaffOrInstructor && settings?.showAdvisorMenu !== false
+      ? [{ href: '/advisor', label: 'อาจารย์ที่ปรึกษา', icon: UserCheck }]
+      : []),
     ...(showInstructorMeditationNav
       ? [{ href: '/admin?tab=EVENTS', label: 'กิจกรรม / ปฏิบัติธรรม 4 รอบ', icon: Award }]
       : []),
@@ -423,6 +431,9 @@ export default function Navbar() {
   const adminNavItems = [
     ...(canAccessAdminConsole(currentUser) ? [{ href: '/admin', label: t.navAdmin, icon: ShieldCheck }] : []),
     ...(isStaffOrInstructor ? [{ href: '/workload', label: 'ภาระงานสอนของฉัน', icon: Briefcase }] : []),
+    ...(isStaffOrInstructor && settings?.showAdvisorMenu !== false
+      ? [{ href: '/advisor', label: 'อาจารย์ที่ปรึกษา', icon: UserCheck }]
+      : []),
     ...(showInstructorMeditationNav
       ? [{ href: '/admin?tab=EVENTS', label: 'กิจกรรม / ปฏิบัติธรรม 4 รอบ', icon: Award }]
       : []),

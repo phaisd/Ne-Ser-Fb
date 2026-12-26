@@ -20,7 +20,7 @@ import {
 interface NewAcademicYearWorkflowModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onNavigateTab: (tab: 'DASHBOARD' | 'TIMETABLES' | 'COURSES' | 'ATTENDANCE' | 'USERS' | 'STUDENTS' | 'CERTIFICATES' | 'SHEETS' | 'BRANDING') => void;
+  onNavigateTab: (tab: 'DASHBOARD' | 'TIMETABLES' | 'COURSES' | 'ATTENDANCE' | 'USERS' | 'STUDENTS' | 'ADVISORS' | 'CERTIFICATES' | 'SHEETS' | 'BRANDING') => void;
   onOpenArchiveModal?: () => void;
   currentAcademicYear?: string;
 }
@@ -49,6 +49,18 @@ export const NewAcademicYearWorkflowModal: React.FC<NewAcademicYearWorkflowModal
     },
     {
       step: 2,
+      title: 'ตรวจสอบการแต่งตั้งอาจารย์ที่ปรึกษาปีการศึกษาใหม่ (Advisor Assignments)',
+      badge: 'อาจารย์ที่ปรึกษา',
+      badgeColor: 'bg-teal-100 text-teal-800 border-teal-200',
+      description:
+        'กฎแบบ "ประจำชั้นปี" จะหมุนเวียนนิสิตปี 1 ชุดใหม่เข้าสู่อาจารย์ประจำปี 1 อัตโนมัติ ส่วนกฎแบบ "ดูแลตามรุ่นจนจบ" จะติดตามนิสิตกลุ่มเดิมต่อไป กรุณาตรวจสอบนิสิตที่ยังไม่มีอาจารย์ที่ปรึกษา และเก็บประวัติรุ่นที่สำเร็จการศึกษาแล้ว',
+      actionText: 'ไปที่แท็บจัดการอาจารย์ที่ปรึกษา',
+      actionType: 'tab' as const,
+      tab: 'ADVISORS' as const,
+      note: 'รองรับทั้งอาจารย์ประจำชั้นปี, ดูแลตามรุ่นจนจบ และที่ปรึกษารายบุคคล/วิทยานิพนธ์',
+    },
+    {
+      step: 3,
       title: 'นำเข้าตารางเรียนและตารางสอนปีการศึกษาใหม่ (Import Timetables)',
       badge: 'งานตารางสอน',
       badgeColor: 'bg-indigo-100 text-indigo-800 border-indigo-200',
@@ -60,7 +72,7 @@ export const NewAcademicYearWorkflowModal: React.FC<NewAcademicYearWorkflowModal
       note: 'รองรับการจัดเก็บหลายปีการศึกษาพร้อมกัน เช่น 2569, 2570 โดยข้อมูลเก่าจะไม่สูญหาย',
     },
     {
-      step: 3,
+      step: 4,
       title: 'ซิงค์และตรวจสอบบัญชีอาจารย์ผู้สอน (Sync & Auto-Provision Instructors)',
       badge: 'จัดการผู้ใช้ & สิทธิ์',
       badgeColor: 'bg-purple-100 text-purple-800 border-purple-200',
@@ -72,7 +84,7 @@ export const NewAcademicYearWorkflowModal: React.FC<NewAcademicYearWorkflowModal
       note: 'รองรับทั้งอาจารย์ประจำ (@mcu.ac.th), อาจารย์ภายนอก (Gmail) และอาจารย์พิเศษ',
     },
     {
-      step: 4,
+      step: 5,
       title: 'ออกบัตรแจ้งภาระงานสอนและรหัสผ่าน (Issue Teaching Slip)',
       badge: 'บัตรภาระงาน & LINE',
       badgeColor: 'bg-sky-100 text-sky-800 border-sky-200',
@@ -84,7 +96,7 @@ export const NewAcademicYearWorkflowModal: React.FC<NewAcademicYearWorkflowModal
       note: 'มีปุ่ม "คัดลอกส่ง LINE" สำหรับส่งแจ้งอาจารย์ทางกลุ่มไลน์ได้อย่างสะดวกรวดเร็วในคลิกเดียว',
     },
     {
-      step: 5,
+      step: 6,
       title: 'จัดเก็บประวัติปีการศึกษาเดิม (Academic Archive)',
       badge: 'คลังประวัติสารบรรณ',
       badgeColor: 'bg-amber-100 text-amber-800 border-amber-200',

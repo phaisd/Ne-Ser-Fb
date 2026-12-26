@@ -29,6 +29,7 @@ import { getAuthUser, isAdminOrOfficer, saveAuthSession, clearAuthSession } from
 import { getErrorMessage } from '@/lib/utils/error';
 import type { AuthUser } from '@/types';
 import { Student, getStatusBadge } from '@/components/students/types';
+import { MyAdvisorCard } from '@/components/students/MyAdvisorCard';
 
 interface ProfileFormSnapshot {
   phoneNumber?: string;
@@ -448,6 +449,9 @@ function StudentProfileContent() {
                 </div>
               </div>
             </div>
+
+            {/* SECTION 1.5: MY ACADEMIC ADVISOR */}
+            <MyAdvisorCard studentCode={student.studentCode} />
 
             {/* SECTION 2: EDITABLE CONTACT DATA */}
             <div className="bg-white rounded-3xl p-6 sm:p-7 border border-slate-200/80 shadow-xs space-y-5">
